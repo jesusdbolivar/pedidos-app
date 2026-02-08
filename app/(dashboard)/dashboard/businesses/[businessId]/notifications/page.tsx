@@ -1,0 +1,132 @@
+import { getUser } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { notFound, redirect } from 'next/navigation'
+import { NotificationSettingsForm } from '@/components/notifications/notification-settings-form'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ArrowLeft } from 'lucide-react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+
+interface NotificationsPageProps {
+  params: Promise<{
+    businessId: string
+  }>
+}
+
+export default async function NotificationsPage({ params }: NotificationsPageProps) {
+  const { businessId } = await params
+  const user = await getUser()
+  if (!user) redirect('/login')
+
+  const supabase = await createClient()
+
+  // Verificar que el negocio pertenece al usuario
+  const { data: business } = await supabase
+    .from('businesses')
+    .select('*')
+    .eq('id', businessId)
+    .eq('tenant_id', user.id)
+    .single()
+
+  if (!business) notFound()
+
+  // Obtener configuración de notificaciones
+  let { data: settings } = await supabase
+    .from('notification_settings')
+    .select('*')
+    .eq('business_id', businessId)
+    .single()
+
+  // Si no existe, crear configuración por defecto
+  if (!settings) {
+    const { data: newSettings, error } = await supabase
+      .from('notification_settings')
+      .insert({
+        business_id: businessId,
+        telegram_enabled: false,
+        gchat_enabled: false,
+        email_enabled: false,
+      })
+      .select()
+      .single()
+
+    if (!error) {
+      settings = newSettings
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/dashboard/businesses">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Volver
+          </Link>
+        </Button>
+      </div>
+
+      <div>
+        <h1 className="text-3xl font-bold">Notificaciones - {business.name}</h1>
+        <p className="text-muted-foreground">
+          Configura cómo recibir alertas de nuevos pedidos
+        </p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>Telegram</CardTitle>
+            <CardDescription>
+              Recibe notificaciones instantáneas en Telegram
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-sm text-muted-foreground">
+            <ol className="list-decimal list-inside space-y-1">
+              <li>Crea un bot con @BotFather</li>
+              <li>Copia el token del bot</li>
+              <li>Envía un mensaje al bot</li>
+              <li>Obtén el chat_id</li>
+            </ol>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Google Chat</CardTitle>
+            <CardDescription>
+              Notificaciones en espacios de Google Chat
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-sm text-muted-foreground">
+            <ol className="list-decimal list-inside space-y-1">
+              <li>Abre Google Chat</li>
+              <li>Crea un espacio</li>
+              <li>Configura webhook</li>
+              <li>Copia la URL del webhook</li>
+            </ol>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Email</CardTitle>
+            <CardDescription>
+              Recibe pedidos por correo electrónico
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-sm text-muted-foreground">
+            <p>
+              Simplemente ingresa el email donde quieres recibir las notificaciones de pedidos.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <NotificationSettingsForm
+        businessId={businessId}
+        initialSettings={settings}
+      />
+    </div>
+  )
+}

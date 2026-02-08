@@ -144,6 +144,13 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
 
       if (itemsError) throw itemsError
 
+      // Enviar notificaciones (sin esperar para no retrasar la respuesta)
+      fetch('/api/notifications/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: order.id }),
+      }).catch(err => console.error('Error al enviar notificaciones:', err))
+
       toast.success('¡Pedido enviado exitosamente!')
       
       // Redirigir a página de confirmación
