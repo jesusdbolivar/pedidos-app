@@ -397,6 +397,10 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
             setPaymentProofFile={setPaymentProofFile}
             register={register}
             setValue={setValue as any}
+            onDeliveryChange={(needsDelivery, cost) => {
+              setNeedsDelivery(needsDelivery)
+              setDeliveryCost(cost)
+            }}
           />
 
           {/* Resumen del pedido sticky */}

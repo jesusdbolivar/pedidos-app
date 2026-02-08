@@ -47,6 +47,7 @@ interface ContactInfoSectionProps {
   setPaymentProofFile: (file: File | null) => void
   register: any
   setValue: (name: string, value: any) => void
+  onDeliveryChange?: (needsDelivery: boolean, cost: number) => void
 }
 
 export function ContactInfoSection({ 
@@ -61,7 +62,8 @@ export function ContactInfoSection({
   showPaymentProof,
   setPaymentProofFile,
   register,
-  setValue
+  setValue,
+  onDeliveryChange,
 }: ContactInfoSectionProps) {
   
   const [nombre, setNombre] = useState(initialData?.nombre || '')
@@ -137,9 +139,22 @@ export function ContactInfoSection({
       delivery_time_slot: deliveryTimeSlot,
     })
     
-    // Si no hay campos personalizados, llamar submit directo
-    if (!hasCustomFields && onSubmitDirect) {
-      onSubmitDirect()
+    // Si no hay campos personalizados, registrar datos básicos y enviar
+    if (!hasCustomFields) {
+      // Registrar los datos básicos en el formulario
+      setValue('customer_data', {
+        nombre,
+        phone: whatsapp,
+        telefono: whatsapp,
+        whatsapp,
+      })
+      
+      // Llamar submit después de un pequeño delay para asegurar que setValue se complete
+      if (onSubmitDirect) {
+        setTimeout(() => {
+          onSubmitDirect()
+        }, 100)
+      }
     }
   }
 
@@ -222,7 +237,14 @@ export function ContactInfoSection({
             </Label>
             <Select
               value={requiereDomicilio === null ? undefined : requiereDomicilio ? 'Si' : 'No'}
-              onValueChange={(value) => setRequiereDomicilio(value === 'Si')}
+              onValueChange={(value) => {
+                const needsDelivery = value === 'Si'
+                setRequiereDomicilio(needsDelivery)
+                // Notificar al padre inmediatamente
+                if (onDeliveryChange) {
+                  onDeliveryChange(needsDelivery, needsDelivery ? deliveryPrice : 0)
+                }
+              }}
             >
               <SelectTrigger id="contact_requiere_domicilio">
                 <SelectValue placeholder="Seleccione una opción" />
