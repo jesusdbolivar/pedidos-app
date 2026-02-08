@@ -14,8 +14,11 @@ import {
   Settings,
   LogOut,
   LayoutDashboard,
+  Shield,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useEffect, useState } from 'react'
+import { isAdmin } from '@/lib/auth'
 
 const navItems = [
   {
@@ -35,9 +38,22 @@ const navItems = [
   },
 ]
 
+const adminNavItems = [
+  {
+    title: 'Panel Admin',
+    href: '/dashboard/admin',
+    icon: Shield,
+  },
+]
+
 export function DashboardNav() {
   const pathname = usePathname()
   const router = useRouter()
+  const [isAdminUser, setIsAdminUser] = useState(false)
+
+  useEffect(() => {
+    isAdmin().then(setIsAdminUser)
+  }, [])
 
   const handleLogout = async () => {
     try {
@@ -50,6 +66,8 @@ export function DashboardNav() {
     }
   }
 
+  const allNavItems = isAdminUser ? [...navItems, ...adminNavItems] : navItems
+
   return (
     <aside className="w-64 border-r bg-white dark:bg-slate-950">
       <div className="flex h-full flex-col">
@@ -59,7 +77,7 @@ export function DashboardNav() {
         </div>
 
         <nav className="flex-1 space-y-1 p-4">
-          {navItems.map((item) => {
+          {allNavItems.map((item) => {
             const Icon = item.icon
             const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
 
