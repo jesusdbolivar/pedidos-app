@@ -9,6 +9,8 @@ import {
 } from '@/components/ui/card'
 import { AdminTenantsList } from '@/components/admin/admin-tenants-list'
 
+export const dynamic = 'force-dynamic'
+
 export default async function TenantsPage() {
   const supabase = await createClient()
   
@@ -37,8 +39,11 @@ export default async function TenantsPage() {
           max_businesses,
           max_products_per_business,
           max_forms_per_business,
+          max_orders_per_month,
           feature_custom_form_builder,
-          feature_email_notifications
+          feature_email_notifications,
+          feature_telegram_notifications,
+          feature_google_chat_notifications
         )
       `)
     .order('created_at', { ascending: false })

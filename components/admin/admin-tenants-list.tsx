@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,8 +30,11 @@ interface Tenant {
     max_businesses: number
     max_products_per_business: number
     max_forms_per_business: number
+    max_orders_per_month?: number
     feature_custom_form_builder: boolean
     feature_email_notifications: boolean
+    feature_telegram_notifications: boolean
+    feature_google_chat_notifications: boolean
   }[]
 }
 
@@ -49,32 +52,56 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
     max_orders_per_month: 500,
     feature_custom_form_builder: true,
     feature_email_notifications: true,
+    feature_telegram_notifications: true,
+    feature_google_chat_notifications: true,
   })
   const router = useRouter()
   const supabase = createClient()
 
+  useEffect(() => {
+    const fetchFlags = async () => {
+        if (!selectedTenant) return
+
+        // Fetch fresh flags directly from DB to avoid staleness issues
+        const { data, error } = await supabase
+            .from('feature_flags')
+            .select('*')
+            .eq('tenant_id', selectedTenant.id)
+            .single()
+
+        if (data) {
+            console.log('Fresh flags loaded:', data)
+            setFormData({
+                max_businesses: data.max_businesses,
+                max_products_per_business: data.max_products_per_business,
+                max_forms_per_business: data.max_forms_per_business,
+                max_orders_per_month: data.max_orders_per_month ?? 500,
+                feature_custom_form_builder: data.feature_custom_form_builder,
+                feature_email_notifications: data.feature_email_notifications,
+                // Explicit boolean usage although Supabase returns boolean types
+                feature_telegram_notifications: data.feature_telegram_notifications,
+                feature_google_chat_notifications: data.feature_google_chat_notifications,
+            })
+        } else {
+            console.log('No feature flags found, using defaults')
+            setFormData({
+                max_businesses: 3,
+                max_products_per_business: 50,
+                max_forms_per_business: 10,
+                max_orders_per_month: 500,
+                feature_custom_form_builder: true,
+                feature_email_notifications: true,
+                feature_telegram_notifications: true,
+                feature_google_chat_notifications: true,
+            })
+        }
+    }
+    
+    fetchFlags()
+  }, [selectedTenant])
+
   const handleOpenDialog = (tenant: Tenant) => {
     setSelectedTenant(tenant)
-    if (tenant.feature_flags && tenant.feature_flags.length > 0) {
-      const flags = tenant.feature_flags[0]
-      setFormData({
-        max_businesses: flags.max_businesses,
-        max_products_per_business: flags.max_products_per_business,
-        max_forms_per_business: flags.max_forms_per_business,
-        max_orders_per_month: flags.max_orders_per_month ?? 500,
-        feature_custom_form_builder: flags.feature_custom_form_builder,
-        feature_email_notifications: flags.feature_email_notifications,
-      })
-    } else {
-        setFormData({
-            max_businesses: 3,
-            max_products_per_business: 50,
-            max_forms_per_business: 10,
-            max_orders_per_month: 500,
-            feature_custom_form_builder: true,
-            feature_email_notifications: true,
-        })
-    }
   }
 
   const handleCloseDialog = () => {
@@ -88,8 +115,11 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
     try {
       const { error } = await supabase
         .from('feature_flags')
-        .update(formData)
-        .eq('tenant_id', selectedTenant.id)
+        .upsert({
+          tenant_id: selectedTenant.id,
+          ...formData,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'tenant_id' })
 
       if (error) throw error
 
@@ -141,6 +171,18 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                       <>
                         <span>•</span>
                         <span className="text-red-500">Notificaciones OFF</span>
+                      </>
+                    )}
+                    {!flags.feature_telegram_notifications && (
+                      <>
+                        <span>•</span>
+                        <span className="text-red-500">Telegram OFF</span>
+                      </>
+                    )}
+                    {!flags.feature_google_chat_notifications && (
+                      <>
+                        <span>•</span>
+                        <span className="text-red-500">Google Chat OFF</span>
                       </>
                     )}
                   </div>
@@ -251,6 +293,28 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                   checked={formData.feature_email_notifications}
                   onCheckedChange={(checked) =>
                     setFormData({ ...formData, feature_email_notifications: checked })
+                  }
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <Label htmlFor="feature_telegram_notifications">Telegram Notificaciones</Label>
+                <Switch
+                  id="feature_telegram_notifications"
+                  checked={formData.feature_telegram_notifications}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, feature_telegram_notifications: checked })
+                  }
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <Label htmlFor="feature_google_chat_notifications">Google Chat Notificaciones</Label>
+                <Switch
+                  id="feature_google_chat_notifications"
+                  checked={formData.feature_google_chat_notifications}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, feature_google_chat_notifications: checked })
                   }
                 />
               </div>

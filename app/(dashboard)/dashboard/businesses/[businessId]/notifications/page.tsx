@@ -15,10 +15,22 @@ interface NotificationsPageProps {
 
 export default async function NotificationsPage({ params }: NotificationsPageProps) {
   const { businessId } = await params
-  const user = await getUser()
-  if (!user) redirect('/login')
-
   const supabase = await createClient()
+
+  // Verificar autenticación y permisos
+  const { data: userData } = await supabase.auth.getUser()
+  const user = userData.user
+
+  if (!user) {
+    redirect('/login')
+  }
+
+  // Verificar features
+  const { data: features } = await supabase
+    .from('feature_flags')
+    .select('*')
+    .eq('tenant_id', user.id)
+    .single()
 
   // Verificar que el negocio pertenece al usuario
   const { data: business } = await supabase
@@ -74,45 +86,54 @@ export default async function NotificationsPage({ params }: NotificationsPagePro
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Telegram</CardTitle>
-            <CardDescription>
-              Recibe notificaciones instantáneas en Telegram
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            <ol className="list-decimal list-inside space-y-1">
-              <li>Crea un bot con @BotFather</li>
-              <li>Copia el token del bot</li>
-              <li>Envía un mensaje al bot</li>
-              <li>Obtén el chat_id</li>
-            </ol>
-          </CardContent>
-        </Card>
+        {features?.feature_telegram_notifications && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Telegram</CardTitle>
+              <CardDescription>
+                Recibe notificaciones instantáneas en Telegram
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              <ol className="list-decimal list-inside space-y-1">
+                <li>Crea un bot con @BotFather</li>
+                <li>Copia el token del bot</li>
+                <li>Envía un mensaje al bot</li>
+                <li>Obtén el chat_id</li>
+              </ol>
+            </CardContent>
+          </Card>
+        )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Google Chat</CardTitle>
-            <CardDescription>
-              Notificaciones en espacios de Google Chat
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            <ol className="list-decimal list-inside space-y-1">
-              <li>Abre Google Chat</li>
-              <li>Crea un espacio</li>
-              <li>Configura webhook</li>
-              <li>Copia la URL del webhook</li>
-            </ol>
-          </CardContent>
-        </Card>
+        {features?.feature_google_chat_notifications && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Google Chat</CardTitle>
+              <CardDescription>
+                Notificaciones en espacios de Google Chat
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              <ol className="list-decimal list-inside space-y-1">
+                <li>Abre Google Chat</li>
+                <li>Crea un espacio</li>
+                <li>Configura webhook</li>
+                <li>Copia la URL del webhook</li>
+              </ol>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <NotificationSettingsForm
         businessId={businessId}
         userId={user.id}
         initialSettings={settings}
+        features={{
+            feature_telegram_notifications: features?.feature_telegram_notifications ?? false,
+            feature_google_chat_notifications: features?.feature_google_chat_notifications ?? false,
+            feature_email_notifications: features?.feature_email_notifications ?? false
+        }}
       />
     </div>
   )

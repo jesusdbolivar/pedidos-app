@@ -18,12 +18,18 @@ interface NotificationSettingsFormProps {
   businessId: string
   userId: string
   initialSettings: NotificationSettings | null
+  features: {
+    feature_telegram_notifications: boolean
+    feature_google_chat_notifications: boolean
+    feature_email_notifications: boolean
+  }
 }
 
 export function NotificationSettingsForm({
   businessId,
   userId,
   initialSettings,
+  features,
 }: NotificationSettingsFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [isTesting, setIsTesting] = useState<string | null>(null)
@@ -40,6 +46,25 @@ export function NotificationSettingsForm({
       email_enabled: initialSettings?.email_enabled || false,
     },
   })
+
+  // Determine which tab to show by default
+  const defaultTab = features.feature_telegram_notifications 
+    ? 'telegram' 
+    : features.feature_google_chat_notifications 
+      ? 'gchat' 
+      : ''
+
+  if (!defaultTab) {
+    return (
+        <div className="p-8 text-center border rounded-lg bg-muted/20">
+            <h2 className="text-xl font-semibold mb-2">No hay canales de notificación disponibles</h2>
+            <p className="text-muted-foreground">
+                Tu plan actual no incluye notificaciones por Telegram o Google Chat.
+            </p>
+        </div>
+    )
+  }
+
 
   const onSubmit = async (data: any) => {
     setIsLoading(true)
@@ -87,13 +112,14 @@ export function NotificationSettingsForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <Tabs defaultValue="telegram" className="w-full">
+      <Tabs defaultValue={defaultTab} className="w-full">
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="telegram">Telegram</TabsTrigger>
-          <TabsTrigger value="gchat">Google Chat</TabsTrigger>
+          <TabsTrigger value="telegram" disabled={!features.feature_telegram_notifications}>Telegram</TabsTrigger>
+          <TabsTrigger value="gchat" disabled={!features.feature_google_chat_notifications}>Google Chat</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="telegram" className="space-y-4">
+        {features.feature_telegram_notifications && (
+          <TabsContent value="telegram" className="space-y-4">
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -159,8 +185,10 @@ export function NotificationSettingsForm({
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
-        <TabsContent value="gchat" className="space-y-4">
+        {features.feature_google_chat_notifications && (
+          <TabsContent value="gchat" className="space-y-4">
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -212,6 +240,7 @@ export function NotificationSettingsForm({
             </CardContent>
           </Card>
         </TabsContent>
+        )}
       </Tabs>
 
       <div className="flex justify-end gap-4 mt-6">

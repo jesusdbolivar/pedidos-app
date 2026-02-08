@@ -30,6 +30,34 @@ export default async function EditFormPage({ params }: EditFormPageProps) {
 
   if (!business) notFound()
 
+  // Verificar feature flags
+  const { data: features } = await supabase
+      .from('feature_flags')
+      .select('feature_custom_form_builder')
+      .eq('tenant_id', user.id)
+      .single()
+
+  if (!features?.feature_custom_form_builder) {
+      return (
+          <div className="space-y-6">
+              <div className="flex items-center gap-4">
+                  <Button variant="ghost" size="sm" asChild>
+                  <Link href={`/dashboard/businesses/${businessId}/forms`}>
+                      <ArrowLeft className="h-4 w-4 mr-2" />
+                      Volver
+                  </Link>
+                  </Button>
+              </div>
+              <div className="p-8 text-center border rounded-lg bg-muted/20">
+                  <h2 className="text-xl font-semibold mb-2">Funcionalidad no disponible</h2>
+                  <p className="text-muted-foreground">
+                      El constructor de formularios no está habilitado en tu plan actual.
+                  </p>
+              </div>
+          </div>
+      )
+  }
+
   // Obtener el formulario existente
   const { data: form } = await supabase
     .from('form_templates')

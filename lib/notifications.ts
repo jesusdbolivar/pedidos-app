@@ -27,6 +27,17 @@ export async function sendTelegramNotification(data: NotificationData) {
     return { success: false, error: 'Negocio no encontrado' }
   }
 
+  // Verificar feature flags
+  const { data: features } = await supabaseAdmin
+    .from('feature_flags')
+    .select('feature_telegram_notifications')
+    .eq('tenant_id', business.tenant_id)
+    .single()
+
+  if (!features?.feature_telegram_notifications) {
+    return { success: false, error: 'Notificaciones de Telegram no habilitadas en el plan' }
+  }
+
   // Obtener configuración de notificaciones
   const { data: settings } = await supabaseAdmin
     .from('notification_settings')
@@ -85,6 +96,17 @@ export async function sendGoogleChatNotification(data: NotificationData) {
 
   if (!business) {
     return { success: false, error: 'Negocio no encontrado' }
+  }
+
+  // Verificar feature flags
+  const { data: features } = await supabaseAdmin
+    .from('feature_flags')
+    .select('feature_google_chat_notifications')
+    .eq('tenant_id', business.tenant_id)
+    .single()
+
+  if (!features?.feature_google_chat_notifications) {
+      return { success: false, error: 'Notificaciones de Google Chat no habilitadas en el plan' }
   }
 
   const { data: settings } = await supabaseAdmin
@@ -151,10 +173,8 @@ export async function sendGoogleChatNotification(data: NotificationData) {
 }
 
 export async function sendEmailNotification(data: NotificationData) {
-  const supabase = await createClient()
-
   // Obtener el tenant_id desde el business_id
-  const { data: business } = await supabase
+  const { data: business } = await supabaseAdmin
     .from('businesses')
     .select('tenant_id')
     .eq('id', data.businessId)
@@ -164,7 +184,7 @@ export async function sendEmailNotification(data: NotificationData) {
     return { success: false, error: 'Negocio no encontrado' }
   }
 
-  const { data: settings } = await supabase
+  const { data: settings } = await supabaseAdmin
     .from('notification_settings')
     .select('email_enabled')
     .eq('tenant_id', business.tenant_id)
