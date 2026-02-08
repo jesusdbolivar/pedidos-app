@@ -134,6 +134,8 @@ export interface FormTemplate {
   delivery_time_slots: DeliveryTimeSlot[]
   wholesale_min_total_quantity: number | null
   gdrive_folder_id: string | null
+  delivery_price: number
+  show_payment_proof: boolean
   created_at: string
   updated_at: string
 }
@@ -149,6 +151,9 @@ export interface FormField {
   order_index: number
   placeholder: string | null
   validation_rules: Json | null
+  is_locked?: boolean
+  is_conditional?: boolean
+  conditional_parent_field?: string | null
   created_at: string
 }
 

@@ -1,17 +1,13 @@
 'use client'
 
-import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import type { FormField, FormTemplate } from '@/types/database'
 import { UseFormRegister, FieldErrors, UseFormSetValue, UseFormWatch } from 'react-hook-form'
 import type { OrderFormData } from '@/lib/validations/order'
-import { addHours, format } from 'date-fns'
-import { es } from 'date-fns/locale'
 
 interface CustomerDataFormProps {
   fields: FormField[]
@@ -33,13 +29,6 @@ export function CustomerDataForm({
   setPaymentProofFile,
 }: CustomerDataFormProps) {
   const sections = [...new Set(fields.map(f => f.section_name))]
-  const [minDateTimeString, setMinDateTimeString] = useState('')
-
-  // Calcular fecha mínima solo en el cliente para evitar hidratation mismatch
-  useEffect(() => {
-    const minDateTime = addHours(new Date(), form.delivery_min_hours)
-    setMinDateTimeString(format(minDateTime, "yyyy-MM-dd'T'HH:mm"))
-  }, [form.delivery_min_hours])
 
   const handleFieldChange = (fieldName: string, value: any) => {
     const currentData = watch('customer_data') || {}
@@ -113,64 +102,6 @@ export function CustomerDataForm({
           </CardContent>
         </Card>
       ))}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Fecha y Horario de Entrega</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="delivery_date">
-              Fecha y Hora de Entrega
-              <Badge variant="destructive" className="ml-2 text-xs">
-                Requerido
-              </Badge>
-            </Label>
-            <Input
-              id="delivery_date"
-              type="datetime-local"
-              min={minDateTimeString}
-              required
-              {...register('delivery_date')}
-              className="mt-2"
-            />
-            {errors.delivery_date && (
-              <p className="text-sm text-red-500 mt-1">{errors.delivery_date.message}</p>
-            )}
-            <p className="text-xs text-muted-foreground mt-1">
-              La entrega debe ser al menos {form.delivery_min_hours} horas después
-            </p>
-          </div>
-
-          <div>
-            <Label htmlFor="delivery_time_slot">
-              Horario de Entrega
-              <Badge variant="destructive" className="ml-2 text-xs">
-                Requerido
-              </Badge>
-            </Label>
-            <Select
-              value={watch('delivery_time_slot')}
-              onValueChange={(value) => setValue('delivery_time_slot', value)}
-              required
-            >
-              <SelectTrigger className="mt-2">
-                <SelectValue placeholder="Selecciona un horario" />
-              </SelectTrigger>
-              <SelectContent>
-                {form.delivery_time_slots.map((slot, index) => (
-                  <SelectItem key={index} value={`${slot.start} - ${slot.end}`}>
-                    {slot.start} - {slot.end}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.delivery_time_slot && (
-              <p className="text-sm text-red-500 mt-1">{errors.delivery_time_slot.message}</p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
     </>
   )
 }

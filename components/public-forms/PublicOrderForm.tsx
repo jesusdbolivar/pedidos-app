@@ -8,11 +8,14 @@ import { orderSchema, type OrderFormData } from '@/lib/validations/order'
 import type { FormTemplate, FormField, Product } from '@/types/database'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Loader2 } from 'lucide-react'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Loader2, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { ProductSelection } from './ProductSelection'
 import { CustomerDataForm } from './CustomerDataForm'
+import { ContactInfoSection } from './ContactInfoSection'
+import { AdditionalFields } from './AdditionalFields'
 import { addHours, format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 
@@ -26,6 +29,21 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
   const [isLoading, setIsLoading] = useState(false)
   const [selectedProducts, setSelectedProducts] = useState<Record<string, number>>({})
   const [paymentProofFile, setPaymentProofFile] = useState<File | null>(null)
+  const [currentStep, setCurrentStep] = useState<'products' | 'contact' | 'customer'>('products')
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false)
+  
+  // Filtrar solo campos personalizados (no bloqueados)
+  const customFields = fields.filter(f => !f.is_locked)
+  const [contactInfo, setContactInfo] = useState<{
+    nombre: string
+    whatsapp: string
+    direccion: string
+    requiere_domicilio: boolean
+    delivery_date: string
+    delivery_time_slot: string
+  } | null>(null)
+  const [needsDelivery, setNeedsDelivery] = useState(false)
+  const [deliveryCost, setDeliveryCost] = useState(0)
   const router = useRouter()
   const supabase = createClient()
 
@@ -41,7 +59,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
 
   const calculateTotals = () => {
     let totalQuantity = 0
-    let totalPrice = 0
+    let subtotal = 0
 
     Object.entries(selectedProducts).forEach(([productId, quantity]) => {
       if (quantity > 0) {
@@ -49,16 +67,18 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
         if (product) {
           totalQuantity += quantity
           const price = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
-          totalPrice += (price || 0) * quantity
+          subtotal += (price || 0) * quantity
         }
       }
     })
 
-    return { totalQuantity, totalPrice }
+    const totalPrice = subtotal + (needsDelivery ? deliveryCost : 0)
+
+    return { totalQuantity, subtotal, totalPrice }
   }
 
   const onSubmit = async (data: OrderFormData) => {
-    const { totalQuantity, totalPrice } = calculateTotals()
+    const { totalQuantity, subtotal, totalPrice } = calculateTotals()
 
     // Validar que haya al menos un producto
     if (totalQuantity === 0) {
@@ -185,6 +205,12 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
           form_data: {
             ...data.customer_data,
             delivery_time_slot: data.delivery_time_slot,
+            contact: contactInfo,
+            costs: {
+              subtotal,
+              delivery_cost: needsDelivery ? deliveryCost : 0,
+              total: totalPrice,
+            },
           },
           payment_proof_url: paymentProofUrl,
           status: 'pending',
@@ -243,63 +269,258 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
     }
   }
 
-  const { totalQuantity, totalPrice } = calculateTotals()
+  const { totalQuantity, subtotal, totalPrice } = calculateTotals()
+
+  const handleContinueToContact = () => {
+    if (totalQuantity === 0) {
+      toast.error('Debes seleccionar al menos un producto')
+      return
+    }
+    
+    if (form.type === 'wholesale' && form.wholesale_min_total_quantity) {
+      if (totalQuantity < form.wholesale_min_total_quantity) {
+        toast.error(`Pedido mínimo: ${form.wholesale_min_total_quantity} productos`)
+        return
+      }
+    }
+    
+    setCurrentStep('contact')
+  }
+
+  const handleContactInfoComplete = (info: {
+    nombre: string
+    whatsapp: string
+    direccion: string
+    requiere_domicilio: boolean
+    delivery_date: string
+    delivery_time_slot: string
+  }) => {
+    setContactInfo(info)
+    setNeedsDelivery(info.requiere_domicilio)
+    if (info.requiere_domicilio) {
+      setDeliveryCost(form.delivery_price || 0)
+    } else {
+      setDeliveryCost(0)
+    }
+    // Setear los valores en react-hook-form para que estén disponibles en onSubmit
+    setValue('delivery_date', info.delivery_date)
+    setValue('delivery_time_slot', info.delivery_time_slot)
+    
+    // Si hay campos personalizados, continuar al siguiente paso
+    if (customFields.length > 0) {
+      setCurrentStep('customer')
+    }
+    // Si no hay campos personalizados, el botón llamará directamente a onSubmitDirect
+  }
+
+  const handleBackToProducts = () => {
+    setCurrentStep('products')
+  }
+
+  const handleBackToContact = () => {
+    setCurrentStep('contact')
+  }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <ProductSelection
-        products={products}
-        selectedProducts={selectedProducts}
-        setSelectedProducts={setSelectedProducts}
-        formType={form.type}
-      />
+      {/* Paso 1: Selección de productos */}
+      {currentStep === 'products' && (
+        <>
+          <ProductSelection
+            products={products}
+            selectedProducts={selectedProducts}
+            setSelectedProducts={setSelectedProducts}
+            formType={form.type}
+            wholesaleMinQuantity={form.wholesale_min_total_quantity}
+            totalQuantity={totalQuantity}
+          />
 
-      <CustomerDataForm
-        fields={fields}
-        register={register}
-        errors={errors}
-        setValue={setValue}
-        watch={watch}
-        form={form}
-        setPaymentProofFile={setPaymentProofFile}
-      />
+          <div className="sticky bottom-4 z-10 space-y-2">
+            <Button
+              type="button"
+              onClick={handleContinueToContact}
+              className="w-full shadow-xl"
+              size="lg"
+              disabled={totalQuantity === 0}
+            >
+              Continuar
+            </Button>
 
-      <Card className="sticky bottom-4 shadow-xl border-2">
-        <CardHeader>
-          <CardTitle>Resumen del Pedido</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex justify-between text-lg">
-            <span>Total de productos:</span>
-            <span className="font-bold">{totalQuantity}</span>
+            <Card className="shadow-xl border">
+              <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
+                <CollapsibleTrigger className="w-full">
+                  <CardHeader className="cursor-pointer hover:bg-accent/50 transition-colors py-2 px-4">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-sm">Resumen</CardTitle>
+                      <div className="flex items-center gap-2">
+                        <span className="text-base font-bold text-primary">${subtotal.toFixed(2)}</span>
+                        <ChevronDown
+                          className={`h-3 w-3 transition-transform duration-200 ${
+                            isSummaryOpen ? 'transform rotate-180' : ''
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  </CardHeader>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
+                    <div className="flex justify-between">
+                      <span>Total de productos:</span>
+                      <span className="font-semibold">{totalQuantity}</span>
+                    </div>
+                    <div className="flex justify-between font-bold text-primary">
+                      <span>Subtotal:</span>
+                      <span>${subtotal.toFixed(2)}</span>
+                    </div>
+                  </CardContent>
+                </CollapsibleContent>
+              </Collapsible>
+            </Card>
           </div>
-          <div className="flex justify-between text-2xl font-bold text-primary">
-            <span>Total a pagar:</span>
-            <span>${totalPrice.toFixed(2)}</span>
-          </div>
+        </>
+      )}
 
-          {form.type === 'wholesale' && form.wholesale_min_total_quantity && (
-            <p className="text-sm text-muted-foreground">
-              Pedido mínimo: {form.wholesale_min_total_quantity} productos
-              {totalQuantity < form.wholesale_min_total_quantity && (
-                <span className="text-red-500 block">
-                  Te faltan {form.wholesale_min_total_quantity - totalQuantity} productos
-                </span>
-              )}
-            </p>
-          )}
+      {/* Paso 2: Información de contacto */}
+      {currentStep === 'contact' && (
+        <>
+          <ContactInfoSection
+            deliveryPrice={form.delivery_price || 0}
+            form={form}
+            onComplete={handleContactInfoComplete}
+            onBack={handleBackToProducts}
+            initialData={contactInfo || undefined}
+            hasCustomFields={customFields.length > 0}
+            isSubmitting={isLoading}
+            onSubmitDirect={() => handleSubmit(onSubmit)()}
+            showPaymentProof={form.show_payment_proof}
+            setPaymentProofFile={setPaymentProofFile}
+            register={register}
+            setValue={setValue as any}
+          />
 
+          {/* Resumen del pedido sticky */}
+          <Card className="sticky bottom-4 z-10 shadow-xl border">
+            <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
+              <CollapsibleTrigger className="w-full">
+                <CardHeader className="cursor-pointer hover:bg-accent/50 transition-colors py-2 px-4">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-sm">Resumen</CardTitle>
+                    <div className="flex items-center gap-2">
+                      <span className="text-base font-bold text-primary">${totalPrice.toFixed(2)}</span>
+                      <ChevronDown
+                        className={`h-3 w-3 transition-transform duration-200 ${
+                          isSummaryOpen ? 'transform rotate-180' : ''
+                        }`}
+                      />
+                    </div>
+                  </div>
+                </CardHeader>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
+                  <div className="flex justify-between">
+                    <span>Total de productos:</span>
+                    <span className="font-semibold">{totalQuantity}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Subtotal:</span>
+                    <span>${subtotal.toFixed(2)}</span>
+                  </div>
+                  {needsDelivery && (
+                    <div className="flex justify-between">
+                      <span>Costo de domicilio:</span>
+                      <span>${deliveryCost.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-bold text-primary border-t pt-2">
+                    <span>Total a pagar:</span>
+                    <span>${totalPrice.toFixed(2)}</span>
+                  </div>
+                </CardContent>
+              </CollapsibleContent>
+            </Collapsible>
+          </Card>
+        </>
+      )}
+
+      {/* Paso 3: Datos del cliente y envío */}
+      {currentStep === 'customer' && (
+        <>
           <Button
-            type="submit"
-            className="w-full"
-            size="lg"
-            disabled={isLoading || totalQuantity === 0}
+            type="button"
+            onClick={handleBackToContact}
+            variant="outline"
+            className="mb-4"
           >
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Enviar Pedido
+            ← Volver a información de contacto
           </Button>
-        </CardContent>
-      </Card>
+
+          <CustomerDataForm
+            fields={customFields}
+            register={register}
+            errors={errors}
+            setValue={setValue}
+            watch={watch}
+            form={form}
+            setPaymentProofFile={setPaymentProofFile}
+          />
+
+          <div className="sticky bottom-4 z-10 space-y-2">
+            <Button
+              type="submit"
+              className="w-full shadow-xl"
+              size="lg"
+              disabled={isLoading}
+            >
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Enviar Pedido
+            </Button>
+
+            <Card className="shadow-xl border">
+              <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
+                <CollapsibleTrigger className="w-full">
+                  <CardHeader className="cursor-pointer hover:bg-accent/50 transition-colors py-2 px-4">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-sm">Resumen</CardTitle>
+                      <div className="flex items-center gap-2">
+                        <span className="text-base font-bold text-primary">${totalPrice.toFixed(2)}</span>
+                        <ChevronDown
+                          className={`h-3 w-3 transition-transform duration-200 ${
+                            isSummaryOpen ? 'transform rotate-180' : ''
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  </CardHeader>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
+                    <div className="flex justify-between">
+                      <span>Total de productos:</span>
+                      <span className="font-semibold">{totalQuantity}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Subtotal:</span>
+                      <span>${subtotal.toFixed(2)}</span>
+                    </div>
+                    {needsDelivery && (
+                      <div className="flex justify-between">
+                        <span>Costo de domicilio:</span>
+                        <span>${deliveryCost.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between font-bold text-primary border-t pt-2">
+                      <span>Total a pagar:</span>
+                      <span>${totalPrice.toFixed(2)}</span>
+                    </div>
+                  </CardContent>
+                </CollapsibleContent>
+              </Collapsible>
+            </Card>
+          </div>
+        </>
+      )}
     </form>
   )
 }

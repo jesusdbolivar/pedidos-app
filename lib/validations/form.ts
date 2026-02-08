@@ -14,6 +14,8 @@ export const formTemplateSchema = z.object({
   delivery_time_slots: z.array(timeSlotSchema).min(1, 'Agrega al menos un horario'),
   wholesale_min_total_quantity: z.coerce.number().int().min(1).optional().nullable(),
   gdrive_folder_id: z.string().optional().nullable(),
+  delivery_price: z.coerce.number().min(0, 'El precio debe ser mayor o igual a 0').default(0),
+  show_payment_proof: z.boolean().default(true),
   is_active: z.boolean().default(true),
 })
 

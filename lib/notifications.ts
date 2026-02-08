@@ -7,6 +7,17 @@ interface NotificationData {
   totalAmount: number
   deliveryDate: string
   products: Array<{ name: string; quantity: number }>
+  contact?: {
+    nombre: string
+    whatsapp: string
+    direccion: string
+    requiere_domicilio: boolean
+  }
+  costs?: {
+    subtotal: number
+    delivery_cost: number
+    total: number
+  }
 }
 
 // Crear cliente admin para leer configuraciones protegidas
@@ -57,8 +68,19 @@ export async function sendTelegramNotification(data: NotificationData) {
 💰 *Total:* $${data.totalAmount.toFixed(2)}
 📅 *Entrega:* ${data.deliveryDate}
 
-*Productos:*
+${data.contact ? `📞 *Información de Contacto:*
+• Nombre: ${data.contact.nombre}
+• WhatsApp: ${data.contact.whatsapp}
+• Dirección: ${data.contact.direccion}
+• Requiere domicilio: ${data.contact.requiere_domicilio ? 'Sí' : 'No'}
+
+` : ''}*Productos:*
 ${data.products.map(p => `• ${p.name} x${p.quantity}`).join('\n')}
+${data.costs ? `
+💵 *Desglose de costos:*
+• Subtotal: $${data.costs.subtotal.toFixed(2)}
+• Domicilio: $${data.costs.delivery_cost.toFixed(2)}
+• *Total: $${data.costs.total.toFixed(2)}*` : ''}
   `.trim()
 
   try {
@@ -130,18 +152,46 @@ export async function sendGoogleChatNotification(data: NotificationData) {
         sections: [
           {
             widgets: [
-              {
-                keyValue: {
-                  topLabel: 'Total',
-                  content: `$${data.totalAmount.toFixed(2)}`,
+              ...(data.costs ? [
+                {
+                  keyValue: {
+                    topLabel: 'Subtotal',
+                    content: `$${data.costs.subtotal.toFixed(2)}`,
+                  },
                 },
-              },
+                {
+                  keyValue: {
+                    topLabel: 'Domicilio',
+                    content: `$${data.costs.delivery_cost.toFixed(2)}`,
+                  },
+                },
+                {
+                  keyValue: {
+                    topLabel: 'Total',
+                    content: `$${data.costs.total.toFixed(2)}`,
+                  },
+                },
+              ] : [
+                {
+                  keyValue: {
+                    topLabel: 'Total',
+                    content: `$${data.totalAmount.toFixed(2)}`,
+                  },
+                },
+              ]),
               {
                 keyValue: {
                   topLabel: 'Fecha de Entrega',
                   content: data.deliveryDate,
                 },
               },
+              ...(data.contact ? [
+                {
+                  textParagraph: {
+                    text: `<b>📞 Información de Contacto:</b><br>• Nombre: ${data.contact.nombre}<br>• WhatsApp: ${data.contact.whatsapp}<br>• Dirección: ${data.contact.direccion}<br>• Requiere domicilio: ${data.contact.requiere_domicilio ? 'Sí' : 'No'}`,
+                  },
+                },
+              ] : []),
               {
                 textParagraph: {
                   text: `<b>Productos:</b><br>${data.products.map(p => `• ${p.name} x${p.quantity}`).join('<br>')}`,

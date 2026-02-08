@@ -57,6 +57,8 @@ export async function POST(request: NextRequest) {
         name: item.product.name,
         quantity: item.quantity,
       })),
+      contact: formData.contact,
+      costs: formData.costs,
     }
 
     // Enviar notificaciones

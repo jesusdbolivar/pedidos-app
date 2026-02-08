@@ -8,16 +8,20 @@ import { formTemplateSchema, type FormTemplateFormData, type TimeSlotData } from
 import type { Product, FormField } from '@/types/database'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Loader2, Plus, Trash2, Eye } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Loader2, Plus, Trash2, Eye, Lock, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { FormFieldsBuilder } from './FormFieldsBuilder'
 import { FormPreviewDialog } from './FormPreviewDialog'
+import { LockedFieldPreview } from './LockedFieldPreview'
+import { DEFAULT_CONTACT_SECTION } from '@/lib/constants/default-form-fields'
 
 interface FormBuilderProps {
   businessId: string
@@ -30,8 +34,10 @@ interface FormBuilderProps {
 
 export function FormBuilder({ businessId, businessSlug, products, existingForm, existingFields, isEditing = false }: FormBuilderProps) {
   const [isLoading, setIsLoading] = useState(false)
-  const [fields, setFields] = useState<any[]>(existingFields || [])
+  // Excluir campos bloqueados al editar (solo mostrar los personalizados)
+  const [fields, setFields] = useState<any[]>(existingFields?.filter(f => !f.is_locked) || [])
   const [showPreview, setShowPreview] = useState(false)
+  const [isContactSectionOpen, setIsContactSectionOpen] = useState(false)
   const router = useRouter()
   const supabase = createClient()
 
@@ -52,11 +58,15 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       delivery_time_slots: existingForm.delivery_time_slots || [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }],
       wholesale_min_total_quantity: existingForm.wholesale_min_total_quantity,
       gdrive_folder_id: existingForm.gdrive_folder_id,
+      delivery_price: existingForm.delivery_price || 0,
+      show_payment_proof: existingForm.show_payment_proof ?? true,
       is_active: existingForm.is_active,
     } : {
       type: 'normal' as const,
       delivery_min_hours: 72,
       delivery_time_slots: [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }],
+      delivery_price: 0,
+      show_payment_proof: true,
       is_active: true,
     },
   })
@@ -87,11 +97,8 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
   }
 
   const onSubmit = async (data: FormTemplateFormData) => {
-    if (fields.length === 0) {
-      toast.error('Agrega al menos un campo al formulario')
-      return
-    }
-
+    // Los campos fijos siempre están presentes, los personalizados son opcionales
+    
     // Validar si puede crear formularios mayoristas
     if (data.type === 'wholesale') {
       const { data: { user } } = await supabase.auth.getUser()
@@ -138,21 +145,24 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             delivery_time_slots: data.delivery_time_slots,
             wholesale_min_total_quantity: data.type === 'wholesale' ? data.wholesale_min_total_quantity : null,
             gdrive_folder_id: data.gdrive_folder_id || null,
+            delivery_price: data.delivery_price,
+            show_payment_proof: data.show_payment_proof,
             is_active: data.is_active,
           })
           .eq('id', existingForm.id)
 
         if (formError) throw formError
 
-        // Eliminar campos existentes
+        // Eliminar solo campos NO bloqueados
         const { error: deleteError } = await supabase
           .from('form_fields')
           .delete()
           .eq('form_template_id', existingForm.id)
+          .eq('is_locked', false)
 
         if (deleteError) throw deleteError
 
-        // Crear nuevos campos
+        // Crear nuevos campos personalizados
         const fieldsToInsert = fields.map((field, index) => ({
           form_template_id: existingForm.id,
           section_name: field.section_name,
@@ -160,8 +170,10 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
           field_label: field.field_label,
           field_name: field.field_name,
           is_required: field.is_required,
-          order_index: index,
+          order_index: index + 100, // Offset para que vayan después de los fijos
           placeholder: field.placeholder || null,
+          is_locked: false,
+          is_conditional: false
         }))
 
         const { error: fieldsError } = await supabase
@@ -206,6 +218,8 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             delivery_time_slots: data.delivery_time_slots,
             wholesale_min_total_quantity: data.type === 'wholesale' ? data.wholesale_min_total_quantity : null,
             gdrive_folder_id: data.gdrive_folder_id || null,
+            delivery_price: data.delivery_price,
+            show_payment_proof: data.show_payment_proof,
             is_active: data.is_active,
           })
           .select()
@@ -213,7 +227,29 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
 
         if (formError) throw formError
 
-        // Crear campos del formulario
+        // 1. Crear campos FIJOS de contacto (SIEMPRE)
+        const contactFields = DEFAULT_CONTACT_SECTION.fields.map((field, index) => ({
+          form_template_id: formData.id,
+          section_name: DEFAULT_CONTACT_SECTION.section_name,
+          field_type: field.field_type,
+          field_label: field.field_label,
+          field_name: field.field_name,
+          is_required: field.is_required,
+          order_index: field.order_index,
+          placeholder: (field as any).placeholder || null,
+          validation_rules: (field as any).validation_rules || null,
+          is_locked: true,
+          is_conditional: (field as any).is_conditional || false,
+          conditional_parent_field: ((field as any).validation_rules?.conditionalRequired) || null
+        }))
+
+        const { error: contactFieldsError } = await supabase
+          .from('form_fields')
+          .insert(contactFields)
+
+        if (contactFieldsError) throw contactFieldsError
+
+        // 2. Crear campos PERSONALIZADOS del usuario
         const fieldsToInsert = fields.map((field, index) => ({
           form_template_id: formData.id,
           section_name: field.section_name,
@@ -221,8 +257,10 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
           field_label: field.field_label,
           field_name: field.field_name,
           is_required: field.is_required,
-          order_index: index,
+          order_index: index + 100, // Offset para que vayan después de los fijos
           placeholder: field.placeholder || null,
+          is_locked: false,
+          is_conditional: false
         }))
 
         const { error: fieldsError } = await supabase
@@ -334,6 +372,38 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                   </div>
                 )}
 
+                <div className="space-y-2">
+                  <Label htmlFor="delivery_price">Precio del Domicilio (Opcional)</Label>
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground">$</span>
+                    <Input
+                      id="delivery_price"
+                      type="number"
+                      min="0"
+                      step="100"
+                      placeholder="5000"
+                      {...register('delivery_price')}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Si ofrece servicio de domicilio, ingrese el costo. Si no aplica, deje en 0.
+                  </p>
+                  {errors.delivery_price && (
+                    <p className="text-sm text-red-500">{errors.delivery_price.message}</p>
+                  )}
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="show_payment_proof"
+                    checked={watch('show_payment_proof')}
+                    onCheckedChange={(checked) => setValue('show_payment_proof', checked)}
+                  />
+                  <Label htmlFor="show_payment_proof">
+                    Mostrar campo de comprobante de pago
+                  </Label>
+                </div>
+
                 <div className="flex items-center space-x-2">
                   <Switch
                     id="is_active"
@@ -414,7 +484,69 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
           </TabsContent>
 
           <TabsContent value="fields">
-            <FormFieldsBuilder fields={fields} setFields={setFields} />
+            {/* SECCIÓN FIJA - NO EDITABLE - COLAPSABLE */}
+            <Collapsible
+              open={isContactSectionOpen}
+              onOpenChange={setIsContactSectionOpen}
+              className="mb-6"
+            >
+              <Card className="border-2 border-blue-500 bg-blue-50/50">
+                <CardHeader className="pb-3">
+                  <CollapsibleTrigger className="w-full hover:bg-blue-100/50 rounded-md p-2 -m-2 transition-colors">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <Lock className="h-5 w-5 text-blue-600" />
+                        <CardTitle className="text-xl">
+                          {DEFAULT_CONTACT_SECTION.section_name}
+                        </CardTitle>
+                        <Badge variant="secondary" className="bg-blue-600 text-white">
+                          Sección Fija
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">
+                          {isContactSectionOpen ? 'Ocultar' : 'Mostrar'}
+                        </span>
+                        <ChevronDown 
+                          className={`h-5 w-5 text-blue-600 transition-transform duration-200 ${
+                            isContactSectionOpen ? 'transform rotate-180' : ''
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  </CollapsibleTrigger>
+                </CardHeader>
+                <CollapsibleContent>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Esta sección es obligatoria y siempre aparece en todos los formularios. 
+                      No puede editarse ni eliminarse.
+                    </p>
+
+                    {/* Mostrar campos bloqueados */}
+                    <div className="space-y-4">
+                      {DEFAULT_CONTACT_SECTION.fields.map((field) => (
+                        <LockedFieldPreview 
+                          key={field.id} 
+                          field={field}
+                        />
+                      ))}
+                    </div>
+                  </CardContent>
+                </CollapsibleContent>
+              </Card>
+            </Collapsible>
+
+            {/* SECCIONES PERSONALIZADAS DEL USUARIO */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold">Campos Personalizados</h3>
+                <p className="text-sm text-muted-foreground">
+                  Agrega campos adicionales según tus necesidades
+                </p>
+              </div>
+              <FormFieldsBuilder fields={fields} setFields={setFields} />
+            </div>
           </TabsContent>
 
           <TabsContent value="preview">

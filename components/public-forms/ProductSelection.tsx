@@ -11,6 +11,8 @@ interface ProductSelectionProps {
   selectedProducts: Record<string, number>
   setSelectedProducts: (products: Record<string, number>) => void
   formType: 'normal' | 'wholesale'
+  wholesaleMinQuantity?: number | null
+  totalQuantity?: number
 }
 
 export function ProductSelection({
@@ -18,6 +20,8 @@ export function ProductSelection({
   selectedProducts,
   setSelectedProducts,
   formType,
+  wholesaleMinQuantity,
+  totalQuantity = 0,
 }: ProductSelectionProps) {
   const handleQuantityChange = (productId: string, value: string) => {
     const quantity = parseInt(value) || 0
@@ -105,6 +109,22 @@ export function ProductSelection({
             )
           })}
         </div>
+        {formType === 'wholesale' && wholesaleMinQuantity && (
+          <div className="mt-6 bg-muted/50 p-4 rounded-lg border">
+            <p className="text-sm font-medium">
+              Pedido mínimo: {wholesaleMinQuantity} productos
+              {totalQuantity < wholesaleMinQuantity ? (
+                <span className="text-red-500 block mt-1">
+                  Te faltan {wholesaleMinQuantity - totalQuantity} productos
+                </span>
+              ) : (
+                <span className="text-green-500 block mt-1">
+                  ✓ Pedido mínimo cumplido
+                </span>
+              )}
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   )
