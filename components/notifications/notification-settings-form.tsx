@@ -63,36 +63,13 @@ export function NotificationSettingsForm({
     setIsTesting(type)
 
     try {
-      // Crear un pedido de prueba
-      const testData = {
-        businessId,
-        orderNumber: 'TEST-001',
-        customerName: 'Cliente de Prueba',
-        totalAmount: 150.0,
-        deliveryDate: new Date().toLocaleDateString('es', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        products: [
-          { name: 'Producto 1', quantity: 2 },
-          { name: 'Producto 2', quantity: 1 },
-        ],
-      }
+      const response = await fetch('/api/notifications/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, businessId }),
+      })
 
-      let result
-      if (type === 'telegram') {
-        const { sendTelegramNotification } = await import('@/lib/notifications')
-        result = await sendTelegramNotification(testData)
-      } else if (type === 'gchat') {
-        const { sendGoogleChatNotification } = await import('@/lib/notifications')
-        result = await sendGoogleChatNotification(testData)
-      } else {
-        const { sendEmailNotification } = await import('@/lib/notifications')
-        result = await sendEmailNotification(testData)
-      }
+      const result = await response.json()
 
       if (result.success) {
         toast.success('Notificación de prueba enviada')
