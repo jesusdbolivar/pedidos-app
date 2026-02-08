@@ -86,6 +86,18 @@ export function DashboardNav() {
     }
   }
 
+  // Función para determinar si un link está activo
+  const isLinkActive = (href: string) => {
+    // Exact match para dashboard home
+    if (href === '/dashboard') {
+      return pathname === '/dashboard'
+    }
+    
+    // Para otros paths, verificar que empiece con el href
+    // pero asegurarse de que no sea solo /dashboard
+    return pathname.startsWith(href + '/') || pathname === href
+  }
+
   return (
     <aside className="w-64 border-r bg-white dark:bg-slate-950">
       <div className="flex h-full flex-col">
@@ -97,7 +109,7 @@ export function DashboardNav() {
         <nav className="flex-1 space-y-1 p-4">
           {navItems.map((item) => {
             const Icon = item.icon
-            const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'))
+            const isActive = isLinkActive(item.href)
 
             return (
               <Link
@@ -127,7 +139,7 @@ export function DashboardNav() {
                 </div>
                 {adminNavItems.map((item) => {
                   const Icon = item.icon
-                  const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
+                  const isActive = isLinkActive(item.href)
 
                   return (
                     <Link
