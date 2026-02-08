@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@supabase/supabase-js' // Use direct client for admin access
 import { sendAllNotifications } from '@/lib/notifications'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -12,10 +12,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Order ID requerido' }, { status: 400 })
     }
 
-    const supabase = await createClient()
+    // Usar Service Role key para bypass RLS y poder leer el pedido creado por anon
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
 
     // Obtener datos del pedido
-    const { data: order } = await supabase
+    const { data: order, error } = await supabase
       .from('orders')
       .select(`
         *,
@@ -28,7 +32,8 @@ export async function POST(request: NextRequest) {
       .eq('id', orderId)
       .single()
 
-    if (!order) {
+    if (error || !order) {
+      console.error('Error fetching order:', error)
       return NextResponse.json({ error: 'Pedido no encontrado' }, { status: 404 })
     }
 
@@ -57,6 +62,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      orderNumber: order.order_number, // Return order number to client
       results,
     })
   } catch (error) {

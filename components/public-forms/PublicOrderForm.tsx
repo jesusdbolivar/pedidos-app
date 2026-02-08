@@ -105,35 +105,45 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
         paymentProofUrl = publicUrl
       }
 
+      // Crear o buscar el cliente
+      const customerPhone = data.customer_data.phone || data.customer_data.telefono || ''
+      const customerEmail = data.customer_data.email || data.customer_data.correo || null
+      
+      // Generamos los IDs localmente para evitar problemas de permisos con RETURNING
+      const customerId = crypto.randomUUID()
+      const orderId = crypto.randomUUID()
+      
+      const { error: customerError } = await supabase
+        .from('customers')
+        .insert({
+          id: customerId,
+          business_id: form.business_id,
+          phone: customerPhone,
+          email: customerEmail,
+          custom_data: data.customer_data,
+        })
+
+      if (customerError) throw customerError
+
       // Crear el pedido
-      const { data: order, error: orderError } = await supabase
+      const { error: orderError } = await supabase
         .from('orders')
         .insert({
+          id: orderId,
           form_template_id: form.id,
-          business_id: form.business_id,
-          customer_data: data.customer_data,
+          customer_id: customerId,
+          order_type: form.type,
           delivery_date: data.delivery_date,
-          delivery_time_slot: data.delivery_time_slot,
           total_amount: totalPrice,
+          form_data: {
+            ...data.customer_data,
+            delivery_time_slot: data.delivery_time_slot,
+          },
           payment_proof_url: paymentProofUrl,
           status: 'pending',
         })
-        .select()
-        .single()
 
       if (orderError) throw orderError
-
-      // Subir a Google Drive si está configurado
-      if (paymentProofFile && form.gdrive_folder_id) {
-        const gdriveFormData = new FormData()
-        gdriveFormData.append('file', paymentProofFile)
-        gdriveFormData.append('orderId', order.id)
-
-        fetch('/api/google-drive/upload', {
-          method: 'POST',
-          body: gdriveFormData,
-        }).catch(err => console.error('Error subiendo a Google Drive:', err))
-      }
 
       // Crear los items del pedido
       const orderItems = Object.entries(selectedProducts)
@@ -142,7 +152,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
           const product = products.find(p => p.id === productId)!
           const price = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
           return {
-            order_id: order.id,
+            order_id: orderId,
             product_id: productId,
             quantity,
             unit_price: price || 0,
@@ -156,17 +166,26 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
 
       if (itemsError) throw itemsError
 
-      // Enviar notificaciones (sin esperar para no retrasar la respuesta)
-      fetch('/api/notifications/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderId: order.id }),
-      }).catch(err => console.error('Error al enviar notificaciones:', err))
+      // Enviar notificaciones y obtener número de pedido real
+      let orderNumber = null
+      try {
+        const response = await fetch('/api/notifications/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId }),
+        })
+        const result = await response.json()
+        if (result.orderNumber) {
+          orderNumber = result.orderNumber
+        }
+      } catch (err) {
+        console.error('Error al enviar notificaciones:', err)
+      }
 
       toast.success('¡Pedido enviado exitosamente!')
       
-      // Redirigir a página de confirmación
-      router.push(`/f/${form.slug}/success?order=${order.order_number}`)
+      // Redirigir a página de confirmación usando el número real si lo tenemos, o el UUID
+      router.push(`/f/${form.slug}/success?order=${orderNumber || orderId}`)
     } catch (error) {
       console.error('Error:', error)
       toast.error(error instanceof Error ? error.message : 'Error al enviar el pedido')

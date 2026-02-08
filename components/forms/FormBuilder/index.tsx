@@ -373,32 +373,6 @@ export function FormBuilder({ businessId, products, existingForm, existingFields
                 )}
               </CardContent>
             </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Integración con Google Drive</CardTitle>
-                <CardDescription>Opcional: Guarda los comprobantes de pago en Google Drive</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="gdrive_folder_id">ID de Carpeta de Google Drive</Label>
-                  <Input
-                    id="gdrive_folder_id"
-                    placeholder="1a2b3c4d5e6f7g8h9i0j"
-                    {...register('gdrive_folder_id')}
-                  />
-                  <div className="text-xs text-muted-foreground space-y-1">
-                    <p><strong>Cómo obtener el ID:</strong></p>
-                    <ol className="list-decimal list-inside space-y-1 ml-2">
-                      <li>Crea una carpeta en Google Drive</li>
-                      <li>Comparte la carpeta con el email del Service Account</li>
-                      <li>La URL será: https://drive.google.com/drive/folders/<strong>[ESTE_ES_EL_ID]</strong></li>
-                      <li>Copia solo el ID (después de /folders/)</li>
-                    </ol>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </TabsContent>
 
           <TabsContent value="fields">
