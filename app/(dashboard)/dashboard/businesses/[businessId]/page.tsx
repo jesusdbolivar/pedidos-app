@@ -16,7 +16,7 @@ import {
 import Link from 'next/link'
 
 interface BusinessDetailPageProps {
-  params: { businessId: string }
+  params: Promise<{ businessId: string }>
 }
 
 export default async function BusinessDetailPage({ params }: BusinessDetailPageProps) {
@@ -27,11 +27,14 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
     redirect('/login')
   }
 
+  // Await params
+  const { businessId } = await params
+
   // Obtener datos del negocio
   const { data: business, error } = await supabase
     .from('businesses')
     .select('*')
-    .eq('id', params.businessId)
+    .eq('id', businessId)
     .eq('tenant_id', user.id)
     .single()
 
@@ -44,21 +47,21 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
     supabase
       .from('products')
       .select('id', { count: 'exact', head: true })
-      .eq('business_id', params.businessId)
+      .eq('business_id', businessId)
       .is('deleted_at', null),
     supabase
       .from('form_templates')
       .select('id', { count: 'exact', head: true })
-      .eq('business_id', params.businessId)
+      .eq('business_id', businessId)
       .is('deleted_at', null),
     supabase
       .from('orders')
       .select('id', { count: 'exact', head: true })
-      .eq('business_id', params.businessId),
+      .eq('business_id', businessId),
     supabase
       .from('customers')
       .select('id', { count: 'exact', head: true })
-      .eq('business_id', params.businessId),
+      .eq('business_id', businessId),
   ])
 
   const stats = [
@@ -66,7 +69,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
       title: 'Productos',
       value: productsCount.count || 0,
       icon: Package,
-      href: `/dashboard/businesses/${params.businessId}/products`,
+      href: `/dashboard/businesses/${businessId}/products`,
       color: 'text-blue-600',
       bgColor: 'bg-blue-50',
     },
@@ -74,7 +77,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
       title: 'Formularios',
       value: formsCount.count || 0,
       icon: FileText,
-      href: `/dashboard/businesses/${params.businessId}/forms`,
+      href: `/dashboard/businesses/${businessId}/forms`,
       color: 'text-green-600',
       bgColor: 'bg-green-50',
     },
@@ -82,7 +85,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
       title: 'Pedidos',
       value: ordersCount.count || 0,
       icon: ShoppingCart,
-      href: `/dashboard/businesses/${params.businessId}/orders`,
+      href: `/dashboard/businesses/${businessId}/orders`,
       color: 'text-purple-600',
       bgColor: 'bg-purple-50',
     },
@@ -90,7 +93,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
       title: 'Clientes',
       value: customersCount.count || 0,
       icon: Users,
-      href: `/dashboard/businesses/${params.businessId}/customers`,
+      href: `/dashboard/businesses/${businessId}/customers`,
       color: 'text-orange-600',
       bgColor: 'bg-orange-50',
     },
@@ -111,7 +114,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
             </p>
           </div>
         </div>
-        <Link href={`/dashboard/businesses/${params.businessId}/edit`}>
+        <Link href={`/dashboard/businesses/${businessId}/edit`}>
           <Button>Editar Negocio</Button>
         </Link>
       </div>
@@ -199,25 +202,25 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
             <CardTitle className="text-lg">Acciones Rápidas</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Link href={`/dashboard/businesses/${params.businessId}/products`}>
+            <Link href={`/dashboard/businesses/${businessId}/products`}>
               <Button variant="outline" className="w-full justify-start">
                 <Package className="mr-2 h-4 w-4" />
                 Gestionar Productos
               </Button>
             </Link>
-            <Link href={`/dashboard/businesses/${params.businessId}/forms`}>
+            <Link href={`/dashboard/businesses/${businessId}/forms`}>
               <Button variant="outline" className="w-full justify-start">
                 <FileText className="mr-2 h-4 w-4" />
                 Gestionar Formularios
               </Button>
             </Link>
-            <Link href={`/dashboard/businesses/${params.businessId}/orders`}>
+            <Link href={`/dashboard/businesses/${businessId}/orders`}>
               <Button variant="outline" className="w-full justify-start">
                 <ShoppingCart className="mr-2 h-4 w-4" />
                 Ver Pedidos
               </Button>
             </Link>
-            <Link href={`/dashboard/businesses/${params.businessId}/customers`}>
+            <Link href={`/dashboard/businesses/${businessId}/customers`}>
               <Button variant="outline" className="w-full justify-start">
                 <Users className="mr-2 h-4 w-4" />
                 Ver Clientes
@@ -231,7 +234,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
             <CardTitle className="text-lg">Configuración</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Link href={`/dashboard/businesses/${params.businessId}/notifications`}>
+            <Link href={`/dashboard/businesses/${businessId}/notifications`}>
               <Button variant="outline" className="w-full justify-start">
                 Configurar Notificaciones
               </Button>
