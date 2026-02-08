@@ -22,6 +22,7 @@ import { Building2, MoreVertical, Package, FileText, Eye, Pencil, Trash2 } from 
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { DeleteBusinessDialog } from './delete-business-dialog'
+import { EditBusinessDialog } from './edit-business-dialog'
 
 interface BusinessListProps {
   businesses: Business[]
@@ -115,7 +116,11 @@ export function BusinessList({ businesses }: BusinessListProps) {
         onOpenChange={(open: boolean) => !open && setBusinessToDelete(null)}
       />
 
-      {/* Edit business dialog - to be implemented */}
+      <EditBusinessDialog
+        business={businessToEdit}
+        open={!!businessToEdit}
+        onOpenChange={(open: boolean) => !open && setBusinessToEdit(null)}
+      />
     </>
   )
 }
