@@ -123,6 +123,18 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
 
       if (orderError) throw orderError
 
+      // Subir a Google Drive si está configurado
+      if (paymentProofFile && form.gdrive_folder_id) {
+        const gdriveFormData = new FormData()
+        gdriveFormData.append('file', paymentProofFile)
+        gdriveFormData.append('orderId', order.id)
+
+        fetch('/api/google-drive/upload', {
+          method: 'POST',
+          body: gdriveFormData,
+        }).catch(err => console.error('Error subiendo a Google Drive:', err))
+      }
+
       // Crear los items del pedido
       const orderItems = Object.entries(selectedProducts)
         .filter(([_, quantity]) => quantity > 0)
