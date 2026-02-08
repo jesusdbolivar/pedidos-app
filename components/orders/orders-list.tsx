@@ -25,29 +25,13 @@ import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { OrderDetailsDialog } from './order-details-dialog'
+import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '@/lib/constants'
+import { OrderStatus } from '@/types/database'
 
 interface OrdersListProps {
   orders: any[]
   forms: { id: string; name: string }[]
   businessId: string
-}
-
-const statusColors = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  confirmed: 'bg-blue-100 text-blue-800',
-  preparing: 'bg-purple-100 text-purple-800',
-  ready: 'bg-green-100 text-green-800',
-  delivered: 'bg-gray-100 text-gray-800',
-  cancelled: 'bg-red-100 text-red-800',
-}
-
-const statusLabels = {
-  pending: 'Pendiente',
-  confirmed: 'Confirmado',
-  preparing: 'Preparando',
-  ready: 'Listo',
-  delivered: 'Entregado',
-  cancelled: 'Cancelado',
 }
 
 export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
@@ -61,7 +45,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
     try {
       const { error } = await supabase
         .from('orders')
-        .update({ status: newStatus })
+        .update({ status: newStatus as OrderStatus })
         .eq('id', orderId)
 
       if (error) throw error
@@ -102,7 +86,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos los estados</SelectItem>
-            {Object.entries(statusLabels).map(([value, label]) => (
+            {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => (
               <SelectItem key={value} value={value}>
                 {label}
               </SelectItem>
@@ -121,6 +105,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                               'Cliente'
           
           const deliveryTimeSlot = data.delivery_time_slot || ''
+          const status = order.status as OrderStatus
 
           return (
             <Card key={order.id} className="hover:shadow-lg transition-shadow">
@@ -129,8 +114,8 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                   <div className="space-y-3 flex-1">
                     <div className="flex items-center gap-3">
                       <h3 className="text-xl font-bold">#{order.order_number}</h3>
-                      <Badge className={statusColors[order.status as keyof typeof statusColors]}>
-                        {statusLabels[order.status as keyof typeof statusLabels]}
+                      <Badge className={ORDER_STATUS_COLORS[status] || 'bg-gray-100 text-gray-800'}>
+                        {ORDER_STATUS_LABELS[status] || status}
                       </Badge>
                       <Badge variant="outline">{order.form_template.name}</Badge>
                     </div>
@@ -171,7 +156,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(statusLabels).map(([value, label]) => (
+                        {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => (
                           <SelectItem key={value} value={value}>
                             {label}
                           </SelectItem>

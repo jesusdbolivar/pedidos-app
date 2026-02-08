@@ -7,20 +7,13 @@ import { Button } from '@/components/ui/button'
 import { Calendar, Clock, DollarSign, ExternalLink, User } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { ORDER_STATUS_LABELS } from '@/lib/constants'
+import { OrderStatus } from '@/types/database'
 
 interface OrderDetailsDialogProps {
   order: any | null
   open: boolean
   onOpenChange: (open: boolean) => void
-}
-
-const statusLabels = {
-  pending: 'Pendiente',
-  confirmed: 'Confirmado',
-  preparing: 'Preparando',
-  ready: 'Listo',
-  delivered: 'Entregado',
-  cancelled: 'Cancelado',
 }
 
 export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDialogProps) {
@@ -32,6 +25,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDi
                       data.name ||
                       'Cliente'
   const deliveryTimeSlot = data.delivery_time_slot || ''
+  const status = order.status as OrderStatus
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -39,7 +33,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDi
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle>Pedido #{order.order_number}</DialogTitle>
-            <Badge>{statusLabels[order.status as keyof typeof statusLabels]}</Badge>
+            <Badge>{ORDER_STATUS_LABELS[status]}</Badge>
           </div>
         </DialogHeader>
 
