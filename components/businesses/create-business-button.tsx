@@ -19,7 +19,7 @@ import { Plus, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { businessSchema, type BusinessFormData } from '@/lib/validations/business'
+import { businessSchema, type BusinessFormData, generateSlug } from '@/lib/validations/business'
 import { createClient } from '@/lib/supabase/client'
 
 interface CreateBusinessButtonProps {
@@ -50,10 +50,13 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('No autenticado')
 
+      const slug = data.slug || generateSlug(data.name)
+
       const { error } = await supabase.from('businesses').insert({
         tenant_id: user.id,
         name: data.name,
         description: data.description || null,
+        slug,
       })
 
       if (error) throw error
