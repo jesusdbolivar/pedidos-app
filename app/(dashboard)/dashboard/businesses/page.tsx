@@ -1,0 +1,70 @@
+import { getUser } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { BusinessList } from '@/components/businesses/business-list'
+import { CreateBusinessButton } from '@/components/businesses/create-business-button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Building2 } from 'lucide-react'
+
+export default async function BusinessesPage() {
+  const user = await getUser()
+  if (!user) return null
+
+  const supabase = await createClient()
+
+  // Obtener negocios del usuario
+  const { data: businesses } = await supabase
+    .from('businesses')
+    .select('*')
+    .eq('tenant_id', user.id)
+    .order('created_at', { ascending: false })
+
+  // Obtener feature flags
+  const { data: features } = await supabase
+    .from('feature_flags')
+    .select('*')
+    .eq('tenant_id', user.id)
+    .single()
+
+  const businessCount = businesses?.length || 0
+  const maxBusinesses = features?.max_businesses || 5
+  const canCreateMore = businessCount < maxBusinesses
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Negocios</h1>
+          <p className="text-muted-foreground">
+            Gestiona tus negocios y sus productos
+          </p>
+        </div>
+        <CreateBusinessButton 
+          canCreate={canCreateMore}
+          currentCount={businessCount}
+          maxCount={maxBusinesses}
+        />
+      </div>
+
+      {businesses && businesses.length > 0 ? (
+        <BusinessList businesses={businesses} />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="h-5 w-5" />
+              No tienes negocios aún
+            </CardTitle>
+            <CardDescription>
+              Crea tu primer negocio para comenzar a gestionar pedidos
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              Un negocio te permite organizar tus productos, formularios de pedidos y clientes en un solo lugar.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  )
+}
