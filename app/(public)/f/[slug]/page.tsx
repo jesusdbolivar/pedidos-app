@@ -15,7 +15,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
   const supabase = await createClient()
 
   // Obtener formulario por slug
-  const { data: form } = await supabase
+  const { data: form, error: formError } = await supabase
     .from('form_templates')
     .select(`
       *,
@@ -23,9 +23,12 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
     `)
     .eq('slug', slug)
     .eq('is_active', true)
+    .is('businesses.deleted_at', null)
     .single()
 
-  if (!form || !form.business || Array.isArray(form.business)) {
+  console.log('[PublicForm] Form data:', form, 'Error:', formError)
+
+  if (!form) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 to-slate-100">
         <Card className="max-w-md w-full">
@@ -45,6 +48,24 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
 
   // Asegurarse de que business es un objeto
   const business = Array.isArray(form.business) ? form.business[0] : form.business
+  
+  if (!business) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 to-slate-100">
+        <Card className="max-w-md w-full">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-red-600">
+              <AlertCircle className="h-5 w-5" />
+              Formulario no encontrado
+            </CardTitle>
+            <CardDescription>
+              El negocio asociado a este formulario no existe
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    )
+  }
 
   // Obtener campos del formulario
   const { data: fields } = await supabase
