@@ -15,6 +15,7 @@ import {
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { softDelete } from '@/lib/supabase/soft-delete'
 
 interface DeleteBusinessDialogProps {
   business: Business | null
@@ -33,12 +34,11 @@ export function DeleteBusinessDialog({ business, open, onOpenChange }: DeleteBus
     setIsLoading(true)
 
     try {
-      const { error } = await supabase
-        .from('businesses')
-        .delete()
-        .eq('id', business.id)
+      const result = await softDelete('businesses', business.id)
 
-      if (error) throw error
+      if (!result.success) {
+        throw new Error(result.error)
+      }
 
       toast.success('Negocio eliminado exitosamente')
       onOpenChange(false)
@@ -56,8 +56,8 @@ export function DeleteBusinessDialog({ business, open, onOpenChange }: DeleteBus
         <DialogHeader>
           <DialogTitle>¿Eliminar negocio?</DialogTitle>
           <DialogDescription>
-            Esta acción eliminará permanentemente el negocio <strong>{business?.name}</strong> y todos sus datos asociados (productos, formularios, pedidos).
-            Esta acción no se puede deshacer.
+            El negocio <strong>{business?.name}</strong> será movido a la papelera.
+            Podrás restaurarlo más tarde si lo necesitas.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
