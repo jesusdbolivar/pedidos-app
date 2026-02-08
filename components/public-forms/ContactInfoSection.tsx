@@ -18,6 +18,7 @@ import {
 import { InfoIcon, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { addHours, format } from 'date-fns'
+import { es } from 'date-fns/locale'
 import type { FormTemplate } from '@/types/database'
 
 interface ContactInfoSectionProps {
@@ -75,12 +76,112 @@ export function ContactInfoSection({
   const [minDateTimeString, setMinDateTimeString] = useState('')
   const [showAdditional, setShowAdditional] = useState(false)
   const [showObservaciones, setShowObservaciones] = useState(false)
+  const [nextValidDateTime, setNextValidDateTime] = useState<string>('')
+  const [showDateWarning, setShowDateWarning] = useState(false)
 
-  // Calcular fecha mínima solo en el cliente
+  // Calcular fecha mínima y próxima fecha válida
   useEffect(() => {
     const minDateTime = addHours(new Date(), form.delivery_min_hours)
     setMinDateTimeString(format(minDateTime, "yyyy-MM-dd'T'HH:mm"))
+    
+    // Calcular y mostrar la próxima fecha/hora válida
+    const nextValid = format(minDateTime, "dd/MM/yyyy 'a las' HH:mm", { locale: es })
+    setNextValidDateTime(nextValid)
   }, [form.delivery_min_hours])
+
+  // Calcular automáticamente el horario basado en la fecha seleccionada y validar
+  useEffect(() => {
+    if (!deliveryDate) return
+
+    const selectedDateTime = new Date(deliveryDate)
+    const hour = selectedDateTime.getHours()
+    const minutes = selectedDateTime.getMinutes()
+
+    // Convertir a minutos del día para comparar rangos fácilmente
+    const timeInMinutes = hour * 60 + minutes
+    
+    // Usar los horarios configurados o los valores por defecto
+    const timeSlots = form.delivery_time_slots && form.delivery_time_slots.length > 0
+      ? form.delivery_time_slots
+      : [
+          { start: '07:00', end: '11:00', label: 'Mañana' },
+          { start: '14:00', end: '19:00', label: 'Tarde' }
+        ]
+
+    // Convertir slots a rangos de minutos
+    const timeRanges = timeSlots.map(slot => {
+      const [startHour, startMin] = slot.start.split(':').map(Number)
+      const [endHour, endMin] = slot.end.split(':').map(Number)
+      return {
+        start: startHour * 60 + startMin,
+        end: endHour * 60 + endMin,
+        label: slot.label || `${slot.start} - ${slot.end}`,
+        startTime: slot.start,
+        endTime: slot.end
+      }
+    })
+
+    // Verificar si la hora seleccionada cae dentro de algún rango
+    const matchingRange = timeRanges.find(range => 
+      timeInMinutes >= range.start && timeInMinutes <= range.end
+    )
+
+    // Auto-asignar slot de tiempo basado en la hora
+    if (matchingRange) {
+      setDeliveryTimeSlot(matchingRange.label)
+    } else {
+      setDeliveryTimeSlot('')
+    }
+
+    // Validar fecha y hora
+    const minDateTime = addHours(new Date(), form.delivery_min_hours)
+    
+    // Calcular fecha SUGERIDA ajustada a horario hábil
+    let suggested = new Date(minDateTime)
+    let suggestedMins = suggested.getHours() * 60 + suggested.getMinutes()
+
+    // Ordenar los rangos por hora de inicio
+    const sortedRanges = [...timeRanges].sort((a, b) => a.start - b.start)
+
+    // Encontrar el siguiente slot disponible
+    let foundSlot = false
+    for (const range of sortedRanges) {
+      if (suggestedMins < range.start) {
+        // El minDateTime cae antes de este slot, usar este slot en el mismo día
+        suggested.setHours(Math.floor(range.start / 60), range.start % 60, 0, 0)
+        foundSlot = true
+        break
+      } else if (suggestedMins >= range.start && suggestedMins <= range.end) {
+        // El minDateTime cae dentro de este slot, mantener minDateTime
+        foundSlot = true
+        break
+      }
+    }
+
+    // Si no se encontró slot en el día actual, usar el primer slot del siguiente día
+    if (!foundSlot && sortedRanges.length > 0) {
+      suggested.setDate(suggested.getDate() + 1)
+      const firstSlot = sortedRanges[0]
+      suggested.setHours(Math.floor(firstSlot.start / 60), firstSlot.start % 60, 0, 0)
+    }
+
+    setNextValidDateTime(format(suggested, "EEEE d 'de' MMMM 'de' yyyy 'a las' h:mm a", { locale: es }))
+
+    // 1. Validar anticipación (debe ser al menos delivery_min_hours en el futuro)
+    if (selectedDateTime < minDateTime) {
+      setShowDateWarning(true)
+      return
+    }
+
+    // 2. Validar que la hora esté dentro de los horarios de atención
+    if (!matchingRange) {
+      setShowDateWarning(true)
+      return
+    }
+
+    // Todas las validaciones pasaron
+    setShowDateWarning(false)
+  }, [deliveryDate, form.delivery_time_slots, form.delivery_min_hours])
   
   // Validación WhatsApp
   function validateWhatsApp(value: string): string | undefined {
@@ -279,30 +380,57 @@ export function ContactInfoSection({
                 value={deliveryDate}
                 onChange={(e) => setDeliveryDate(e.target.value)}
               />
-              <p className="text-xs text-muted-foreground">
-                La entrega debe ser al menos {form.delivery_min_hours} horas después
-              </p>
+              {showDateWarning ? (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-800 text-sm mt-2">
+                  <p className="font-medium">
+                    ⚠️ Fecha u hora inválida. Verifica que tu pedido cumpla con:
+                  </p>
+                  <ul className="list-disc list-inside mt-2 space-y-1">
+                    <li>Mínimo {form.delivery_min_hours / 24} días de anticipación ({form.delivery_min_hours} horas)</li>
+                    <li>Horarios de atención: {
+                      form.delivery_time_slots && form.delivery_time_slots.length > 0
+                        ? form.delivery_time_slots.map((slot, idx) => (
+                            idx === form.delivery_time_slots!.length - 1
+                              ? `${slot.start}-${slot.end}`
+                              : `${slot.start}-${slot.end}, `
+                          ))
+                        : '7:00am-11:00am y 2:00pm-7:00pm'
+                    }</li>
+                  </ul>
+                  <p className="mt-2">
+                    La fecha más pronta posible dentro de nuestro horario es: <strong>{nextValidDateTime}</strong>
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground mt-2">
+                  Mínimo {form.delivery_min_hours / 24} días de anticipación. Horarios: {
+                    form.delivery_time_slots && form.delivery_time_slots.length > 0
+                      ? form.delivery_time_slots.map((slot, idx) => (
+                          idx === form.delivery_time_slots!.length - 1
+                            ? `${slot.start}-${slot.end}`
+                            : `${slot.start}-${slot.end}, `
+                        ))
+                      : '7:00am-11:00am y 2:00pm-7:00pm'
+                  }. El horario se asignará automáticamente.
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="delivery_time_slot" className="text-base font-semibold">
-                Horario de Entrega <span className="text-red-500">*</span>
+                Horario de Entrega
               </Label>
-              <Select
-                value={deliveryTimeSlot}
-                onValueChange={(value) => setDeliveryTimeSlot(value)}
-              >
-                <SelectTrigger id="delivery_time_slot">
-                  <SelectValue placeholder="Selecciona un horario" />
-                </SelectTrigger>
-                <SelectContent>
-                  {form.delivery_time_slots?.map((slot, index) => (
-                    <SelectItem key={index} value={`${slot.start} - ${slot.end}`}>
-                      {slot.start} - {slot.end}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input
+                id="delivery_time_slot"
+                type="text"
+                value={deliveryTimeSlot || 'Seleccione primero la fecha'}
+                readOnly
+                disabled
+                className="bg-gray-50"
+              />
+              <p className="text-xs text-muted-foreground">
+                El horario se asigna automáticamente según la hora de entrega seleccionada
+              </p>
             </div>
           </div>
         </div>
