@@ -15,6 +15,7 @@ export async function signUp(email: string, password: string, name: string) {
     password,
     options: {
       data: {
+        full_name: name,
         name,
       },
     },
@@ -32,26 +33,7 @@ export async function signUp(email: string, password: string, name: string) {
     throw new Error('Error al crear usuario')
   }
 
-  console.log('3. Usuario creado en auth, ahora creando tenant...', authData.user.id)
-
-  // 2. Crear tenant
-  const { data: tenantData, error: tenantError } = await supabase
-    .from('tenants')
-    .insert({
-      id: authData.user.id,
-      email,
-      name,
-    })
-    .select()
-
-  console.log('4. Resultado insert tenant:', { tenantData, tenantError })
-
-  if (tenantError) {
-    console.error('Error al crear tenant:', tenantError)
-    throw new Error(tenantError.message)
-  }
-
-  console.log('5. Registro completado exitosamente')
+  console.log('3. Usuario creado exitosamente')
 
   return { user: authData.user }
 }

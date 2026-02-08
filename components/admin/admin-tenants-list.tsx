@@ -31,7 +31,7 @@ interface Tenant {
     max_products_per_business: number
     max_forms_per_business: number
     feature_custom_form_builder: boolean
-    feature_notifications: boolean
+    feature_email_notifications: boolean
   }[]
 }
 
@@ -46,8 +46,9 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
     max_businesses: 3,
     max_products_per_business: 50,
     max_forms_per_business: 10,
+    max_orders_per_month: 500,
     feature_custom_form_builder: true,
-    feature_notifications: true,
+    feature_email_notifications: true,
   })
   const router = useRouter()
   const supabase = createClient()
@@ -60,10 +61,24 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
         max_businesses: flags.max_businesses,
         max_products_per_business: flags.max_products_per_business,
         max_forms_per_business: flags.max_forms_per_business,
+        max_orders_per_month: flags.max_orders_per_month ?? 500,
         feature_custom_form_builder: flags.feature_custom_form_builder,
-        feature_notifications: flags.feature_notifications,
+        feature_email_notifications: flags.feature_email_notifications,
       })
+    } else {
+        setFormData({
+            max_businesses: 3,
+            max_products_per_business: 50,
+            max_forms_per_business: 10,
+            max_orders_per_month: 500,
+            feature_custom_form_builder: true,
+            feature_email_notifications: true,
+        })
     }
+  }
+
+  const handleCloseDialog = () => {
+      setSelectedTenant(null)
   }
 
   const handleSave = async () => {
@@ -79,9 +94,10 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
       if (error) throw error
 
       toast.success('Límites actualizados')
-      setSelectedTenant(null)
+      handleCloseDialog()
       router.refresh()
     } catch (error) {
+      console.error(error)
       toast.error('Error al actualizar límites')
     } finally {
       setIsLoading(false)
@@ -113,13 +129,15 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                     <span>Productos: {flags.max_products_per_business}</span>
                     <span>•</span>
                     <span>Formularios: {flags.max_forms_per_business}</span>
+                    <span>•</span>
+                    <span>Pedidos: {flags.max_orders_per_month ?? 500}</span>
                     {!flags.feature_custom_form_builder && (
                       <>
                         <span>•</span>
                         <span className="text-red-500">Form Builder OFF</span>
                       </>
                     )}
-                    {!flags.feature_notifications && (
+                    {!flags.feature_email_notifications && (
                       <>
                         <span>•</span>
                         <span className="text-red-500">Notificaciones OFF</span>
@@ -128,110 +146,127 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                   </div>
                 )}
               </div>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleOpenDialog(tenant)}
-                  >
-                    <Settings className="h-4 w-4 mr-2" />
-                    Configurar
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Configurar Límites</DialogTitle>
-                    <DialogDescription>{tenant.email}</DialogDescription>
-                  </DialogHeader>
-
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="max_businesses">Máximo de Negocios</Label>
-                      <Input
-                        id="max_businesses"
-                        type="number"
-                        min="1"
-                        value={formData.max_businesses}
-                        onChange={(e) =>
-                          setFormData({ ...formData, max_businesses: parseInt(e.target.value) })
-                        }
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="max_products_per_business">
-                        Máximo de Productos por Negocio
-                      </Label>
-                      <Input
-                        id="max_products_per_business"
-                        type="number"
-                        min="1"
-                        value={formData.max_products_per_business}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            max_products_per_business: parseInt(e.target.value),
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="max_forms_per_business">
-                        Máximo de Formularios por Negocio
-                      </Label>
-                      <Input
-                        id="max_forms_per_business"
-                        type="number"
-                        min="1"
-                        value={formData.max_forms_per_business}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            max_forms_per_business: parseInt(e.target.value),
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="feature_custom_form_builder">Form Builder</Label>
-                      <Switch
-                        id="feature_custom_form_builder"
-                        checked={formData.feature_custom_form_builder}
-                        onCheckedChange={(checked) =>
-                          setFormData({ ...formData, feature_custom_form_builder: checked })
-                        }
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="feature_notifications">Notificaciones</Label>
-                      <Switch
-                        id="feature_notifications"
-                        checked={formData.feature_notifications}
-                        onCheckedChange={(checked) =>
-                          setFormData({ ...formData, feature_notifications: checked })
-                        }
-                      />
-                    </div>
-                  </div>
-
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => setSelectedTenant(null)}>
-                      Cancelar
-                    </Button>
-                    <Button onClick={handleSave} disabled={isLoading}>
-                      {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Guardar
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleOpenDialog(tenant)}
+              >
+                <Settings className="h-4 w-4 mr-2" />
+                Configurar
+              </Button>
             </div>
           )
         })}
+
+        <Dialog open={!!selectedTenant} onOpenChange={(open) => !open && handleCloseDialog()}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Configurar Límites</DialogTitle>
+              <DialogDescription>{selectedTenant?.email}</DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="max_businesses">Máximo de Negocios</Label>
+                <Input
+                  id="max_businesses"
+                  type="number"
+                  min="1"
+                  value={formData.max_businesses}
+                  onChange={(e) =>
+                    setFormData({ ...formData, max_businesses: parseInt(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="max_products_per_business">
+                  Máximo de Productos por Negocio
+                </Label>
+                <Input
+                  id="max_products_per_business"
+                  type="number"
+                  min="1"
+                  value={formData.max_products_per_business}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      max_products_per_business: parseInt(e.target.value),
+                    })
+                  }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="max_forms_per_business">
+                  Máximo de Formularios por Negocio
+                </Label>
+                <Input
+                  id="max_forms_per_business"
+                  type="number"
+                  min="1"
+                  value={formData.max_forms_per_business}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      max_forms_per_business: parseInt(e.target.value),
+                    })
+                  }
+                />
+              </div>
+
+              <div className="space-y-2">
+                 <Label htmlFor="max_orders_per_month">
+                   Máximo de Pedidos por Mes
+                 </Label>
+                 <Input
+                   id="max_orders_per_month"
+                   type="number"
+                   min="0"
+                   value={formData.max_orders_per_month}
+                   onChange={(e) =>
+                     setFormData({
+                       ...formData,
+                       max_orders_per_month: parseInt(e.target.value),
+                     })
+                   }
+                 />
+               </div>
+
+              <div className="flex items-center justify-between">
+                <Label htmlFor="feature_custom_form_builder">Form Builder</Label>
+                <Switch
+                  id="feature_custom_form_builder"
+                  checked={formData.feature_custom_form_builder}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, feature_custom_form_builder: checked })
+                  }
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <Label htmlFor="feature_email_notifications">Email Notificaciones</Label>
+                <Switch
+                  id="feature_email_notifications"
+                  checked={formData.feature_email_notifications}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, feature_email_notifications: checked })
+                  }
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={handleCloseDialog}>
+                Cancelar
+              </Button>
+              <Button onClick={handleSave} disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Guardar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {tenants.length === 0 && (
           <p className="text-center text-muted-foreground py-8">

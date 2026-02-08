@@ -7,15 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
+import { AdminTenantsList } from '@/components/admin/admin-tenants-list'
 
 export default async function TenantsPage() {
   const supabase = await createClient()
@@ -39,11 +31,20 @@ export default async function TenantsPage() {
   // Obtener todos los tenants
   const { data: tenants, error } = await supabase
     .from('tenants')
-    .select('*')
+    .select(`
+        *,
+        feature_flags (
+          max_businesses,
+          max_products_per_business,
+          max_forms_per_business,
+          feature_custom_form_builder,
+          feature_email_notifications
+        )
+      `)
     .order('created_at', { ascending: false })
 
   if (error) {
-    console.error('Error loading tenants:', error)
+    console.error('Error loading tenants:', JSON.stringify(error, null, 2))
   }
 
   return (
@@ -63,40 +64,7 @@ export default async function TenantsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nombre</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Fecha de Registro</TableHead>
-                <TableHead>Estado</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {tenants && tenants.length > 0 ? (
-                tenants.map((tenant) => (
-                  <TableRow key={tenant.id}>
-                    <TableCell className="font-medium">{tenant.name}</TableCell>
-                    <TableCell>{tenant.email}</TableCell>
-                    <TableCell>
-                      {new Date(tenant.created_at).toLocaleDateString('es-ES')}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="bg-green-50 text-green-700">
-                        Activo
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground">
-                    No hay usuarios registrados
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <AdminTenantsList tenants={tenants || []} />
         </CardContent>
       </Card>
     </div>

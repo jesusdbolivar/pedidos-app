@@ -36,20 +36,29 @@ export default async function FeaturesPage() {
     redirect('/dashboard')
   }
 
-  // Obtener feature flags con información del tenant
-  const { data: featureFlags, error } = await supabase
-    .from('feature_flags')
-    .select(`
-      *,
-      tenants (
-        name,
-        email
-      )
-    `)
-    .order('created_at', { ascending: false })
+  // Obtener feature flags y estadísticas en paralelo
+  const [featureFlagsRes, statsRes] = await Promise.all([
+    supabase
+      .from('feature_flags')
+      .select(`
+        *,
+        tenants (
+          name,
+          email
+        )
+      `)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('tenant_usage_stats')
+      .select('*')
+  ])
+
+  const featureFlags = featureFlagsRes.data
+  const stats = statsRes.data
+  const error = featureFlagsRes.error || statsRes.error
 
   if (error) {
-    console.error('Error loading feature flags:', error)
+    console.error('Error loading data:', error)
   }
 
   return (
@@ -82,28 +91,40 @@ export default async function FeaturesPage() {
             </TableHeader>
             <TableBody>
               {featureFlags && featureFlags.length > 0 ? (
-                featureFlags.map((flag) => (
-                  <TableRow key={flag.tenant_id}>
-                    <TableCell className="font-medium">
-                      {(flag.tenants as any)?.name || 'N/A'}
-                    </TableCell>
-                    <TableCell>
-                      {(flag.tenants as any)?.email || 'N/A'}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant="secondary">{flag.max_businesses}</Badge>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant="secondary">{flag.max_products_per_business}</Badge>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant="secondary">{flag.max_forms_per_business}</Badge>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant="secondary">{flag.max_orders_per_month}</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))
+                featureFlags.map((flag) => {
+                  const tenantStats = stats?.find(s => s.tenant_id === flag.tenant_id)
+                  
+                  return (
+                    <TableRow key={flag.tenant_id}>
+                      <TableCell className="font-medium">
+                        {(flag.tenants as any)?.name || 'N/A'}
+                      </TableCell>
+                      <TableCell>
+                        {(flag.tenants as any)?.email || 'N/A'}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="secondary">
+                          {tenantStats?.businesses_count || 0} / {flag.max_businesses}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="secondary">
+                          {tenantStats?.products_count || 0} / {flag.max_products_per_business}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="secondary">
+                          {tenantStats?.forms_count || 0} / {flag.max_forms_per_business}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="secondary">
+                          {tenantStats?.orders_month_count || 0} / {flag.max_orders_per_month ?? 500}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })
               ) : (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center text-muted-foreground">
