@@ -89,7 +89,11 @@ export default async function FormsPage({ params }: FormsPageProps) {
       )}
 
       {forms && forms.length > 0 ? (
-        <FormList forms={forms} businessId={businessId} />
+        <FormList 
+          forms={forms} 
+          businessId={businessId} 
+          businessSlug={(business as any).slug}
+        />
       ) : (
         <Card>
           <CardHeader>

@@ -184,8 +184,10 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
 
       toast.success('¡Pedido enviado exitosamente!')
       
-      // Redirigir a página de confirmación usando el número real si lo tenemos, o el UUID
-      router.push(`/f/${form.slug}/success?order=${orderNumber || orderId}`)
+      // Redirigir a página de confirmación usando la nueva estructura de URL
+      // form.business debería tener el slug, aseguramos acceso seguro
+      const businessSlug = form.business?.slug || 'unknown'
+      router.push(`/f/${businessSlug}/${form.slug}/success?order=${orderNumber || orderId}`)
     } catch (error) {
       console.error('Error:', error)
       toast.error(error instanceof Error ? error.message : 'Error al enviar el pedido')

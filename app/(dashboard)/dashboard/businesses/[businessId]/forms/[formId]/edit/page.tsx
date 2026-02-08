@@ -102,6 +102,7 @@ export default async function EditFormPage({ params }: EditFormPageProps) {
 
       <FormBuilder
         businessId={businessId}
+        businessSlug={(business as any).slug}
         products={products || []}
         existingForm={form}
         existingFields={fields || []}

@@ -83,7 +83,11 @@ export default async function NewFormPage({ params }: NewFormPageProps) {
         </p>
       </div>
 
-      <FormBuilder businessId={businessId} products={products || []} />
+      <FormBuilder 
+        businessId={businessId} 
+        businessSlug={(business as any).slug}
+        products={products || []} 
+      />
     </div>
   )
 }

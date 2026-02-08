@@ -7,10 +7,16 @@ interface SuccessPageProps {
   searchParams: Promise<{
     order?: string
   }>
+  params: Promise<{
+    businessSlug: string
+    formSlug: string
+  }>
 }
 
-export default async function SuccessPage({ searchParams }: SuccessPageProps) {
+export default async function SuccessPage({ searchParams, params }: SuccessPageProps) {
   const { order } = await searchParams
+  // We can use params if we want to link back to the form, e.g. /f/[businessSlug]/[formSlug]
+  // const { businessSlug, formSlug } = await params
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-green-50 to-emerald-100">

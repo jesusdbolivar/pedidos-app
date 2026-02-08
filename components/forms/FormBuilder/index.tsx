@@ -21,13 +21,14 @@ import { FormPreviewDialog } from './FormPreviewDialog'
 
 interface FormBuilderProps {
   businessId: string
+  businessSlug?: string
   products: Product[]
   existingForm?: any
   existingFields?: FormField[]
   isEditing?: boolean
 }
 
-export function FormBuilder({ businessId, products, existingForm, existingFields, isEditing = false }: FormBuilderProps) {
+export function FormBuilder({ businessId, businessSlug, products, existingForm, existingFields, isEditing = false }: FormBuilderProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [fields, setFields] = useState<any[]>(existingFields || [])
   const [showPreview, setShowPreview] = useState(false)
@@ -246,7 +247,7 @@ export function FormBuilder({ businessId, products, existingForm, existingFields
                       <p className="text-sm text-red-500">{errors.slug.message}</p>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      URL: /f/{watch('slug') || 'tu-slug'}
+                      URL: /f/{businessSlug || 'negocio'}/{watch('slug') || 'tu-slug'}
                     </p>
                   </div>
 

@@ -25,14 +25,15 @@ import { createClient } from '@/lib/supabase/client'
 interface FormListProps {
   forms: FormTemplate[]
   businessId: string
+  businessSlug: string
 }
 
-export function FormList({ forms, businessId }: FormListProps) {
+export function FormList({ forms, businessId, businessSlug }: FormListProps) {
   const router = useRouter()
   const supabase = createClient()
 
   const handleCopyLink = (slug: string) => {
-    const url = `${window.location.origin}/f/${slug}`
+    const url = `${window.location.origin}/f/${businessSlug}/${slug}`
     navigator.clipboard.writeText(url)
     toast.success('Link copiado al portapapeles')
   }
@@ -97,7 +98,7 @@ export function FormList({ forms, businessId }: FormListProps) {
                     <Copy className="mr-2 h-4 w-4" />
                     Copiar link
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => window.open(`/f/${form.slug}`, '_blank')}>
+                  <DropdownMenuItem onClick={() => window.open(`/f/${businessSlug}/${form.slug}`, '_blank')}>
                     <ExternalLink className="mr-2 h-4 w-4" />
                     Ver formulario
                   </DropdownMenuItem>
