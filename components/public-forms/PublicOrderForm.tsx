@@ -353,7 +353,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-sm">Resumen</CardTitle>
                       <div className="flex items-center gap-2">
-                        <span className="text-base font-bold text-primary">${subtotal.toFixed(2)}</span>
+                        <span className="text-base font-bold text-primary">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                         <ChevronDown
                           className={`h-3 w-3 transition-transform duration-200 ${
                             isSummaryOpen ? 'transform rotate-180' : ''
@@ -371,7 +371,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                     </div>
                     <div className="flex justify-between font-bold text-primary">
                       <span>Subtotal:</span>
-                      <span>${subtotal.toFixed(2)}</span>
+                      <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                     </div>
                   </CardContent>
                 </CollapsibleContent>
@@ -411,7 +411,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-sm">Resumen</CardTitle>
                     <div className="flex items-center gap-2">
-                      <span className="text-base font-bold text-primary">${totalPrice.toFixed(2)}</span>
+                      <span className="text-base font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                       <ChevronDown
                         className={`h-3 w-3 transition-transform duration-200 ${
                           isSummaryOpen ? 'transform rotate-180' : ''
@@ -429,17 +429,17 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                   </div>
                   <div className="flex justify-between">
                     <span>Subtotal:</span>
-                    <span>${subtotal.toFixed(2)}</span>
+                    <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                   </div>
                   {needsDelivery && (
                     <div className="flex justify-between">
                       <span>Costo de domicilio:</span>
-                      <span>${deliveryCost.toFixed(2)}</span>
+                      <span>${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                     </div>
                   )}
                   <div className="flex justify-between font-bold text-primary border-t pt-2">
                     <span>Total a pagar:</span>
-                    <span>${totalPrice.toFixed(2)}</span>
+                    <span>${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                   </div>
                 </CardContent>
               </CollapsibleContent>
@@ -488,7 +488,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-sm">Resumen</CardTitle>
                       <div className="flex items-center gap-2">
-                        <span className="text-base font-bold text-primary">${totalPrice.toFixed(2)}</span>
+                        <span className="text-base font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                         <ChevronDown
                           className={`h-3 w-3 transition-transform duration-200 ${
                             isSummaryOpen ? 'transform rotate-180' : ''
@@ -506,17 +506,17 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                     </div>
                     <div className="flex justify-between">
                       <span>Subtotal:</span>
-                      <span>${subtotal.toFixed(2)}</span>
+                      <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                     </div>
                     {needsDelivery && (
                       <div className="flex justify-between">
                         <span>Costo de domicilio:</span>
-                        <span>${deliveryCost.toFixed(2)}</span>
+                        <span>${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                       </div>
                     )}
                     <div className="flex justify-between font-bold text-primary border-t pt-2">
                       <span>Total a pagar:</span>
-                      <span>${totalPrice.toFixed(2)}</span>
+                      <span>${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                     </div>
                   </CardContent>
                 </CollapsibleContent>

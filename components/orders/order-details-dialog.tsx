@@ -118,7 +118,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDi
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold">${item.subtotal.toFixed(2)}</p>
+                      <p className="font-bold">${item.subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
                     </div>
                   </div>
                 ))}
@@ -127,7 +127,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDi
               <div className="mt-4 pt-4 border-t">
                 <div className="flex justify-between items-center text-xl font-bold">
                   <span>Total:</span>
-                  <span className="text-primary">${order.total_amount.toFixed(2)}</span>
+                  <span className="text-primary">${order.total_amount.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                 </div>
               </div>
             </CardContent>

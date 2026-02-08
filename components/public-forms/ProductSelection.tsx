@@ -82,11 +82,11 @@ export function ProductSelection({
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-2xl font-bold text-primary">
-                        ${price}
+                        ${price?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}
                       </p>
                       {formType === 'normal' && product.price_wholesale && product.price_wholesale < product.price_normal && (
                         <p className="text-sm text-muted-foreground">
-                          Por mayor: ${product.price_wholesale}
+                          Por mayor: ${product.price_wholesale.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                         </p>
                       )}
                     </div>
@@ -101,7 +101,7 @@ export function ProductSelection({
                   </div>
                   {quantity > 0 && (
                     <p className="text-sm text-primary font-medium">
-                      Subtotal: ${(price ?? 0) * quantity >= 0 ? ((price ?? 0) * quantity).toFixed(2) : '0.00'}
+                      Subtotal: ${((price ?? 0) * quantity).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                     </p>
                   )}
                 </div>

@@ -218,11 +218,16 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
                 <Input
                   id="edit-price_normal"
                   type="number"
-                  step="0.01"
-                  placeholder="0.00"
+                  step="1"
+                  placeholder="0"
                   {...register('price_normal')}
                   disabled={isLoading}
                 />
+                {watch('price_normal') > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Formato: ${Number(watch('price_normal')).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                  </p>
+                )}
                 {errors.price_normal && (
                   <p className="text-sm text-red-500">{errors.price_normal.message}</p>
                 )}
@@ -233,11 +238,16 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
                 <Input
                   id="edit-price_wholesale"
                   type="number"
-                  step="0.01"
-                  placeholder="0.00"
+                  step="1"
+                  placeholder="0"
                   {...register('price_wholesale')}
                   disabled={isLoading}
                 />
+                {watch('price_wholesale') > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Formato: ${Number(watch('price_wholesale')).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">

@@ -136,12 +136,12 @@ export function CustomerDetailsDialog({
                 <p className="text-sm text-muted-foreground">Pedidos</p>
               </div>
               <div className="text-center">
-                <p className="text-3xl font-bold text-primary">${totalSpent.toFixed(2)}</p>
+                <div className="text-3xl font-bold text-primary">${totalSpent.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</div>
                 <p className="text-sm text-muted-foreground">Total Gastado</p>
               </div>
               <div className="text-center">
                 <p className="text-3xl font-bold text-primary">
-                  ${customer.totalOrders > 0 ? (totalSpent / customer.totalOrders).toFixed(2) : '0.00'}
+                  ${customer.totalOrders > 0 ? (totalSpent / customer.totalOrders).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : '0'}
                 </p>
                 <p className="text-sm text-muted-foreground">Ticket Promedio</p>
               </div>
@@ -172,7 +172,7 @@ export function CustomerDetailsDialog({
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="font-bold text-primary">${order.total_amount.toFixed(2)}</p>
+                        <p className="font-bold text-primary">${order.total_amount.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
                         <Button
                           variant="ghost"
                           size="sm"

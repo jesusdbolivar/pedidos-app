@@ -113,14 +113,14 @@ export function ProductList({ products, businessId }: ProductListProps) {
               <div className="space-y-1">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Precio normal:</span>
-                  <span className="font-semibold">${product.price_normal.toFixed(2)}</span>
+                  <span className="font-semibold">${product.price_normal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                 </div>
                 
                 {product.price_wholesale && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Precio mayorista:</span>
                     <span className="font-semibold text-green-600">
-                      ${product.price_wholesale.toFixed(2)}
+                      ${product.price_wholesale.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                     </span>
                   </div>
                 )}
@@ -193,14 +193,14 @@ export function ProductList({ products, businessId }: ProductListProps) {
                   <div className="mt-4 flex gap-6">
                     <div>
                       <span className="text-sm text-muted-foreground">Precio normal:</span>
-                      <span className="ml-2 font-semibold">${product.price_normal.toFixed(2)}</span>
+                      <span className="ml-2 font-semibold">${product.price_normal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                     </div>
                     
                     {product.price_wholesale && (
                       <div>
                         <span className="text-sm text-muted-foreground">Precio mayorista:</span>
                         <span className="ml-2 font-semibold text-green-600">
-                          ${product.price_wholesale.toFixed(2)}
+                          ${product.price_wholesale.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                         </span>
                       </div>
                     )}

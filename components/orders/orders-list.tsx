@@ -135,7 +135,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                       </div>
                       <div className="flex items-center gap-2 font-bold text-primary">
                         <DollarSign className="h-4 w-4" />
-                        <span>${order.total_amount.toFixed(2)}</span>
+                        <span>${order.total_amount.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                       </div>
                     </div>
 
