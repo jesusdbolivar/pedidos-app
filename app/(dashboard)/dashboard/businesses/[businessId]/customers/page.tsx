@@ -30,54 +30,29 @@ export default async function CustomersPage({ params }: CustomersPageProps) {
 
   if (!business) redirect('/dashboard/businesses')
 
-  // Obtener clientes únicos del negocio
-  const { data: orders } = await supabase
-    .from('orders')
-    .select('customer_data, created_at')
+  // Obtener clientes de la tabla customers
+  const { data: customersData } = await supabase
+    .from('customers')
+    .select('*')
     .eq('business_id', businessId)
     .order('created_at', { ascending: false })
 
-  // Agrupar y crear lista de clientes únicos
-  const customersMap = new Map()
-  orders?.forEach((order) => {
-    const email = order.customer_data?.email || order.customer_data?.correo
-    const name = order.customer_data?.nombre_completo ||
-                 order.customer_data?.nombre ||
-                 order.customer_data?.name ||
-                 'Sin nombre'
+  const customers = customersData?.map(customer => {
+    const data = customer.custom_data || {}
+    const name = data.nombre || data.name || data.nombre_completo || 'Sin Nombre'
+    const address = data.address || data.direccion || ''
     
-    if (email) {
-      if (!customersMap.has(email)) {
-        customersMap.set(email, {
-          email,
-          name,
-          phone: order.customer_data?.telefono || order.customer_data?.phone || null,
-          address: order.customer_data?.direccion || order.customer_data?.address || null,
-          firstOrder: order.created_at,
-          lastOrder: order.created_at,
-          totalOrders: 1,
-          data: order.customer_data,
-        })
-      } else {
-        const customer = customersMap.get(email)
-        customer.totalOrders++
-        customer.lastOrder = order.created_at
-      }
+    return {
+      email: customer.email || '',
+      name,
+      phone: customer.phone,
+      address,
+      firstOrder: customer.created_at,
+      lastOrder: customer.updated_at, // Idealmente traer la última orden real
+      totalOrders: 1, // Por ahora placeholder, idealmente hacer count de orders
+      data
     }
-  })
-
-  const customers = Array.from(customersMap.values())
-
-  // Obtener conteo de pedidos por cliente
-  for (const customer of customers) {
-    const { count } = await supabase
-      .from('orders')
-      .select('*', { count: 'exact', head: true })
-      .eq('business_id', businessId)
-      .contains('customer_data', { email: customer.email })
-
-    customer.totalOrders = count || 0
-  }
+  }) || []
 
   return (
     <div className="space-y-6">

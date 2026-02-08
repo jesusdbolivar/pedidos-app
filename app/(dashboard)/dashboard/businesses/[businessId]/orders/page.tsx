@@ -40,13 +40,13 @@ export default async function OrdersPage({ params, searchParams }: OrdersPagePro
     .from('orders')
     .select(`
       *,
-      form_template:form_templates(name, type),
+      form_template:form_templates!inner(id, name, type, business_id),
       items:order_items(
         *,
         product:products(name, image_url)
       )
     `)
-    .eq('business_id', businessId)
+    .eq('form_template.business_id', businessId)
     .order('created_at', { ascending: false })
 
   if (formId) {

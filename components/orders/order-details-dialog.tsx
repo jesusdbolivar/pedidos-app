@@ -26,10 +26,12 @@ const statusLabels = {
 export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDialogProps) {
   if (!order) return null
 
-  const customerName = order.customer_data?.nombre_completo ||
-                      order.customer_data?.nombre ||
-                      order.customer_data?.name ||
+  const data = order.form_data || {}
+  const customerName = data.nombre_completo ||
+                      data.nombre ||
+                      data.name ||
                       'Cliente'
+  const deliveryTimeSlot = data.delivery_time_slot || ''
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -64,7 +66,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDi
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Horario de entrega:</span>
-                <span className="font-medium">{order.delivery_time_slot}</span>
+                <span className="font-medium">{deliveryTimeSlot}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Formulario:</span>
@@ -81,14 +83,17 @@ export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDi
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
-              {Object.entries(order.customer_data).map(([key, value]) => (
-                <div key={key} className="flex justify-between">
-                  <span className="text-muted-foreground capitalize">
-                    {key.replace(/_/g, ' ')}:
-                  </span>
-                  <span className="font-medium text-right">{String(value)}</span>
-                </div>
-              ))}
+              {Object.entries(data).map(([key, value]) => {
+                if (key === 'delivery_time_slot') return null // Skip internal field
+                return (
+                  <div key={key} className="flex justify-between">
+                    <span className="text-muted-foreground capitalize">
+                      {key.replace(/_/g, ' ')}:
+                    </span>
+                    <span className="font-medium text-right">{String(value)}</span>
+                  </div>
+                )
+              })}
             </CardContent>
           </Card>
 

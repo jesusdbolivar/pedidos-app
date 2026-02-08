@@ -58,7 +58,15 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
     supabase
       .from('orders')
       .select('id', { count: 'exact', head: true })
-      .eq('business_id', businessId),
+      .in(
+        'form_template_id',
+        (
+          await supabase
+            .from('form_templates')
+            .select('id')
+            .eq('business_id', businessId)
+        ).data?.map(f => f.id) || []
+      ),
     supabase
       .from('customers')
       .select('id', { count: 'exact', head: true })

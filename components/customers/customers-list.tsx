@@ -62,8 +62,8 @@ export function CustomersList({ customers, businessId }: CustomersListProps) {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {sortedCustomers.map((customer) => (
-          <Card key={customer.email} className="hover:shadow-lg transition-shadow">
+        {sortedCustomers.map((customer, index) => (
+          <Card key={`${customer.email}-${index}`} className="hover:shadow-lg transition-shadow">
             <CardContent className="p-6">
               <div className="space-y-4">
                 <div className="flex items-start justify-between">

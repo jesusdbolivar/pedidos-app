@@ -114,10 +114,13 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
       <div className="grid gap-4">
         {filteredOrders.map((order) => {
           const totalItems = order.items.reduce((sum: number, item: any) => sum + item.quantity, 0)
-          const customerName = order.customer_data?.nombre_completo ||
-                              order.customer_data?.nombre ||
-                              order.customer_data?.name ||
+          const data = order.form_data || {}
+          const customerName = data.nombre_completo ||
+                              data.nombre ||
+                              data.name ||
                               'Cliente'
+          
+          const deliveryTimeSlot = data.delivery_time_slot || ''
 
           return (
             <Card key={order.id} className="hover:shadow-lg transition-shadow">
@@ -139,7 +142,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                       </div>
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Clock className="h-4 w-4" />
-                        <span>{order.delivery_time_slot}</span>
+                        <span>{deliveryTimeSlot}</span>
                       </div>
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Package className="h-4 w-4" />

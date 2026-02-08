@@ -1,10 +1,71 @@
 import { getUser, getTenant } from '@/lib/auth-server'
+import { createClient } from '@/lib/supabase/server'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Building2, Package, ShoppingCart, Users } from 'lucide-react'
 
 export default async function DashboardPage() {
   const user = await getUser()
   const tenant = user ? await getTenant(user.id) : null
+  const supabase = await createClient()
+
+  // Business Count
+  const { count: businessCount } = await supabase
+    .from('businesses')
+    .select('*', { count: 'exact', head: true })
+    .eq('tenant_id', user?.id)
+
+  // Products Count (across all businesses of tenant)
+  const { count: productCount } = await supabase
+    .from('products')
+    .select('*', { count: 'exact', head: true })
+    .in(
+      'business_id',
+      (
+        await supabase
+          .from('businesses')
+          .select('id')
+          .eq('tenant_id', user?.id)
+      ).data?.map((b) => b.id) || []
+    )
+
+  // Orders Count (This month)
+  const startOfMonth = new Date()
+  startOfMonth.setDate(1)
+  startOfMonth.setHours(0, 0, 0, 0)
+  
+  const { count: ordersCount } = await supabase
+    .from('orders')
+    .select('*', { count: 'exact', head: true })
+    .in(
+      'form_template_id',
+       (
+        await supabase
+          .from('form_templates')
+          .select('id')
+          .in('business_id', (
+              await supabase
+              .from('businesses')
+              .select('id')
+              .eq('tenant_id', user?.id)
+          ).data?.map(b => b.id) || [])
+          
+       ).data?.map(f => f.id) || []
+    )
+    .gte('created_at', startOfMonth.toISOString())
+
+  // Customers Count (Total unique customers)
+  const { count: customersCount } = await supabase
+    .from('customers')
+    .select('*', { count: 'exact', head: true })
+        .in(
+      'business_id',
+      (
+        await supabase
+          .from('businesses')
+          .select('id')
+          .eq('tenant_id', user?.id)
+      ).data?.map((b) => b.id) || []
+    )
 
   return (
     <div className="space-y-6">
@@ -24,9 +85,9 @@ export default async function DashboardPage() {
             <Building2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">0</div>
+            <div className="text-2xl font-bold">{businessCount || 0}</div>
             <p className="text-xs text-muted-foreground">
-              Crea tu primer negocio
+              Negocios registrados
             </p>
           </CardContent>
         </Card>
@@ -39,7 +100,7 @@ export default async function DashboardPage() {
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">0</div>
+            <div className="text-2xl font-bold">{productCount || 0}</div>
             <p className="text-xs text-muted-foreground">
               Total de productos
             </p>
@@ -54,7 +115,7 @@ export default async function DashboardPage() {
             <ShoppingCart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">0</div>
+            <div className="text-2xl font-bold">{ordersCount || 0}</div>
             <p className="text-xs text-muted-foreground">
               Este mes
             </p>
@@ -69,7 +130,7 @@ export default async function DashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">0</div>
+            <div className="text-2xl font-bold">{customersCount || 0}</div>
             <p className="text-xs text-muted-foreground">
               Total de clientes
             </p>

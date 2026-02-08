@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
       .from('orders')
       .select(`
         *,
-        business:businesses(*),
+        form_template:form_templates(business_id),
         items:order_items(
           *,
           product:products(name)
@@ -37,20 +37,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Pedido no encontrado' }, { status: 404 })
     }
 
-    // Preparar datos para notificaciones
-    const customerName = order.customer_data?.nombre_completo || 
-                        order.customer_data?.nombre || 
-                        order.customer_data?.name ||
+    // Preparar datos para notificaciones usando form_data
+    const formData = order.form_data || {}
+    const customerName = formData.nombre_completo || 
+                        formData.nombre || 
+                        formData.name ||
                         'Cliente'
 
-    const deliveryDate = format(new Date(order.delivery_date), "d 'de' MMMM, yyyy HH:mm", { locale: es })
+    const deliveryDateStr = format(new Date(order.delivery_date), "d 'de' MMMM, yyyy", { locale: es })
+    const deliveryTime = formData.delivery_time_slot || ''
 
     const notificationData = {
-      businessId: order.business_id,
+      businessId: order.form_template?.business_id,
       orderNumber: order.order_number,
       customerName,
       totalAmount: order.total_amount,
-      deliveryDate: `${deliveryDate} (${order.delivery_time_slot})`,
+      deliveryDate: `${deliveryDateStr} ${deliveryTime}`,
       products: order.items.map((item: any) => ({
         name: item.product.name,
         quantity: item.quantity,
