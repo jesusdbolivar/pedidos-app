@@ -12,11 +12,22 @@ interface NotificationData {
 export async function sendTelegramNotification(data: NotificationData) {
   const supabase = await createClient()
 
+  // Obtener el tenant_id desde el business_id
+  const { data: business } = await supabase
+    .from('businesses')
+    .select('tenant_id')
+    .eq('id', data.businessId)
+    .single()
+
+  if (!business) {
+    return { success: false, error: 'Negocio no encontrado' }
+  }
+
   // Obtener configuración de notificaciones
   const { data: settings } = await supabase
     .from('notification_settings')
     .select('telegram_enabled, telegram_bot_token, telegram_chat_id')
-    .eq('business_id', data.businessId)
+    .eq('tenant_id', business.tenant_id)
     .single()
 
   if (!settings?.telegram_enabled || !settings.telegram_bot_token || !settings.telegram_chat_id) {
@@ -63,13 +74,24 @@ ${data.products.map(p => `• ${p.name} x${p.quantity}`).join('\n')}
 export async function sendGoogleChatNotification(data: NotificationData) {
   const supabase = await createClient()
 
-  const { data: settings } = await supabase
-    .from('notification_settings')
-    .select('gchat_enabled, gchat_webhook_url')
-    .eq('business_id', data.businessId)
+  // Obtener el tenant_id desde el business_id
+  const { data: business } = await supabase
+    .from('businesses')
+    .select('tenant_id')
+    .eq('id', data.businessId)
     .single()
 
-  if (!settings?.gchat_enabled || !settings.gchat_webhook_url) {
+  if (!business) {
+    return { success: false, error: 'Negocio no encontrado' }
+  }
+
+  const { data: settings } = await supabase
+    .from('notification_settings')
+    .select('google_chat_enabled, google_chat_webhook_url')
+    .eq('tenant_id', business.tenant_id)
+    .single()
+
+  if (!settings?.google_chat_enabled || !settings.google_chat_webhook_url) {
     return { success: false, error: 'Google Chat no configurado' }
   }
 
@@ -109,7 +131,7 @@ export async function sendGoogleChatNotification(data: NotificationData) {
   }
 
   try {
-    const response = await fetch(settings.gchat_webhook_url, {
+    const response = await fetch(settings.google_chat_webhook_url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(message),
@@ -129,20 +151,30 @@ export async function sendGoogleChatNotification(data: NotificationData) {
 export async function sendEmailNotification(data: NotificationData) {
   const supabase = await createClient()
 
-  const { data: settings } = await supabase
-    .from('notification_settings')
-    .select('email_enabled, notification_email')
-    .eq('business_id', data.businessId)
+  // Obtener el tenant_id desde el business_id
+  const { data: business } = await supabase
+    .from('businesses')
+    .select('tenant_id')
+    .eq('id', data.businessId)
     .single()
 
-  if (!settings?.email_enabled || !settings.notification_email) {
+  if (!business) {
+    return { success: false, error: 'Negocio no encontrado' }
+  }
+
+  const { data: settings } = await supabase
+    .from('notification_settings')
+    .select('email_enabled')
+    .eq('tenant_id', business.tenant_id)
+    .single()
+
+  if (!settings?.email_enabled) {
     return { success: false, error: 'Email no configurado' }
   }
 
   // En producción, aquí se integraría con un servicio de email (SendGrid, Resend, etc.)
   // Por ahora retornamos éxito simulado
-  console.log('Enviando email a:', settings.notification_email)
-  console.log('Pedido:', data)
+  console.log('Enviando email - Pedido:', data)
 
   return { success: true }
 }

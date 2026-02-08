@@ -16,11 +16,13 @@ import type { NotificationSettings } from '@/types/database'
 
 interface NotificationSettingsFormProps {
   businessId: string
+  userId: string
   initialSettings: NotificationSettings | null
 }
 
 export function NotificationSettingsForm({
   businessId,
+  userId,
   initialSettings,
 }: NotificationSettingsFormProps) {
   const [isLoading, setIsLoading] = useState(false)
@@ -46,7 +48,7 @@ export function NotificationSettingsForm({
       const { error } = await supabase
         .from('notification_settings')
         .update(data)
-        .eq('business_id', businessId)
+        .eq('tenant_id', userId)
 
       if (error) throw error
 
@@ -86,10 +88,9 @@ export function NotificationSettingsForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
       <Tabs defaultValue="telegram" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="telegram">Telegram</TabsTrigger>
           <TabsTrigger value="gchat">Google Chat</TabsTrigger>
-          <TabsTrigger value="email">Email</TabsTrigger>
         </TabsList>
 
         <TabsContent value="telegram" className="space-y-4">
@@ -200,49 +201,6 @@ export function NotificationSettingsForm({
                 disabled={!watch('google_chat_enabled') || isTesting === 'gchat'}
               >
                 {isTesting === 'gchat' ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Enviando...
-                  </>
-                ) : (
-                  <>
-                    <Send className="mr-2 h-4 w-4" />
-                    Enviar Prueba
-                  </>
-                )}
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="email" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Configuración de Email</CardTitle>
-                  <CardDescription>
-                    Recibe notificaciones por correo electrónico
-                  </CardDescription>
-                </div>
-                <Switch
-                  checked={watch('email_enabled')}
-                  onCheckedChange={(checked: boolean) => setValue('email_enabled', checked)}
-                />
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="text-sm text-muted-foreground">
-                Las notificaciones por email estarán disponibles próximamente.
-              </div>
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => testNotification('email')}
-                disabled={!watch('email_enabled') || isTesting === 'email'}
-              >
-                {isTesting === 'email' ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Enviando...

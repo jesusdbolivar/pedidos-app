@@ -30,11 +30,11 @@ export default async function NotificationsPage({ params }: NotificationsPagePro
 
   if (!business) notFound()
 
-  // Obtener configuración de notificaciones
+  // Obtener configuración de notificaciones (usa tenant_id, no business_id)
   let { data: settings } = await supabase
     .from('notification_settings')
     .select('*')
-    .eq('business_id', businessId)
+    .eq('tenant_id', user.id)
     .single()
 
   // Si no existe, crear configuración por defecto
@@ -42,9 +42,9 @@ export default async function NotificationsPage({ params }: NotificationsPagePro
     const { data: newSettings, error } = await supabase
       .from('notification_settings')
       .insert({
-        business_id: businessId,
+        tenant_id: user.id,
         telegram_enabled: false,
-        gchat_enabled: false,
+        google_chat_enabled: false,
         email_enabled: false,
       })
       .select()
@@ -73,7 +73,7 @@ export default async function NotificationsPage({ params }: NotificationsPagePro
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Telegram</CardTitle>
@@ -107,24 +107,11 @@ export default async function NotificationsPage({ params }: NotificationsPagePro
             </ol>
           </CardContent>
         </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Email</CardTitle>
-            <CardDescription>
-              Recibe pedidos por correo electrónico
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            <p>
-              Simplemente ingresa el email donde quieres recibir las notificaciones de pedidos.
-            </p>
-          </CardContent>
-        </Card>
       </div>
 
       <NotificationSettingsForm
         businessId={businessId}
+        userId={user.id}
         initialSettings={settings}
       />
     </div>
