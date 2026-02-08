@@ -1,0 +1,84 @@
+import { getUser } from '@/lib/auth-server'
+import { createClient } from '@/lib/supabase/server'
+import { notFound, redirect } from 'next/navigation'
+import { FormBuilder } from '@/components/forms/FormBuilder'
+import { ArrowLeft } from 'lucide-react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+
+interface EditFormPageProps {
+  params: Promise<{
+    businessId: string
+    formId: string
+  }>
+}
+
+export default async function EditFormPage({ params }: EditFormPageProps) {
+  const { businessId, formId } = await params
+  const user = await getUser()
+  if (!user) redirect('/login')
+
+  const supabase = await createClient()
+
+  // Verificar que el negocio pertenece al usuario
+  const { data: business } = await supabase
+    .from('businesses')
+    .select('*')
+    .eq('id', businessId)
+    .eq('tenant_id', user.id)
+    .single()
+
+  if (!business) notFound()
+
+  // Obtener el formulario existente
+  const { data: form } = await supabase
+    .from('form_templates')
+    .select('*')
+    .eq('id', formId)
+    .eq('business_id', businessId)
+    .single()
+
+  if (!form) notFound()
+
+  // Obtener los campos del formulario
+  const { data: fields } = await supabase
+    .from('form_fields')
+    .select('*')
+    .eq('form_template_id', formId)
+    .order('order_index')
+
+  // Obtener productos del negocio
+  const { data: products } = await supabase
+    .from('products')
+    .select('*')
+    .eq('business_id', businessId)
+    .eq('is_active', true)
+    .order('name')
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="sm" asChild>
+          <Link href={`/dashboard/businesses/${businessId}/forms`}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Volver
+          </Link>
+        </Button>
+        <div>
+          <h1 className="text-3xl font-bold">Editar Formulario</h1>
+          <p className="text-muted-foreground">
+            Modifica la configuración y campos de tu formulario
+          </p>
+        </div>
+      </div>
+
+      <FormBuilder
+        businessId={businessId}
+        products={products || []}
+        existingForm={form}
+        existingFields={fields || []}
+        isEditing={true}
+      />
+    </div>
+  )
+}

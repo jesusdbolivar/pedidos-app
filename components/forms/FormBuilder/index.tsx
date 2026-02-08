@@ -24,11 +24,12 @@ interface FormBuilderProps {
   products: Product[]
   existingForm?: any
   existingFields?: FormField[]
+  isEditing?: boolean
 }
 
-export function FormBuilder({ businessId, products }: FormBuilderProps) {
+export function FormBuilder({ businessId, products, existingForm, existingFields, isEditing = false }: FormBuilderProps) {
   const [isLoading, setIsLoading] = useState(false)
-  const [fields, setFields] = useState<any[]>([])
+  const [fields, setFields] = useState<any[]>(existingFields || [])
   const [showPreview, setShowPreview] = useState(false)
   const router = useRouter()
   const supabase = createClient()
@@ -42,7 +43,16 @@ export function FormBuilder({ businessId, products }: FormBuilderProps) {
     setValue,
   } = useForm({
     resolver: zodResolver(formTemplateSchema),
-    defaultValues: {
+    defaultValues: existingForm ? {
+      name: existingForm.name,
+      slug: existingForm.slug,
+      type: existingForm.type,
+      delivery_min_hours: existingForm.delivery_min_hours,
+      delivery_time_slots: existingForm.delivery_time_slots || [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }],
+      wholesale_min_total_quantity: existingForm.wholesale_min_total_quantity,
+      gdrive_folder_id: existingForm.gdrive_folder_id,
+      is_active: existingForm.is_active,
+    } : {
       type: 'normal' as const,
       delivery_min_hours: 72,
       delivery_time_slots: [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }],
@@ -98,48 +108,97 @@ export function FormBuilder({ businessId, products }: FormBuilderProps) {
     setIsLoading(true)
 
     try {
-      // Crear formulario
-      const { data: formData, error: formError } = await supabase
-        .from('form_templates')
-        .insert({
-          business_id: businessId,
-          name: data.name,
-          type: data.type,
-          slug: data.slug,
-          delivery_min_hours: data.delivery_min_hours,
-          delivery_time_slots: data.delivery_time_slots,
-          wholesale_min_total_quantity: data.type === 'wholesale' ? data.wholesale_min_total_quantity : null,
-          gdrive_folder_id: data.gdrive_folder_id || null,
-          is_active: data.is_active,
-        })
-        .select()
-        .single()
+      if (isEditing && existingForm) {
+        // Actualizar formulario existente
+        const { error: formError } = await supabase
+          .from('form_templates')
+          .update({
+            name: data.name,
+            type: data.type,
+            slug: data.slug,
+            delivery_min_hours: data.delivery_min_hours,
+            delivery_time_slots: data.delivery_time_slots,
+            wholesale_min_total_quantity: data.type === 'wholesale' ? data.wholesale_min_total_quantity : null,
+            gdrive_folder_id: data.gdrive_folder_id || null,
+            is_active: data.is_active,
+          })
+          .eq('id', existingForm.id)
 
-      if (formError) throw formError
+        if (formError) throw formError
 
-      // Crear campos del formulario
-      const fieldsToInsert = fields.map((field, index) => ({
-        form_template_id: formData.id,
-        section_name: field.section_name,
-        field_type: field.field_type,
-        field_label: field.field_label,
-        field_name: field.field_name,
-        is_required: field.is_required,
-        order_index: index,
-        placeholder: field.placeholder || null,
-      }))
+        // Eliminar campos existentes
+        const { error: deleteError } = await supabase
+          .from('form_fields')
+          .delete()
+          .eq('form_template_id', existingForm.id)
 
-      const { error: fieldsError } = await supabase
-        .from('form_fields')
-        .insert(fieldsToInsert)
+        if (deleteError) throw deleteError
 
-      if (fieldsError) throw fieldsError
+        // Crear nuevos campos
+        const fieldsToInsert = fields.map((field, index) => ({
+          form_template_id: existingForm.id,
+          section_name: field.section_name,
+          field_type: field.field_type,
+          field_label: field.field_label,
+          field_name: field.field_name,
+          is_required: field.is_required,
+          order_index: index,
+          placeholder: field.placeholder || null,
+        }))
 
-      toast.success('Formulario creado exitosamente')
-      router.push(`/dashboard/businesses/${businessId}/forms`)
-      router.refresh()
+        const { error: fieldsError } = await supabase
+          .from('form_fields')
+          .insert(fieldsToInsert)
+
+        if (fieldsError) throw fieldsError
+
+        toast.success('Formulario actualizado exitosamente')
+        router.push(`/dashboard/businesses/${businessId}/forms`)
+        router.refresh()
+      } else {
+        // Crear formulario nuevo
+        const { data: formData, error: formError } = await supabase
+          .from('form_templates')
+          .insert({
+            business_id: businessId,
+            name: data.name,
+            type: data.type,
+            slug: data.slug,
+            delivery_min_hours: data.delivery_min_hours,
+            delivery_time_slots: data.delivery_time_slots,
+            wholesale_min_total_quantity: data.type === 'wholesale' ? data.wholesale_min_total_quantity : null,
+            gdrive_folder_id: data.gdrive_folder_id || null,
+            is_active: data.is_active,
+          })
+          .select()
+          .single()
+
+        if (formError) throw formError
+
+        // Crear campos del formulario
+        const fieldsToInsert = fields.map((field, index) => ({
+          form_template_id: formData.id,
+          section_name: field.section_name,
+          field_type: field.field_type,
+          field_label: field.field_label,
+          field_name: field.field_name,
+          is_required: field.is_required,
+          order_index: index,
+          placeholder: field.placeholder || null,
+        }))
+
+        const { error: fieldsError } = await supabase
+          .from('form_fields')
+          .insert(fieldsToInsert)
+
+        if (fieldsError) throw fieldsError
+
+        toast.success('Formulario creado exitosamente')
+        router.push(`/dashboard/businesses/${businessId}/forms`)
+        router.refresh()
+      }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al crear formulario')
+      toast.error(error instanceof Error ? error.message : `Error al ${isEditing ? 'actualizar' : 'crear'} formulario`)
     } finally {
       setIsLoading(false)
     }
