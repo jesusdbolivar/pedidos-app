@@ -1,0 +1,32 @@
+import { z } from 'zod'
+
+export const timeSlotSchema = z.object({
+  start: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, 'Formato inválido (HH:mm)'),
+  end: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, 'Formato inválido (HH:mm)'),
+})
+
+export const formTemplateSchema = z.object({
+  name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
+  type: z.enum(['normal', 'wholesale']),
+  slug: z.string().min(3, 'El slug debe tener al menos 3 caracteres')
+    .regex(/^[a-z0-9-]+$/, 'Solo minúsculas, números y guiones'),
+  delivery_min_hours: z.coerce.number().int().min(1, 'Mínimo 1 hora'),
+  delivery_time_slots: z.array(timeSlotSchema).min(1, 'Agrega al menos un horario'),
+  wholesale_min_total_quantity: z.coerce.number().int().min(1).optional().nullable(),
+  gdrive_folder_id: z.string().optional().nullable(),
+  is_active: z.boolean().default(true),
+})
+
+export const formFieldSchema = z.object({
+  section_name: z.string().min(1, 'El nombre de la sección es requerido'),
+  field_type: z.enum(['text', 'textarea', 'email', 'datetime-local', 'file']),
+  field_label: z.string().min(1, 'La etiqueta es requerida'),
+  field_name: z.string().min(1, 'El nombre es requerido')
+    .regex(/^[a-z_][a-z0-9_]*$/, 'Solo minúsculas, números y guiones bajos'),
+  is_required: z.boolean().default(false),
+  placeholder: z.string().optional().nullable(),
+})
+
+export type FormTemplateFormData = z.infer<typeof formTemplateSchema>
+export type FormFieldFormData = z.infer<typeof formFieldSchema>
+export type TimeSlotData = z.infer<typeof timeSlotSchema>
