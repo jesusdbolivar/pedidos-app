@@ -1,0 +1,283 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import type { Product } from '@/types/database'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Switch } from '@/components/ui/switch'
+import { Loader2, Upload } from 'lucide-react'
+import { toast } from 'sonner'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { productSchema, type ProductFormData } from '@/lib/validations/product'
+import { createClient } from '@/lib/supabase/client'
+
+interface EditProductDialogProps {
+  product: Product | null
+  businessId: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function EditProductDialog({ product, businessId, open, onOpenChange }: EditProductDialogProps) {
+  const [isLoading, setIsLoading] = useState(false)
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const router = useRouter()
+  const supabase = createClient()
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+    setValue,
+  } = useForm<ProductFormData>({
+    resolver: zodResolver(productSchema),
+  })
+
+  useEffect(() => {
+    if (product) {
+      reset({
+        name: product.name,
+        description: product.description || '',
+        price_normal: product.price_normal,
+        price_wholesale: product.price_wholesale,
+        wholesale_min_quantity: product.wholesale_min_quantity,
+        wholesale_min_quantity_specific: product.wholesale_min_quantity_specific,
+        is_active: product.is_active,
+      })
+      setImagePreview(product.image_url)
+      setImageFile(null)
+    }
+  }, [product, reset])
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error('La imagen no puede superar los 10MB')
+        return
+      }
+      if (!['image/jpeg', 'image/png', 'image/jpg'].includes(file.type)) {
+        toast.error('Solo se permiten imágenes JPG o PNG')
+        return
+      }
+      setImageFile(file)
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string)
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  const onSubmit = async (data: ProductFormData) => {
+    if (!product) return
+
+    setIsLoading(true)
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) throw new Error('No autenticado')
+
+      let imageUrl = product.image_url
+
+      // Subir nueva imagen si se seleccionó
+      if (imageFile) {
+        // Eliminar imagen anterior si existe
+        if (product.image_url) {
+          const oldPath = product.image_url.split('/products/')[1]
+          if (oldPath) {
+            await supabase.storage.from('products').remove([oldPath])
+          }
+        }
+
+        const fileExt = imageFile.name.split('.').pop()
+        const fileName = `${user.id}/${Date.now()}.${fileExt}`
+
+        const { error: uploadError } = await supabase.storage
+          .from('products')
+          .upload(fileName, imageFile)
+
+        if (uploadError) throw uploadError
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('products')
+          .getPublicUrl(fileName)
+
+        imageUrl = publicUrl
+      }
+
+      const { error } = await supabase
+        .from('products')
+        .update({
+          name: data.name,
+          description: data.description || null,
+          price_normal: data.price_normal,
+          price_wholesale: data.price_wholesale || null,
+          wholesale_min_quantity: data.wholesale_min_quantity || null,
+          wholesale_min_quantity_specific: data.wholesale_min_quantity_specific || null,
+          is_active: data.is_active,
+          image_url: imageUrl,
+        })
+        .eq('id', product.id)
+
+      if (error) throw error
+
+      toast.success('Producto actualizado exitosamente')
+      onOpenChange(false)
+      router.refresh()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Error al actualizar producto')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <DialogHeader>
+            <DialogTitle>Editar Producto</DialogTitle>
+            <DialogDescription>
+              Actualiza la información del producto
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-image">Imagen del Producto</Label>
+              <div className="flex items-center gap-4">
+                {imagePreview ? (
+                  <div className="relative h-32 w-32 rounded-lg overflow-hidden border">
+                    <img src={imagePreview} alt="Preview" className="object-cover h-full w-full" />
+                  </div>
+                ) : (
+                  <div className="h-32 w-32 rounded-lg border-2 border-dashed flex items-center justify-center bg-slate-50">
+                    <Upload className="h-8 w-8 text-slate-400" />
+                  </div>
+                )}
+                <div className="flex-1">
+                  <Input
+                    id="edit-image"
+                    type="file"
+                    accept="image/jpeg,image/png,image/jpg"
+                    onChange={handleImageChange}
+                    disabled={isLoading}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    JPG o PNG, máximo 10MB
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2 col-span-2">
+                <Label htmlFor="edit-name">Nombre del Producto *</Label>
+                <Input
+                  id="edit-name"
+                  placeholder="Nombre del producto"
+                  {...register('name')}
+                  disabled={isLoading}
+                />
+                {errors.name && (
+                  <p className="text-sm text-red-500">{errors.name.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2 col-span-2">
+                <Label htmlFor="edit-description">Descripción</Label>
+                <Textarea
+                  id="edit-description"
+                  placeholder="Describe el producto..."
+                  rows={3}
+                  {...register('description')}
+                  disabled={isLoading}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-price_normal">Precio Normal *</Label>
+                <Input
+                  id="edit-price_normal"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  {...register('price_normal')}
+                  disabled={isLoading}
+                />
+                {errors.price_normal && (
+                  <p className="text-sm text-red-500">{errors.price_normal.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-price_wholesale">Precio Por Mayor</Label>
+                <Input
+                  id="edit-price_wholesale"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  {...register('price_wholesale')}
+                  disabled={isLoading}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-wholesale_min_quantity">Cantidad Mínima General</Label>
+                <Input
+                  id="edit-wholesale_min_quantity"
+                  type="number"
+                  placeholder="10"
+                  {...register('wholesale_min_quantity')}
+                  disabled={isLoading}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-wholesale_min_quantity_specific">Cantidad Mínima Específica</Label>
+                <Input
+                  id="edit-wholesale_min_quantity_specific"
+                  type="number"
+                  placeholder="5"
+                  {...register('wholesale_min_quantity_specific')}
+                  disabled={isLoading}
+                />
+              </div>
+
+              <div className="flex items-center space-x-2 col-span-2">
+                <Switch
+                  id="edit-is_active"
+                  {...register('is_active')}
+                />
+                <Label htmlFor="edit-is_active">Producto activo</Label>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Guardar Cambios
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

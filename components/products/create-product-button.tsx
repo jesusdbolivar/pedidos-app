@@ -1,0 +1,277 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Switch } from '@/components/ui/switch'
+import { Plus, Loader2, Upload } from 'lucide-react'
+import { toast } from 'sonner'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { productSchema, type ProductFormData } from '@/lib/validations/product'
+import { createClient } from '@/lib/supabase/client'
+
+interface CreateProductButtonProps {
+  businessId: string
+  canCreate: boolean
+  currentCount: number
+  maxCount: number
+}
+
+export function CreateProductButton({ businessId, canCreate, currentCount, maxCount }: CreateProductButtonProps) {
+  const [open, setOpen] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const router = useRouter()
+  const supabase = createClient()
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+    watch,
+  } = useForm<ProductFormData>({
+    resolver: zodResolver(productSchema),
+    defaultValues: {
+      is_active: true,
+    },
+  })
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error('La imagen no puede superar los 10MB')
+        return
+      }
+      if (!['image/jpeg', 'image/png', 'image/jpg'].includes(file.type)) {
+        toast.error('Solo se permiten imágenes JPG o PNG')
+        return
+      }
+      setImageFile(file)
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string)
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  const onSubmit = async (data: ProductFormData) => {
+    setIsLoading(true)
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) throw new Error('No autenticado')
+
+      let imageUrl = null
+
+      // Subir imagen si existe
+      if (imageFile) {
+        const fileExt = imageFile.name.split('.').pop()
+        const fileName = `${user.id}/${Date.now()}.${fileExt}`
+
+        const { error: uploadError } = await supabase.storage
+          .from('products')
+          .upload(fileName, imageFile)
+
+        if (uploadError) throw uploadError
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('products')
+          .getPublicUrl(fileName)
+
+        imageUrl = publicUrl
+      }
+
+      const { error } = await supabase.from('products').insert({
+        business_id: businessId,
+        name: data.name,
+        description: data.description || null,
+        price_normal: data.price_normal,
+        price_wholesale: data.price_wholesale || null,
+        wholesale_min_quantity: data.wholesale_min_quantity || null,
+        wholesale_min_quantity_specific: data.wholesale_min_quantity_specific || null,
+        is_active: data.is_active,
+        image_url: imageUrl,
+      })
+
+      if (error) throw error
+
+      toast.success('Producto creado exitosamente')
+      setOpen(false)
+      reset()
+      setImageFile(null)
+      setImagePreview(null)
+      router.refresh()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Error al crear producto')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button disabled={!canCreate}>
+          <Plus className="mr-2 h-4 w-4" />
+          Nuevo Producto
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <DialogHeader>
+            <DialogTitle>Crear Nuevo Producto</DialogTitle>
+            <DialogDescription>
+              {canCreate
+                ? `Tienes ${currentCount} de ${maxCount} productos`
+                : `Has alcanzado el límite de ${maxCount} productos`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="image">Imagen del Producto</Label>
+              <div className="flex items-center gap-4">
+                {imagePreview ? (
+                  <div className="relative h-32 w-32 rounded-lg overflow-hidden border">
+                    <img src={imagePreview} alt="Preview" className="object-cover h-full w-full" />
+                  </div>
+                ) : (
+                  <div className="h-32 w-32 rounded-lg border-2 border-dashed flex items-center justify-center bg-slate-50">
+                    <Upload className="h-8 w-8 text-slate-400" />
+                  </div>
+                )}
+                <div className="flex-1">
+                  <Input
+                    id="image"
+                    type="file"
+                    accept="image/jpeg,image/png,image/jpg"
+                    onChange={handleImageChange}
+                    disabled={isLoading}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    JPG o PNG, máximo 10MB
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2 col-span-2">
+                <Label htmlFor="name">Nombre del Producto *</Label>
+                <Input
+                  id="name"
+                  placeholder="Nombre del producto"
+                  {...register('name')}
+                  disabled={isLoading}
+                />
+                {errors.name && (
+                  <p className="text-sm text-red-500">{errors.name.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2 col-span-2">
+                <Label htmlFor="description">Descripción</Label>
+                <Textarea
+                  id="description"
+                  placeholder="Describe el producto..."
+                  rows={3}
+                  {...register('description')}
+                  disabled={isLoading}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="price_normal">Precio Normal *</Label>
+                <Input
+                  id="price_normal"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  {...register('price_normal')}
+                  disabled={isLoading}
+                />
+                {errors.price_normal && (
+                  <p className="text-sm text-red-500">{errors.price_normal.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="price_wholesale">Precio Por Mayor</Label>
+                <Input
+                  id="price_wholesale"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  {...register('price_wholesale')}
+                  disabled={isLoading}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="wholesale_min_quantity">Cantidad Mínima General</Label>
+                <Input
+                  id="wholesale_min_quantity"
+                  type="number"
+                  placeholder="10"
+                  {...register('wholesale_min_quantity')}
+                  disabled={isLoading}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Cantidad mínima total para activar precio mayorista
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="wholesale_min_quantity_specific">Cantidad Mínima Específica</Label>
+                <Input
+                  id="wholesale_min_quantity_specific"
+                  type="number"
+                  placeholder="5"
+                  {...register('wholesale_min_quantity_specific')}
+                  disabled={isLoading}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Cantidad mínima de este producto específico
+                </p>
+              </div>
+
+              <div className="flex items-center space-x-2 col-span-2">
+                <Switch
+                  id="is_active"
+                  {...register('is_active')}
+                  defaultChecked={true}
+                />
+                <Label htmlFor="is_active">Producto activo</Label>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={isLoading}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Crear Producto
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
