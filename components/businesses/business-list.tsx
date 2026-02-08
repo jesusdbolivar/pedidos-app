@@ -23,6 +23,8 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { DeleteBusinessDialog } from './delete-business-dialog'
 import { EditBusinessDialog } from './edit-business-dialog'
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
 
 interface BusinessListProps {
   businesses: Business[]
@@ -51,7 +53,7 @@ export function BusinessList({ businesses }: BusinessListProps) {
                   <div>
                     <CardTitle className="text-lg">{business.name}</CardTitle>
                     <CardDescription className="text-xs">
-                      Creado {new Date(business.created_at).toLocaleDateString()}
+                      Creado {format(new Date(business.created_at), 'd MMM yyyy', { locale: es })}
                     </CardDescription>
                   </div>
                 </div>
