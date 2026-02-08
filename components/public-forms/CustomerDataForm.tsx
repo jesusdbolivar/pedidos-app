@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -32,6 +33,13 @@ export function CustomerDataForm({
   setPaymentProofFile,
 }: CustomerDataFormProps) {
   const sections = [...new Set(fields.map(f => f.section_name))]
+  const [minDateTimeString, setMinDateTimeString] = useState('')
+
+  // Calcular fecha mínima solo en el cliente para evitar hidratation mismatch
+  useEffect(() => {
+    const minDateTime = addHours(new Date(), form.delivery_min_hours)
+    setMinDateTimeString(format(minDateTime, "yyyy-MM-dd'T'HH:mm"))
+  }, [form.delivery_min_hours])
 
   const handleFieldChange = (fieldName: string, value: any) => {
     const currentData = watch('customer_data') || {}
@@ -47,10 +55,6 @@ export function CustomerDataForm({
       setPaymentProofFile(file)
     }
   }
-
-  // Fecha mínima de entrega
-  const minDateTime = addHours(new Date(), form.delivery_min_hours)
-  const minDateTimeString = format(minDateTime, "yyyy-MM-dd'T'HH:mm")
 
   return (
     <>
