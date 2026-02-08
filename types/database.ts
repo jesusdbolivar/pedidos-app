@@ -89,6 +89,7 @@ export interface Tenant {
   id: string
   email: string
   name: string
+  status: 'active' | 'suspended' | 'inactive'
   created_at: string
   updated_at: string
 }

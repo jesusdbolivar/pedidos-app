@@ -16,6 +16,13 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Settings, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -25,6 +32,7 @@ import { es } from 'date-fns/locale'
 interface Tenant {
   id: string
   email: string
+  status: 'active' | 'suspended' | 'inactive'
   created_at: string
   feature_flags: {
     max_businesses: number
@@ -46,6 +54,7 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
   const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [formData, setFormData] = useState({
+    status: 'active',
     max_businesses: 3,
     max_products_per_business: 50,
     max_forms_per_business: 10,
@@ -72,6 +81,7 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
         if (data) {
             console.log('Fresh flags loaded:', data)
             setFormData({
+                status: selectedTenant.status || 'active',
                 max_businesses: data.max_businesses,
                 max_products_per_business: data.max_products_per_business,
                 max_forms_per_business: data.max_forms_per_business,
@@ -85,6 +95,7 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
         } else {
             console.log('No feature flags found, using defaults')
             setFormData({
+                status: selectedTenant.status || 'active',
                 max_businesses: 3,
                 max_products_per_business: 50,
                 max_forms_per_business: 10,
@@ -113,22 +124,32 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
 
     setIsLoading(true)
     try {
+      // Update tenant status
+      const { error: tenantError } = await supabase
+        .from('tenants')
+        .update({ status: formData.status })
+        .eq('id', selectedTenant.id)
+
+      if (tenantError) throw tenantError
+
+      // Update feature flags
+      const { status, ...flagsData } = formData
       const { error } = await supabase
         .from('feature_flags')
         .upsert({
           tenant_id: selectedTenant.id,
-          ...formData,
+          ...flagsData,
           updated_at: new Date().toISOString()
         }, { onConflict: 'tenant_id' })
 
       if (error) throw error
 
-      toast.success('Límites actualizados')
+      toast.success('Configuración actualizada')
       handleCloseDialog()
       router.refresh()
     } catch (error) {
-      console.error(error)
-      toast.error('Error al actualizar límites')
+      console.error('Full error:', JSON.stringify(error, null, 2))
+      toast.error('Error al actualizar: ' + (error as any)?.message)
     } finally {
       setIsLoading(false)
     }
@@ -150,6 +171,12 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                   <p className="font-medium">{tenant.email}</p>
                   <Badge variant="outline" className="text-xs">
                     {format(new Date(tenant.created_at), 'd MMM yyyy', { locale: es })}
+                  </Badge>
+                  <Badge 
+                    variant={tenant.status === 'active' ? 'default' : tenant.status === 'suspended' ? 'destructive' : 'secondary'}
+                    className="text-xs capitalize"
+                  >
+                    {tenant.status === 'active' ? 'Activo' : tenant.status === 'suspended' ? 'Suspendido' : 'Inactivo'}
                   </Badge>
                 </div>
                 {flags && (
@@ -208,6 +235,25 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
             </DialogHeader>
 
             <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="status">Estado del Usuario</Label>
+                <Select
+                  value={formData.status}
+                  onValueChange={(value) => 
+                    setFormData({ ...formData, status: value as 'active' | 'suspended' | 'inactive' })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Seleccionar estado" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Activo</SelectItem>
+                    <SelectItem value="suspended">Suspendido</SelectItem>
+                    <SelectItem value="inactive">Inactivo</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="max_businesses">Máximo de Negocios</Label>
                 <Input
