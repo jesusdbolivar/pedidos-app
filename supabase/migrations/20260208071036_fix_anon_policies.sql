@@ -2,9 +2,9 @@
 
 -- Form Templates: permitir a usuarios anónimos ver formularios activos
 DROP POLICY IF EXISTS "Anyone can view active form templates by slug" ON form_templates;
-CREATE POLICY "Anyone can view active form templates by slug"
+CREATE POLICY "Anon can view active form templates by slug"
 ON form_templates FOR SELECT
-TO anon, authenticated
+TO anon
 USING (is_active = true AND deleted_at IS NULL);
 
 -- Form Templates: recrear política para usuarios autenticados (evitar recursión)
@@ -23,14 +23,14 @@ USING (
 
 -- Form Fields: permitir a usuarios anónimos ver todos los campos
 DROP POLICY IF EXISTS "Anyone can view form fields of active forms" ON form_fields;
-CREATE POLICY "Anyone can view form fields of active forms"
+CREATE POLICY "Anon can view form fields of active forms"
 ON form_fields FOR SELECT
-TO anon, authenticated
+TO anon
 USING (true);
 
 -- Products: permitir a usuarios anónimos ver productos activos
 DROP POLICY IF EXISTS "Anyone can view active products" ON products;
-CREATE POLICY "Anyone can view active products"
+CREATE POLICY "Anon can view active products"
 ON products FOR SELECT
-TO anon, authenticated
+TO anon
 USING (is_active = true AND deleted_at IS NULL);
