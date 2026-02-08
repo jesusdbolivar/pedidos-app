@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@supabase/supabase-js'
 
 interface NotificationData {
   businessId: string
@@ -9,11 +9,15 @@ interface NotificationData {
   products: Array<{ name: string; quantity: number }>
 }
 
-export async function sendTelegramNotification(data: NotificationData) {
-  const supabase = await createClient()
+// Crear cliente admin para leer configuraciones protegidas
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+)
 
-  // Obtener el tenant_id desde el business_id
-  const { data: business } = await supabase
+export async function sendTelegramNotification(data: NotificationData) {
+  // Obtener el tenant_id desde el business_id usando admin client
+  const { data: business } = await supabaseAdmin
     .from('businesses')
     .select('tenant_id')
     .eq('id', data.businessId)
@@ -24,7 +28,7 @@ export async function sendTelegramNotification(data: NotificationData) {
   }
 
   // Obtener configuración de notificaciones
-  const { data: settings } = await supabase
+  const { data: settings } = await supabaseAdmin
     .from('notification_settings')
     .select('telegram_enabled, telegram_bot_token, telegram_chat_id')
     .eq('tenant_id', business.tenant_id)
@@ -72,10 +76,8 @@ ${data.products.map(p => `• ${p.name} x${p.quantity}`).join('\n')}
 }
 
 export async function sendGoogleChatNotification(data: NotificationData) {
-  const supabase = await createClient()
-
-  // Obtener el tenant_id desde el business_id
-  const { data: business } = await supabase
+  // Obtener el tenant_id desde el business_id usando admin client
+  const { data: business } = await supabaseAdmin
     .from('businesses')
     .select('tenant_id')
     .eq('id', data.businessId)
@@ -85,7 +87,7 @@ export async function sendGoogleChatNotification(data: NotificationData) {
     return { success: false, error: 'Negocio no encontrado' }
   }
 
-  const { data: settings } = await supabase
+  const { data: settings } = await supabaseAdmin
     .from('notification_settings')
     .select('google_chat_enabled, google_chat_webhook_url')
     .eq('tenant_id', business.tenant_id)
