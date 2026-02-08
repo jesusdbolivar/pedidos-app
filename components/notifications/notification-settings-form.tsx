@@ -117,7 +117,6 @@ export function NotificationSettingsForm({
                   type="text"
                   placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz"
                   {...register('telegram_bot_token')}
-                  disabled={!watch('telegram_enabled')}
                   autoComplete="off"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -132,7 +131,6 @@ export function NotificationSettingsForm({
                   type="text"
                   placeholder="-1001234567890"
                   {...register('telegram_chat_id')}
-                  disabled={!watch('telegram_enabled')}
                   autoComplete="off"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -186,7 +184,6 @@ export function NotificationSettingsForm({
                   type="url"
                   placeholder="https://chat.googleapis.com/v1/spaces/..."
                   {...register('google_chat_webhook_url')}
-                  disabled={!watch('google_chat_enabled')}
                   autoComplete="off"
                 />
                 <p className="text-xs text-muted-foreground">
