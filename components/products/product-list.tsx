@@ -17,7 +17,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { MoreVertical, Pencil, Trash2, Package, Grid3x3, List } from 'lucide-react'
-import Image from 'next/image'
 import { DeleteProductDialog } from './delete-product-dialog'
 import { EditProductDialog } from './edit-product-dialog'
 
@@ -64,12 +63,11 @@ export function ProductList({ products, businessId }: ProductListProps) {
           <Card key={product.id} className="overflow-hidden hover:shadow-lg transition-shadow">
             <CardHeader className="p-0">
               {product.image_url ? (
-                <div className="relative h-48 w-full bg-slate-100">
-                  <Image
+                <div className="h-48 w-full bg-slate-100 overflow-hidden">
+                  <img
                     src={product.image_url}
                     alt={product.name}
-                    fill
-                    className="object-cover"
+                    className="w-full h-full object-cover"
                   />
                 </div>
               ) : (
@@ -146,12 +144,11 @@ export function ProductList({ products, businessId }: ProductListProps) {
             <Card key={product.id} className="hover:shadow-lg transition-shadow">
               <div className="flex">
                 {product.image_url ? (
-                  <div className="relative h-32 w-32 flex-shrink-0 bg-slate-100">
-                    <Image
+                  <div className="h-32 w-32 flex-shrink-0 bg-slate-100 overflow-hidden">
+                    <img
                       src={product.image_url}
                       alt={product.name}
-                      fill
-                      className="object-cover"
+                      className="w-full h-full object-cover"
                     />
                   </div>
                 ) : (
