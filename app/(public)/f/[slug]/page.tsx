@@ -19,13 +19,13 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
     .from('form_templates')
     .select(`
       *,
-      business:businesses(*)
+      business:businesses!inner(*)
     `)
     .eq('slug', slug)
     .eq('is_active', true)
     .single()
 
-  if (!form) {
+  if (!form || !form.business || Array.isArray(form.business)) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 to-slate-100">
         <Card className="max-w-md w-full">
@@ -42,6 +42,9 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
       </div>
     )
   }
+
+  // Asegurarse de que business es un objeto
+  const business = Array.isArray(form.business) ? form.business[0] : form.business
 
   // Obtener campos del formulario
   const { data: fields } = await supabase
@@ -62,7 +65,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 px-4">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold mb-2">{form.business.name}</h1>
+          <h1 className="text-4xl font-bold mb-2">{business.name}</h1>
           <p className="text-xl text-muted-foreground">{form.name}</p>
         </div>
 

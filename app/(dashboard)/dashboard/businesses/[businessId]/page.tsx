@@ -14,6 +14,7 @@ import {
   Phone,
 } from 'lucide-react'
 import Link from 'next/link'
+import { EditBusinessButton } from '@/components/businesses/edit-business-button'
 
 interface BusinessDetailPageProps {
   params: Promise<{ businessId: string }>
@@ -114,9 +115,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
             </p>
           </div>
         </div>
-        <Link href={`/dashboard/businesses/${businessId}/edit`}>
-          <Button>Editar Negocio</Button>
-        </Link>
+        <EditBusinessButton business={business} />
       </div>
 
       {/* Stats Grid */}

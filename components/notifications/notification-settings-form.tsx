@@ -113,9 +113,11 @@ export function NotificationSettingsForm({
                 <Label htmlFor="telegram_bot_token">Bot Token</Label>
                 <Input
                   id="telegram_bot_token"
+                  type="text"
                   placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz"
                   {...register('telegram_bot_token')}
                   disabled={!watch('telegram_enabled')}
+                  autoComplete="off"
                 />
                 <p className="text-xs text-muted-foreground">
                   Obtén el token de @BotFather en Telegram
@@ -126,9 +128,11 @@ export function NotificationSettingsForm({
                 <Label htmlFor="telegram_chat_id">Chat ID</Label>
                 <Input
                   id="telegram_chat_id"
+                  type="text"
                   placeholder="-1001234567890"
                   {...register('telegram_chat_id')}
                   disabled={!watch('telegram_enabled')}
+                  autoComplete="off"
                 />
                 <p className="text-xs text-muted-foreground">
                   ID del chat donde se enviarán las notificaciones
@@ -178,9 +182,11 @@ export function NotificationSettingsForm({
                 <Label htmlFor="google_chat_webhook_url">Webhook URL</Label>
                 <Input
                   id="google_chat_webhook_url"
+                  type="url"
                   placeholder="https://chat.googleapis.com/v1/spaces/..."
                   {...register('google_chat_webhook_url')}
                   disabled={!watch('google_chat_enabled')}
+                  autoComplete="off"
                 />
                 <p className="text-xs text-muted-foreground">
                   URL del webhook del espacio de Google Chat
