@@ -8,7 +8,7 @@ export const orderItemSchema = z.object({
 
 export const orderSchema = z.object({
   delivery_date: z.string().min(1, 'Selecciona una fecha y hora de entrega'),
-  delivery_time_slot: z.string().min(1, 'Selecciona un horario de entrega'),
+  delivery_time_slot: z.string().optional(),
   customer_data: z.record(z.string(), z.any()),
   payment_proof_file: z.any().optional().nullable(),
 })
