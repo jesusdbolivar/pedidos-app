@@ -6,7 +6,9 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { signOut } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
+import { useUserRole } from '@/lib/hooks/useUserRole'
 import {
   Building2,
   FileText,
@@ -17,6 +19,8 @@ import {
   LogOut,
   LayoutDashboard,
   Shield,
+  UserCog,
+  Boxes,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -40,16 +44,21 @@ const navItems = [
 
 const adminNavItems = [
   {
-    title: 'Panel Admin',
-    href: '/dashboard/admin',
-    icon: Shield,
+    title: 'Gestionar Usuarios',
+    href: '/dashboard/admin/tenants',
+    icon: UserCog,
+  },
+  {
+    title: 'Gestionar Funcionalidades',
+    href: '/dashboard/admin/features',
+    icon: Boxes,
   },
 ]
 
 export function DashboardNav() {
   const pathname = usePathname()
   const router = useRouter()
-  const [isAdminUser, setIsAdminUser] = useState(false)
+  const { isSuperAdmin, loading } = useUserRole()
   const supabase = createClient()
 
   useEffect(() => {
@@ -61,11 +70,10 @@ export function DashboardNav() {
           .select('is_super_admin')
           .eq('user_id', user.id)
           .single()
-        setIsAdminUser(data?.is_super_admin ?? false)
       }
     }
     checkAdmin()
-  }, [])
+  }, [supabase])
 
   const handleLogout = async () => {
     try {
@@ -78,8 +86,6 @@ export function DashboardNav() {
     }
   }
 
-  const allNavItems = isAdminUser ? [...navItems, ...adminNavItems] : navItems
-
   return (
     <aside className="w-64 border-r bg-white dark:bg-slate-950">
       <div className="flex h-full flex-col">
@@ -89,9 +95,9 @@ export function DashboardNav() {
         </div>
 
         <nav className="flex-1 space-y-1 p-4">
-          {allNavItems.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon
-            const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
+            const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'))
 
             return (
               <Link
@@ -109,6 +115,39 @@ export function DashboardNav() {
               </Link>
             )
           })}
+
+          {isSuperAdmin && !loading && (
+            <>
+              <Separator className="my-4" />
+              <div className="space-y-1">
+                <div className="px-3 py-2">
+                  <h3 className="text-xs font-semibold text-red-600 dark:text-red-400 uppercase tracking-wider">
+                    Panel Administrativo
+                  </h3>
+                </div>
+                {adminNavItems.map((item) => {
+                  const Icon = item.icon
+                  const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+                        isActive
+                          ? 'bg-red-50 text-red-900 dark:bg-red-900/20 dark:text-red-50'
+                          : 'text-slate-600 hover:bg-red-50/50 dark:text-slate-400 dark:hover:bg-red-900/10'
+                      )}
+                    >
+                      <Icon className="h-5 w-5" />
+                      {item.title}
+                    </Link>
+                  )
+                })}
+              </div>
+            </>
+          )}
         </nav>
 
         <div className="border-t p-4">

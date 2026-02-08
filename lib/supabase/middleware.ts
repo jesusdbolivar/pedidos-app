@@ -32,6 +32,28 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
+  // Proteger rutas de admin - solo superadmins pueden acceder
+  if (request.nextUrl.pathname.startsWith('/dashboard/admin')) {
+    if (!user) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      return NextResponse.redirect(url)
+    }
+
+    // Verificar si es superadmin
+    const { data: adminUser } = await supabase
+      .from('admin_users')
+      .select('is_super_admin')
+      .eq('user_id', user.id)
+      .single()
+
+    if (!adminUser?.is_super_admin) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/dashboard'
+      return NextResponse.redirect(url)
+    }
+  }
+
   // IMPORTANT: You *must* return the supabaseResponse object as it is. If you're
   // creating a new response object with NextResponse.next() make sure to:
   // 1. Pass the request in it, like so:
