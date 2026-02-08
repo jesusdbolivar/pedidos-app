@@ -114,9 +114,6 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
 
       toast.success('Producto creado exitosamente')
       setOpen(false)
-      reset()
-      setImageFile(null)
-      setImagePreview(null)
       router.refresh()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Error al crear producto')
@@ -125,8 +122,26 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
     }
   }
 
+  const handleOpenChange = (isOpen: boolean) => {
+    setOpen(isOpen)
+    if (!isOpen) {
+      // Limpiar formulario al cerrar
+      reset({
+        name: '',
+        description: '',
+        price_normal: 0,
+        price_wholesale: null,
+        wholesale_min_quantity: null,
+        wholesale_min_quantity_specific: null,
+        is_active: true,
+      })
+      setImageFile(null)
+      setImagePreview(null)
+    }
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button disabled={!canCreate}>
           <Plus className="mr-2 h-4 w-4" />

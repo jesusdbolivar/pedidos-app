@@ -48,7 +48,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
   })
 
   useEffect(() => {
-    if (product) {
+    if (product && open) {
       reset({
         name: product.name,
         description: product.description || '',
@@ -60,8 +60,12 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
       })
       setImagePreview(product.image_url)
       setImageFile(null)
+    } else if (!open) {
+      // Limpiar estado al cerrar el dialog
+      setImageFile(null)
+      setImagePreview(null)
     }
-  }, [product, reset])
+  }, [product, open, reset])
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
