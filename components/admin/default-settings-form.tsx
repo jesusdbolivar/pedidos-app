@@ -20,7 +20,6 @@ interface DefaultSettings {
   feature_telegram_notifications: boolean
   feature_google_chat_notifications: boolean
   feature_wholesale_forms: boolean
-  feature_gdrive_integration: boolean
   feature_custom_form_builder: boolean
   feature_multiple_businesses: boolean
 }
@@ -203,19 +202,6 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
                 id="feature_wholesale_forms"
                 checked={settings.feature_wholesale_forms}
                 onCheckedChange={(checked) => setSettings({ ...settings, feature_wholesale_forms: checked })}
-                disabled={isLoading}
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label htmlFor="feature_gdrive_integration">Integración con Google Drive</Label>
-                <p className="text-sm text-muted-foreground">Permite subir archivos a Google Drive</p>
-              </div>
-              <Switch
-                id="feature_gdrive_integration"
-                checked={settings.feature_gdrive_integration}
-                onCheckedChange={(checked) => setSettings({ ...settings, feature_gdrive_integration: checked })}
                 disabled={isLoading}
               />
             </div>

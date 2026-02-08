@@ -43,6 +43,8 @@ interface Tenant {
     feature_email_notifications: boolean
     feature_telegram_notifications: boolean
     feature_google_chat_notifications: boolean
+    feature_wholesale_forms: boolean
+    feature_multiple_businesses: boolean
   }[]
 }
 
@@ -63,6 +65,8 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
     feature_email_notifications: true,
     feature_telegram_notifications: true,
     feature_google_chat_notifications: true,
+    feature_wholesale_forms: true,
+    feature_multiple_businesses: true,
   })
   const router = useRouter()
   const supabase = createClient()
@@ -88,9 +92,10 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                 max_orders_per_month: data.max_orders_per_month ?? 500,
                 feature_custom_form_builder: data.feature_custom_form_builder,
                 feature_email_notifications: data.feature_email_notifications,
-                // Explicit boolean usage although Supabase returns boolean types
                 feature_telegram_notifications: data.feature_telegram_notifications,
                 feature_google_chat_notifications: data.feature_google_chat_notifications,
+                feature_wholesale_forms: data.feature_wholesale_forms,
+                feature_multiple_businesses: data.feature_multiple_businesses,
             })
         } else {
             console.log('No feature flags found, using defaults')
@@ -104,6 +109,8 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                 feature_email_notifications: true,
                 feature_telegram_notifications: true,
                 feature_google_chat_notifications: true,
+                feature_wholesale_forms: true,
+                feature_multiple_businesses: true,
             })
         }
     }
@@ -361,6 +368,28 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                   checked={formData.feature_google_chat_notifications}
                   onCheckedChange={(checked) =>
                     setFormData({ ...formData, feature_google_chat_notifications: checked })
+                  }
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <Label htmlFor="feature_wholesale_forms">Formularios Mayoristas</Label>
+                <Switch
+                  id="feature_wholesale_forms"
+                  checked={formData.feature_wholesale_forms}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, feature_wholesale_forms: checked })
+                  }
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <Label htmlFor="feature_multiple_businesses">Múltiples Negocios</Label>
+                <Switch
+                  id="feature_multiple_businesses"
+                  checked={formData.feature_multiple_businesses}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, feature_multiple_businesses: checked })
                   }
                 />
               </div>

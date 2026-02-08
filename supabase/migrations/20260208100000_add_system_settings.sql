@@ -21,7 +21,6 @@ INSERT INTO public.system_settings (key, value, description) VALUES
     "feature_telegram_notifications": true,
     "feature_google_chat_notifications": true,
     "feature_wholesale_forms": true,
-    "feature_gdrive_integration": true,
     "feature_custom_form_builder": true,
     "feature_multiple_businesses": true
   }'::jsonb, 'Valores por defecto para nuevos usuarios');
@@ -85,7 +84,6 @@ BEGIN
       "feature_telegram_notifications": true,
       "feature_google_chat_notifications": true,
       "feature_wholesale_forms": true,
-      "feature_gdrive_integration": true,
       "feature_custom_form_builder": true,
       "feature_multiple_businesses": true
     }'::jsonb;
@@ -102,7 +100,6 @@ BEGIN
     feature_telegram_notifications,
     feature_google_chat_notifications,
     feature_wholesale_forms,
-    feature_gdrive_integration,
     feature_custom_form_builder,
     feature_multiple_businesses
   ) VALUES (
@@ -115,7 +112,6 @@ BEGIN
     COALESCE((default_settings->>'feature_telegram_notifications')::BOOLEAN, true),
     COALESCE((default_settings->>'feature_google_chat_notifications')::BOOLEAN, true),
     COALESCE((default_settings->>'feature_wholesale_forms')::BOOLEAN, true),
-    COALESCE((default_settings->>'feature_gdrive_integration')::BOOLEAN, true),
     COALESCE((default_settings->>'feature_custom_form_builder')::BOOLEAN, true),
     COALESCE((default_settings->>'feature_multiple_businesses')::BOOLEAN, true)
   );

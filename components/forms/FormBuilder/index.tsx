@@ -92,6 +92,23 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       return
     }
 
+    // Validar si puede crear formularios mayoristas
+    if (data.type === 'wholesale') {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user) {
+        const { data: features } = await supabase
+          .from('feature_flags')
+          .select('feature_wholesale_forms')
+          .eq('tenant_id', user.id)
+          .single()
+
+        if (!features?.feature_wholesale_forms) {
+          toast.error('No tienes habilitada la funcionalidad de formularios mayoristas')
+          return
+        }
+      }
+    }
+
     // Validar restricciones de campos
     const datetimeFields = fields.filter(f => f.field_type === 'datetime-local')
     const fileFields = fields.filter(f => f.field_type === 'file')

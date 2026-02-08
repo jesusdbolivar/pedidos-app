@@ -70,7 +70,6 @@ export default async function FeaturesPage() {
     feature_telegram_notifications: true,
     feature_google_chat_notifications: true,
     feature_wholesale_forms: true,
-    feature_gdrive_integration: true,
     feature_custom_form_builder: true,
     feature_multiple_businesses: true,
   }

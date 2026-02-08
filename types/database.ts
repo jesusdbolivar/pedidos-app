@@ -207,12 +207,12 @@ export interface FeatureFlags {
   feature_telegram_notifications: boolean
   feature_google_chat_notifications: boolean
   feature_wholesale_forms: boolean
-  feature_gdrive_integration: boolean
   feature_custom_form_builder: boolean
   feature_multiple_businesses: boolean
   max_businesses: number
   max_products_per_business: number
   max_forms_per_business: number
+  max_orders_per_month: number
   created_at: string
   updated_at: string
 }

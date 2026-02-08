@@ -55,6 +55,19 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
         throw new Error(`Has alcanzado el límite de ${maxCount} negocios`)
       }
 
+      // Verificar si puede crear múltiples negocios
+      if (currentCount >= 1) {
+        const { data: features } = await supabase
+          .from('feature_flags')
+          .select('feature_multiple_businesses')
+          .eq('tenant_id', user.id)
+          .single()
+
+        if (!features?.feature_multiple_businesses) {
+          throw new Error('No tienes habilitada la funcionalidad de múltiples negocios. Solo puedes tener 1 negocio.')
+        }
+      }
+
       const slug = data.slug || generateSlug(data.name)
 
       const { error } = await supabase.from('businesses').insert({
