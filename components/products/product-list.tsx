@@ -31,6 +31,8 @@ export function ProductList({ products, businessId }: ProductListProps) {
   const [productToEdit, setProductToEdit] = useState<Product | null>(null)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
 
+  console.log('[ProductList] Products:', products.map(p => ({ id: p.id, name: p.name, image_url: p.image_url })))
+
   return (
     <>
       {/* Toggle View Mode */}

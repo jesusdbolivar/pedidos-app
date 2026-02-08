@@ -13,21 +13,28 @@ export function useUserRole() {
       const { data: { user } } = await supabase.auth.getUser()
       
       if (!user) {
+        console.log('[useUserRole] No user found')
         setRole(null)
         setLoading(false)
         return
       }
 
+      console.log('[useUserRole] User ID:', user.id)
+
       // Verificar si es superadmin
-      const { data: adminUser } = await supabase
+      const { data: adminUser, error } = await supabase
         .from('admin_users')
         .select('is_super_admin')
         .eq('user_id', user.id)
         .single()
 
+      console.log('[useUserRole] Admin user data:', adminUser, 'Error:', error)
+
       if (adminUser?.is_super_admin) {
+        console.log('[useUserRole] Setting role to superadmin')
         setRole('superadmin')
       } else {
+        console.log('[useUserRole] Setting role to tenant')
         setRole('tenant')
       }
       
