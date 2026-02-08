@@ -1,0 +1,118 @@
+import { getUser } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { OrdersList } from '@/components/orders/orders-list'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ShoppingCart, ArrowLeft } from 'lucide-react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+
+interface OrdersPageProps {
+  params: Promise<{
+    businessId: string
+  }>
+  searchParams: Promise<{
+    form?: string
+    status?: string
+  }>
+}
+
+export default async function OrdersPage({ params, searchParams }: OrdersPageProps) {
+  const { businessId } = await params
+  const { form: formId, status } = await searchParams
+  const user = await getUser()
+  if (!user) redirect('/login')
+
+  const supabase = await createClient()
+
+  // Verificar que el negocio pertenece al usuario
+  const { data: business } = await supabase
+    .from('businesses')
+    .select('*')
+    .eq('id', businessId)
+    .eq('tenant_id', user.id)
+    .single()
+
+  if (!business) redirect('/dashboard/businesses')
+
+  // Construir query de pedidos
+  let query = supabase
+    .from('orders')
+    .select(`
+      *,
+      form_template:form_templates(name, type),
+      items:order_items(
+        *,
+        product:products(name, image_url)
+      )
+    `)
+    .eq('business_id', businessId)
+    .order('created_at', { ascending: false })
+
+  if (formId) {
+    query = query.eq('form_template_id', formId)
+  }
+
+  if (status) {
+    query = query.eq('status', status)
+  }
+
+  const { data: orders } = await query
+
+  // Obtener formularios del negocio para filtros
+  const { data: forms } = await supabase
+    .from('form_templates')
+    .select('id, name')
+    .eq('business_id', businessId)
+    .order('name')
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/dashboard/businesses">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Volver
+          </Link>
+        </Button>
+      </div>
+
+      <div>
+        <h1 className="text-3xl font-bold">{business.name} - Pedidos</h1>
+        <p className="text-muted-foreground">
+          Gestiona y da seguimiento a todos los pedidos
+        </p>
+      </div>
+
+      {orders && orders.length > 0 ? (
+        <OrdersList
+          orders={orders}
+          forms={forms || []}
+          businessId={businessId}
+        />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ShoppingCart className="h-5 w-5" />
+              No hay pedidos aún
+            </CardTitle>
+            <CardDescription>
+              Los pedidos aparecerán aquí cuando tus clientes completen un formulario
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground mb-4">
+              Comparte el link de tu formulario para empezar a recibir pedidos.
+            </p>
+            <Button asChild>
+              <Link href={`/dashboard/businesses/${businessId}/forms`}>
+                Ver Formularios
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  )
+}
