@@ -43,7 +43,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
     formState: { errors },
     reset,
     setValue,
-  } = useForm<ProductFormData>({
+  } = useForm({
     resolver: zodResolver(productSchema),
   })
 

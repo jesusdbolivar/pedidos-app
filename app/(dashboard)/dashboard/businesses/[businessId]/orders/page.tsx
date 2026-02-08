@@ -1,4 +1,4 @@
-import { getUser } from '@/lib/auth'
+import { getUser } from '@/lib/auth-server'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { OrdersList } from '@/components/orders/orders-list'

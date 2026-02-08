@@ -1,4 +1,4 @@
-import { getUser } from '@/lib/auth'
+import { getUser } from '@/lib/auth-server'
 import { createClient } from '@/lib/supabase/server'
 import { BusinessList } from '@/components/businesses/business-list'
 import { CreateBusinessButton } from '@/components/businesses/create-business-button'

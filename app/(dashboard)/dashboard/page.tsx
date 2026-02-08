@@ -1,4 +1,4 @@
-import { getUser, getTenant } from '@/lib/auth'
+import { getUser, getTenant } from '@/lib/auth-server'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Building2, Package, ShoppingCart, Users } from 'lucide-react'
 

@@ -1,7 +1,9 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
 import { signOut } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -17,8 +19,6 @@ import {
   Shield,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useEffect, useState } from 'react'
-import { isAdmin } from '@/lib/auth'
 
 const navItems = [
   {
@@ -50,9 +50,21 @@ export function DashboardNav() {
   const pathname = usePathname()
   const router = useRouter()
   const [isAdminUser, setIsAdminUser] = useState(false)
+  const supabase = createClient()
 
   useEffect(() => {
-    isAdmin().then(setIsAdminUser)
+    const checkAdmin = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user) {
+        const { data } = await supabase
+          .from('admin_users')
+          .select('is_super_admin')
+          .eq('user_id', user.id)
+          .single()
+        setIsAdminUser(data?.is_super_admin ?? false)
+      }
+    }
+    checkAdmin()
   }, [])
 
   const handleLogout = async () => {

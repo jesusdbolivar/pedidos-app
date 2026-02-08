@@ -48,8 +48,8 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
         const product = products.find(p => p.id === productId)
         if (product) {
           totalQuantity += quantity
-          const price = form.type === 'wholesale' ? product.wholesale_price : product.normal_price
-          totalPrice += price * quantity
+          const price = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
+          totalPrice += (price || 0) * quantity
         }
       }
     })
@@ -140,13 +140,13 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
         .filter(([_, quantity]) => quantity > 0)
         .map(([productId, quantity]) => {
           const product = products.find(p => p.id === productId)!
-          const price = form.type === 'wholesale' ? product.wholesale_price : product.normal_price
+          const price = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
           return {
             order_id: order.id,
             product_id: productId,
             quantity,
-            unit_price: price,
-            subtotal: price * quantity,
+            unit_price: price || 0,
+            subtotal: (price || 0) * quantity,
           }
         })
 

@@ -1,4 +1,4 @@
-import { getUser, isAdmin } from '@/lib/auth'
+import { getUser, isAdmin } from '@/lib/auth-server'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,10 +9,9 @@ export default async function AdminPage() {
   const user = await getUser()
   if (!user) redirect('/login')
 
-  const isAdminUser = await isAdmin()
-  if (!isAdminUser) redirect('/dashboard')
-
   const supabase = await createClient()
+  const isAdminUser = await isAdmin(user.id)
+  if (!isAdminUser) redirect('/dashboard')
 
   // Obtener estadísticas generales
   const { count: tenantsCount } = await supabase

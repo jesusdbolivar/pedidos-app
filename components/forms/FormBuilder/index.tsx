@@ -37,12 +37,13 @@ export function FormBuilder({ businessId, products }: FormBuilderProps) {
     register,
     handleSubmit,
     formState: { errors },
+    control,
     watch,
     setValue,
-  } = useForm<FormTemplateFormData>({
+  } = useForm({
     resolver: zodResolver(formTemplateSchema),
     defaultValues: {
-      type: 'normal',
+      type: 'normal' as const,
       delivery_min_hours: 72,
       delivery_time_slots: [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }],
       is_active: true,
@@ -50,8 +51,8 @@ export function FormBuilder({ businessId, products }: FormBuilderProps) {
   })
 
   const { fields: timeSlots, append: appendTimeSlot, remove: removeTimeSlot } = useFieldArray({
-    name: 'delivery_time_slots' as any,
-    control: { register, unregister: () => {}, getValues: () => watch('delivery_time_slots'), setValue: (name, value) => setValue('delivery_time_slots', value) } as any,
+    name: 'delivery_time_slots',
+    control,
   })
 
   const formType = watch('type')

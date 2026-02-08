@@ -51,7 +51,7 @@ export function ProductSelection({
       <CardContent>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => {
-            const price = formType === 'wholesale' ? product.wholesale_price : product.normal_price
+            const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
             const quantity = selectedProducts[product.id] || 0
 
             return (
@@ -80,9 +80,9 @@ export function ProductSelection({
                       <p className="text-2xl font-bold text-primary">
                         ${price}
                       </p>
-                      {formType === 'normal' && product.wholesale_price < product.normal_price && (
-                        <p className="text-xs text-muted-foreground">
-                          Por mayor: ${product.wholesale_price}
+                      {formType === 'normal' && product.price_wholesale && product.price_wholesale < product.price_normal && (
+                        <p className="text-sm text-muted-foreground">
+                          Por mayor: ${product.price_wholesale}
                         </p>
                       )}
                     </div>
@@ -97,7 +97,7 @@ export function ProductSelection({
                   </div>
                   {quantity > 0 && (
                     <p className="text-sm text-primary font-medium">
-                      Subtotal: ${(price * quantity).toFixed(2)}
+                      Subtotal: ${(price ?? 0) * quantity >= 0 ? ((price ?? 0) * quantity).toFixed(2) : '0.00'}
                     </p>
                   )}
                 </div>

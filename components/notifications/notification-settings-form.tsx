@@ -33,10 +33,9 @@ export function NotificationSettingsForm({
       telegram_enabled: initialSettings?.telegram_enabled || false,
       telegram_bot_token: initialSettings?.telegram_bot_token || '',
       telegram_chat_id: initialSettings?.telegram_chat_id || '',
-      gchat_enabled: initialSettings?.gchat_enabled || false,
-      gchat_webhook_url: initialSettings?.gchat_webhook_url || '',
+      google_chat_enabled: initialSettings?.google_chat_enabled || false,
+      google_chat_webhook_url: initialSettings?.google_chat_webhook_url || '',
       email_enabled: initialSettings?.email_enabled || false,
-      notification_email: initialSettings?.notification_email || '',
     },
   })
 
@@ -128,7 +127,7 @@ export function NotificationSettingsForm({
                 </div>
                 <Switch
                   checked={watch('telegram_enabled')}
-                  onCheckedChange={(checked) => setValue('telegram_enabled', checked)}
+                  onCheckedChange={(checked: boolean) => setValue('telegram_enabled', checked)}
                 />
               </div>
             </CardHeader>
@@ -192,19 +191,19 @@ export function NotificationSettingsForm({
                   </CardDescription>
                 </div>
                 <Switch
-                  checked={watch('gchat_enabled')}
-                  onCheckedChange={(checked) => setValue('gchat_enabled', checked)}
+                  checked={watch('google_chat_enabled')}
+                  onCheckedChange={(checked: boolean) => setValue('google_chat_enabled', checked)}
                 />
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="gchat_webhook_url">Webhook URL</Label>
+                <Label htmlFor="google_chat_webhook_url">Webhook URL</Label>
                 <Input
-                  id="gchat_webhook_url"
+                  id="google_chat_webhook_url"
                   placeholder="https://chat.googleapis.com/v1/spaces/..."
-                  {...register('gchat_webhook_url')}
-                  disabled={!watch('gchat_enabled')}
+                  {...register('google_chat_webhook_url')}
+                  disabled={!watch('google_chat_enabled')}
                 />
                 <p className="text-xs text-muted-foreground">
                   URL del webhook del espacio de Google Chat
@@ -215,7 +214,7 @@ export function NotificationSettingsForm({
                 type="button"
                 variant="outline"
                 onClick={() => testNotification('gchat')}
-                disabled={!watch('gchat_enabled') || isTesting === 'gchat'}
+                disabled={!watch('google_chat_enabled') || isTesting === 'gchat'}
               >
                 {isTesting === 'gchat' ? (
                   <>
@@ -245,23 +244,13 @@ export function NotificationSettingsForm({
                 </div>
                 <Switch
                   checked={watch('email_enabled')}
-                  onCheckedChange={(checked) => setValue('email_enabled', checked)}
+                  onCheckedChange={(checked: boolean) => setValue('email_enabled', checked)}
                 />
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="notification_email">Email</Label>
-                <Input
-                  id="notification_email"
-                  type="email"
-                  placeholder="pedidos@negocio.com"
-                  {...register('notification_email')}
-                  disabled={!watch('email_enabled')}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Email donde recibirás las notificaciones de pedidos
-                </p>
+              <div className="text-sm text-muted-foreground">
+                Las notificaciones por email estarán disponibles próximamente.
               </div>
 
               <Button

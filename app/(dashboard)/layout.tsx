@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { getUser } from '@/lib/auth'
+import { getUser } from '@/lib/auth-server'
 import { DashboardNav } from '@/components/layout/dashboard-nav'
 
 export default async function DashboardLayout({

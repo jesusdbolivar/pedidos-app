@@ -50,7 +50,7 @@ export function FormPreviewDialog({ open, onOpenChange, formData }: FormPreviewD
                         <div className="flex-1 min-w-0">
                           <p className="font-medium text-sm truncate">{product.name}</p>
                           <p className="text-xs text-muted-foreground">
-                            ${product.normal_price}
+                            ${product.price_normal}
                           </p>
                         </div>
                         <Input

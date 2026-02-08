@@ -18,8 +18,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { MoreVertical, Pencil, Trash2, Package } from 'lucide-react'
 import Image from 'next/image'
-import { DeleteProductDialog } from './delete-product-dialog'
-import { EditProductDialog } from './edit-product-dialog'
 
 interface ProductListProps {
   products: Product[]
@@ -111,18 +109,7 @@ export function ProductList({ products, businessId }: ProductListProps) {
         ))}
       </div>
 
-      <DeleteProductDialog
-        product={productToDelete}
-        open={!!productToDelete}
-        onOpenChange={(open) => !open && setProductToDelete(null)}
-      />
-
-      <EditProductDialog
-        product={productToEdit}
-        businessId={businessId}
-        open={!!productToEdit}
-        onOpenChange={(open) => !open && setProductToEdit(null)}
-      />
+      {/* Delete and Edit product dialogs - to be implemented */}
     </>
   )
 }

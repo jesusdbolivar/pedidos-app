@@ -44,7 +44,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
     formState: { errors },
     reset,
     watch,
-  } = useForm<ProductFormData>({
+  } = useForm({
     resolver: zodResolver(productSchema),
     defaultValues: {
       is_active: true,
