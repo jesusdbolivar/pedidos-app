@@ -26,9 +26,17 @@ export function useUserRole() {
         .from('admin_users')
         .select('is_super_admin')
         .eq('user_id', user.id)
-        .single()
+        .maybeSingle() // Cambiado de .single() a .maybeSingle() para manejar 0 resultados
 
       console.log('[useUserRole] Admin user data:', adminUser, 'Error:', error)
+
+      if (error) {
+        console.error('[useUserRole] Error fetching admin status:', error)
+        // Si hay error pero el usuario existe, asumimos que es tenant
+        setRole('tenant')
+        setLoading(false)
+        return
+      }
 
       if (adminUser?.is_super_admin) {
         console.log('[useUserRole] Setting role to superadmin')
