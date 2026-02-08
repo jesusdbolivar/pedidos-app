@@ -52,6 +52,21 @@ export async function updateSession(request: NextRequest) {
       url.pathname = '/dashboard'
       return NextResponse.redirect(url)
     }
+  } else if (request.nextUrl.pathname.startsWith('/dashboard') && user) {
+     // Verificar estado del tenant para cualquier usuario en dashboard
+     const { data: tenant } = await supabase
+       .from('tenants')
+       .select('status')
+       .eq('id', user.id)
+       .single()
+
+     if (tenant && tenant.status !== 'active') {
+        const url = request.nextUrl.clone()
+        // Redirigir a login con mensaje
+        url.pathname = '/login'
+        url.searchParams.set('error', 'suspended')
+        return NextResponse.redirect(url)
+     }
   }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is. If you're

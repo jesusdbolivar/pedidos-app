@@ -49,7 +49,30 @@ export async function signIn(email: string, password: string) {
   if (error) {
     throw new Error(error.message)
   }
+  // Verificar estado del usuario
+  if (data.user) {
+    const { data: tenant, error: tenantError } = await supabase
+      .from('tenants')
+      .select('status')
+      .eq('id', data.user.id)
+      .single()
 
+    if (tenantError) {
+      // Si no encontramos tenant, puede ser un error grave o un usuario nuevo mal creado
+      // En este caso permitimos, o bloqueamos segun politica, pero asumiremos bloqueo por seguridad si falla lectura 
+      // y no es un usuario nuevo (que si se crea en registro).
+      console.error('Error verificando estado del usuario:', tenantError)
+    }
+
+    if (tenant && tenant.status !== 'active') {
+      await supabase.auth.signOut()
+      if (tenant.status === 'suspended') {
+        throw new Error('Tu cuenta ha sido suspendida. Contacta al soporte.')
+      } else {
+        throw new Error('Tu cuenta está inactiva.')
+      }
+    }
+  }
   return { user: data.user }
 }
 

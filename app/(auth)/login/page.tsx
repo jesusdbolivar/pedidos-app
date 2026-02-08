@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { signIn } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/client'
 import { loginSchema, type LoginFormData } from '@/lib/validations/auth'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,6 +25,16 @@ import { Loader2 } from 'lucide-react'
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const supabase = createClient()
+  
+  useEffect(() => {
+    const error = searchParams.get('error')
+    if (error === 'suspended') {
+      toast.error('Tu cuenta ha sido suspendida o desactivada.')
+      supabase.auth.signOut()
+    }
+  }, [searchParams])
 
   const {
     register,
