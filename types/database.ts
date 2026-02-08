@@ -224,6 +224,15 @@ export interface AdminUser {
   created_at: string
 }
 
+export interface SystemSettings {
+  id: string
+  key: string
+  value: any // JSONB
+  description: string | null
+  updated_at: string
+  updated_by: string | null
+}
+
 // ============================================
 // TIPOS EXTENDIDOS CON RELACIONES
 // ============================================

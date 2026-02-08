@@ -16,6 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
+import { DefaultSettingsForm } from '@/components/admin/default-settings-form'
 
 export default async function FeaturesPage() {
   const supabase = await createClient()
@@ -36,8 +37,8 @@ export default async function FeaturesPage() {
     redirect('/dashboard')
   }
 
-  // Obtener feature flags y estadísticas en paralelo
-  const [featureFlagsRes, statsRes] = await Promise.all([
+  // Obtener feature flags, estadísticas y configuración por defecto en paralelo
+  const [featureFlagsRes, statsRes, systemSettingsRes] = await Promise.all([
     supabase
       .from('feature_flags')
       .select(`
@@ -50,11 +51,30 @@ export default async function FeaturesPage() {
       .order('created_at', { ascending: false }),
     supabase
       .from('tenant_usage_stats')
-      .select('*')
+      .select('*'),
+    supabase
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'default_feature_flags')
+      .single()
   ])
 
   const featureFlags = featureFlagsRes.data
   const stats = statsRes.data
+  const defaultSettings = systemSettingsRes.data?.value || {
+    max_businesses: 3,
+    max_products_per_business: 100,
+    max_forms_per_business: 10,
+    max_orders_per_month: 500,
+    feature_email_notifications: true,
+    feature_telegram_notifications: true,
+    feature_google_chat_notifications: true,
+    feature_wholesale_forms: true,
+    feature_gdrive_integration: true,
+    feature_custom_form_builder: true,
+    feature_multiple_businesses: true,
+  }
+  
   const error = featureFlagsRes.error || statsRes.error
 
   if (error) {
@@ -137,34 +157,7 @@ export default async function FeaturesPage() {
         </CardContent>
       </Card>
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Valores por Defecto</CardTitle>
-          <CardDescription>
-            Configuración aplicada a nuevos usuarios
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="border rounded-lg p-4">
-              <div className="text-sm text-muted-foreground">Negocios</div>
-              <div className="text-2xl font-bold">3</div>
-            </div>
-            <div className="border rounded-lg p-4">
-              <div className="text-sm text-muted-foreground">Productos</div>
-              <div className="text-2xl font-bold">100</div>
-            </div>
-            <div className="border rounded-lg p-4">
-              <div className="text-sm text-muted-foreground">Formularios</div>
-              <div className="text-2xl font-bold">10</div>
-            </div>
-            <div className="border rounded-lg p-4">
-              <div className="text-sm text-muted-foreground">Pedidos/Mes</div>
-              <div className="text-2xl font-bold">500</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <DefaultSettingsForm initialSettings={defaultSettings} />
     </div>
   )
 }
