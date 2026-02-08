@@ -1,0 +1,218 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { orderSchema, type OrderFormData } from '@/lib/validations/order'
+import type { FormTemplate, FormField, Product } from '@/types/database'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { createClient } from '@/lib/supabase/client'
+import { ProductSelection } from './ProductSelection'
+import { CustomerDataForm } from './CustomerDataForm'
+import { addHours, format, parseISO } from 'date-fns'
+import { es } from 'date-fns/locale'
+
+interface PublicOrderFormProps {
+  form: FormTemplate & { business: any }
+  fields: FormField[]
+  products: Product[]
+}
+
+export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps) {
+  const [isLoading, setIsLoading] = useState(false)
+  const [selectedProducts, setSelectedProducts] = useState<Record<string, number>>({})
+  const [paymentProofFile, setPaymentProofFile] = useState<File | null>(null)
+  const router = useRouter()
+  const supabase = createClient()
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    setValue,
+    watch,
+  } = useForm<OrderFormData>({
+    resolver: zodResolver(orderSchema),
+  })
+
+  const calculateTotals = () => {
+    let totalQuantity = 0
+    let totalPrice = 0
+
+    Object.entries(selectedProducts).forEach(([productId, quantity]) => {
+      if (quantity > 0) {
+        const product = products.find(p => p.id === productId)
+        if (product) {
+          totalQuantity += quantity
+          const price = form.type === 'wholesale' ? product.wholesale_price : product.normal_price
+          totalPrice += price * quantity
+        }
+      }
+    })
+
+    return { totalQuantity, totalPrice }
+  }
+
+  const onSubmit = async (data: OrderFormData) => {
+    const { totalQuantity, totalPrice } = calculateTotals()
+
+    // Validar que haya al menos un producto
+    if (totalQuantity === 0) {
+      toast.error('Debes seleccionar al menos un producto')
+      return
+    }
+
+    // Validar cantidad mínima para mayoristas
+    if (form.type === 'wholesale' && form.wholesale_min_total_quantity) {
+      if (totalQuantity < form.wholesale_min_total_quantity) {
+        toast.error(`Pedido mínimo: ${form.wholesale_min_total_quantity} productos`)
+        return
+      }
+    }
+
+    // Validar fecha de entrega (debe ser al menos delivery_min_hours en el futuro)
+    const deliveryDateTime = parseISO(data.delivery_date)
+    const minDateTime = addHours(new Date(), form.delivery_min_hours)
+    if (deliveryDateTime < minDateTime) {
+      toast.error(`La entrega debe ser al menos ${form.delivery_min_hours} horas después`)
+      return
+    }
+
+    setIsLoading(true)
+
+    try {
+      // Subir comprobante de pago si existe
+      let paymentProofUrl = null
+      if (paymentProofFile) {
+        const fileExt = paymentProofFile.name.split('.').pop()
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`
+        const filePath = `payment-proofs/${form.business_id}/${fileName}`
+
+        const { error: uploadError } = await supabase.storage
+          .from('products')
+          .upload(filePath, paymentProofFile)
+
+        if (uploadError) throw uploadError
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('products')
+          .getPublicUrl(filePath)
+
+        paymentProofUrl = publicUrl
+      }
+
+      // Crear el pedido
+      const { data: order, error: orderError } = await supabase
+        .from('orders')
+        .insert({
+          form_template_id: form.id,
+          business_id: form.business_id,
+          customer_data: data.customer_data,
+          delivery_date: data.delivery_date,
+          delivery_time_slot: data.delivery_time_slot,
+          total_amount: totalPrice,
+          payment_proof_url: paymentProofUrl,
+          status: 'pending',
+        })
+        .select()
+        .single()
+
+      if (orderError) throw orderError
+
+      // Crear los items del pedido
+      const orderItems = Object.entries(selectedProducts)
+        .filter(([_, quantity]) => quantity > 0)
+        .map(([productId, quantity]) => {
+          const product = products.find(p => p.id === productId)!
+          const price = form.type === 'wholesale' ? product.wholesale_price : product.normal_price
+          return {
+            order_id: order.id,
+            product_id: productId,
+            quantity,
+            unit_price: price,
+            subtotal: price * quantity,
+          }
+        })
+
+      const { error: itemsError } = await supabase
+        .from('order_items')
+        .insert(orderItems)
+
+      if (itemsError) throw itemsError
+
+      toast.success('¡Pedido enviado exitosamente!')
+      
+      // Redirigir a página de confirmación
+      router.push(`/f/${form.slug}/success?order=${order.order_number}`)
+    } catch (error) {
+      console.error('Error:', error)
+      toast.error(error instanceof Error ? error.message : 'Error al enviar el pedido')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const { totalQuantity, totalPrice } = calculateTotals()
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <ProductSelection
+        products={products}
+        selectedProducts={selectedProducts}
+        setSelectedProducts={setSelectedProducts}
+        formType={form.type}
+      />
+
+      <CustomerDataForm
+        fields={fields}
+        register={register}
+        errors={errors}
+        setValue={setValue}
+        watch={watch}
+        form={form}
+        setPaymentProofFile={setPaymentProofFile}
+      />
+
+      <Card className="sticky bottom-4 shadow-xl border-2">
+        <CardHeader>
+          <CardTitle>Resumen del Pedido</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex justify-between text-lg">
+            <span>Total de productos:</span>
+            <span className="font-bold">{totalQuantity}</span>
+          </div>
+          <div className="flex justify-between text-2xl font-bold text-primary">
+            <span>Total a pagar:</span>
+            <span>${totalPrice.toFixed(2)}</span>
+          </div>
+
+          {form.type === 'wholesale' && form.wholesale_min_total_quantity && (
+            <p className="text-sm text-muted-foreground">
+              Pedido mínimo: {form.wholesale_min_total_quantity} productos
+              {totalQuantity < form.wholesale_min_total_quantity && (
+                <span className="text-red-500 block">
+                  Te faltan {form.wholesale_min_total_quantity - totalQuantity} productos
+                </span>
+              )}
+            </p>
+          )}
+
+          <Button
+            type="submit"
+            className="w-full"
+            size="lg"
+            disabled={isLoading || totalQuantity === 0}
+          >
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Enviar Pedido
+          </Button>
+        </CardContent>
+      </Card>
+    </form>
+  )
+}

@@ -1,0 +1,111 @@
+'use client'
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import type { Product } from '@/types/database'
+import { Package } from 'lucide-react'
+
+interface ProductSelectionProps {
+  products: Product[]
+  selectedProducts: Record<string, number>
+  setSelectedProducts: (products: Record<string, number>) => void
+  formType: 'normal' | 'wholesale'
+}
+
+export function ProductSelection({
+  products,
+  selectedProducts,
+  setSelectedProducts,
+  formType,
+}: ProductSelectionProps) {
+  const handleQuantityChange = (productId: string, value: string) => {
+    const quantity = parseInt(value) || 0
+    setSelectedProducts({
+      ...selectedProducts,
+      [productId]: Math.max(0, quantity),
+    })
+  }
+
+  if (products.length === 0) {
+    return (
+      <Card>
+        <CardContent className="py-12 text-center text-muted-foreground">
+          <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
+          <p>No hay productos disponibles en este momento</p>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle>Selecciona tus productos</CardTitle>
+          {formType === 'wholesale' && (
+            <Badge variant="secondary">Precios por Mayor</Badge>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {products.map((product) => {
+            const price = formType === 'wholesale' ? product.wholesale_price : product.normal_price
+            const quantity = selectedProducts[product.id] || 0
+
+            return (
+              <div
+                key={product.id}
+                className={`border rounded-lg p-4 transition-all ${
+                  quantity > 0 ? 'border-primary bg-primary/5 shadow-md' : 'border-border'
+                }`}
+              >
+                {product.image_url && (
+                  <img
+                    src={product.image_url}
+                    alt={product.name}
+                    className="w-full h-40 object-cover rounded-lg mb-3"
+                  />
+                )}
+                <div className="space-y-2">
+                  <h3 className="font-semibold text-lg">{product.name}</h3>
+                  {product.description && (
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {product.description}
+                    </p>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-2xl font-bold text-primary">
+                        ${price}
+                      </p>
+                      {formType === 'normal' && product.wholesale_price < product.normal_price && (
+                        <p className="text-xs text-muted-foreground">
+                          Por mayor: ${product.wholesale_price}
+                        </p>
+                      )}
+                    </div>
+                    <Input
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      value={quantity || ''}
+                      onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                      className="w-20 text-center"
+                    />
+                  </div>
+                  {quantity > 0 && (
+                    <p className="text-sm text-primary font-medium">
+                      Subtotal: ${(price * quantity).toFixed(2)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
