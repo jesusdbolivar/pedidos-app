@@ -1,0 +1,272 @@
+// ============================================
+// TIPOS DE BASE DE DATOS
+// ============================================
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export interface Database {
+  public: {
+    Tables: {
+      tenants: {
+        Row: Tenant
+        Insert: Omit<Tenant, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<Tenant, 'id' | 'created_at'>>
+      }
+      businesses: {
+        Row: Business
+        Insert: Omit<Business, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<Business, 'id' | 'created_at'>>
+      }
+      products: {
+        Row: Product
+        Insert: Omit<Product, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<Product, 'id' | 'created_at'>>
+      }
+      form_templates: {
+        Row: FormTemplate
+        Insert: Omit<FormTemplate, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<FormTemplate, 'id' | 'created_at'>>
+      }
+      form_fields: {
+        Row: FormField
+        Insert: Omit<FormField, 'id' | 'created_at'>
+        Update: Partial<Omit<FormField, 'id' | 'created_at'>>
+      }
+      customers: {
+        Row: Customer
+        Insert: Omit<Customer, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<Customer, 'id' | 'created_at'>>
+      }
+      orders: {
+        Row: Order
+        Insert: Omit<Order, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<Order, 'id' | 'created_at'>>
+      }
+      order_items: {
+        Row: OrderItem
+        Insert: Omit<OrderItem, 'id' | 'created_at'>
+        Update: Partial<Omit<OrderItem, 'id' | 'created_at'>>
+      }
+      notification_settings: {
+        Row: NotificationSettings
+        Insert: Omit<NotificationSettings, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<NotificationSettings, 'id' | 'created_at'>>
+      }
+      feature_flags: {
+        Row: FeatureFlags
+        Insert: Omit<FeatureFlags, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<FeatureFlags, 'id' | 'created_at'>>
+      }
+      admin_users: {
+        Row: AdminUser
+        Insert: Omit<AdminUser, 'id' | 'created_at'>
+        Update: Partial<Omit<AdminUser, 'id' | 'created_at'>>
+      }
+    }
+  }
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+export type FormType = 'normal' | 'wholesale'
+export type FieldType = 'text' | 'textarea' | 'email' | 'datetime-local' | 'file'
+export type OrderStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled'
+export type OrderType = 'normal' | 'wholesale'
+
+// ============================================
+// INTERFACES DE MODELOS
+// ============================================
+
+export interface Tenant {
+  id: string
+  email: string
+  name: string
+  created_at: string
+  updated_at: string
+}
+
+export interface Business {
+  id: string
+  tenant_id: string
+  name: string
+  description: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Product {
+  id: string
+  business_id: string
+  name: string
+  description: string | null
+  image_url: string | null
+  price_normal: number
+  price_wholesale: number | null
+  wholesale_min_quantity: number | null
+  wholesale_min_quantity_specific: number | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface DeliveryTimeSlot {
+  start: string // formato "HH:mm"
+  end: string   // formato "HH:mm"
+}
+
+export interface FormTemplate {
+  id: string
+  business_id: string
+  name: string
+  type: FormType
+  slug: string
+  is_active: boolean
+  delivery_min_hours: number
+  delivery_time_slots: DeliveryTimeSlot[]
+  wholesale_min_total_quantity: number | null
+  gdrive_folder_id: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface FormField {
+  id: string
+  form_template_id: string
+  section_name: string
+  field_type: FieldType
+  field_label: string
+  field_name: string
+  is_required: boolean
+  order_index: number
+  placeholder: string | null
+  validation_rules: Json | null
+  created_at: string
+}
+
+export interface Customer {
+  id: string
+  business_id: string
+  email: string | null
+  phone: string | null
+  custom_data: Json
+  created_at: string
+  updated_at: string
+}
+
+export interface Order {
+  id: string
+  form_template_id: string
+  customer_id: string
+  order_number: string
+  delivery_date: string
+  total_amount: number
+  order_type: OrderType
+  form_data: Json
+  payment_proof_url: string | null
+  status: OrderStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface OrderItem {
+  id: string
+  order_id: string
+  product_id: string
+  quantity: number
+  unit_price: number
+  subtotal: number
+  created_at: string
+}
+
+export interface NotificationSettings {
+  id: string
+  tenant_id: string
+  telegram_enabled: boolean
+  telegram_bot_token: string | null
+  telegram_chat_id: string | null
+  google_chat_enabled: boolean
+  google_chat_webhook_url: string | null
+  email_enabled: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface FeatureFlags {
+  id: string
+  tenant_id: string
+  feature_email_notifications: boolean
+  feature_telegram_notifications: boolean
+  feature_google_chat_notifications: boolean
+  feature_wholesale_forms: boolean
+  feature_gdrive_integration: boolean
+  feature_custom_form_builder: boolean
+  feature_multiple_businesses: boolean
+  max_businesses: number
+  max_products_per_business: number
+  max_forms_per_business: number
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminUser {
+  id: string
+  user_id: string
+  is_super_admin: boolean
+  created_at: string
+}
+
+// ============================================
+// TIPOS EXTENDIDOS CON RELACIONES
+// ============================================
+
+export interface BusinessWithTenant extends Business {
+  tenant: Tenant
+}
+
+export interface ProductWithBusiness extends Product {
+  business: Business
+}
+
+export interface FormTemplateWithBusiness extends FormTemplate {
+  business: Business
+}
+
+export interface FormTemplateWithFields extends FormTemplate {
+  fields: FormField[]
+}
+
+export interface OrderWithDetails extends Order {
+  customer: Customer
+  form_template: FormTemplate
+  order_items: (OrderItem & { product: Product })[]
+}
+
+export interface OrderItemWithProduct extends OrderItem {
+  product: Product
+}
+
+// ============================================
+// TIPOS PARA FORMULARIOS
+// ============================================
+
+export interface CartItem {
+  product_id: string
+  product_name: string
+  quantity: number
+  unit_price: number
+  subtotal: number
+}
+
+export interface PublicFormData {
+  customer_data: Record<string, any>
+  cart_items: CartItem[]
+  total_amount: number
+}
