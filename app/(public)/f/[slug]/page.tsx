@@ -26,8 +26,6 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
     .is('businesses.deleted_at', null)
     .single()
 
-  console.log('[PublicForm] Form data:', form, 'Error:', formError)
-
   if (!form) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 to-slate-100">
