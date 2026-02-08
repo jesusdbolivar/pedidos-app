@@ -7,6 +7,11 @@ import { createClient } from '@/lib/supabase/client'
 import { signOut } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
 import { useUserRole } from '@/lib/hooks/useUserRole'
 import {
@@ -21,8 +26,12 @@ import {
   Shield,
   UserCog,
   Boxes,
+  ChevronDown,
+  ChevronRight,
+  RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import type { Business } from '@/types/database'
 
 const navItems = [
   {
@@ -60,6 +69,9 @@ export function DashboardNav() {
   const router = useRouter()
   const { isSuperAdmin, loading } = useUserRole()
   const supabase = createClient()
+  const [businesses, setBusinesses] = useState<Business[]>([])
+  const [isBusinessesOpen, setIsBusinessesOpen] = useState(false)
+  const [loadingBusinesses, setLoadingBusinesses] = useState(true)
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -73,7 +85,29 @@ export function DashboardNav() {
       }
     }
     checkAdmin()
+    loadBusinesses()
   }, [supabase])
+
+  // Auto-expandir negocios si estamos en una ruta de negocio
+  useEffect(() => {
+    if (pathname.startsWith('/dashboard/businesses/') && pathname !== '/dashboard/businesses') {
+      setIsBusinessesOpen(true)
+    }
+  }, [pathname])
+
+  const loadBusinesses = async () => {
+    setLoadingBusinesses(true)
+    const { data } = await supabase
+      .from('businesses')
+      .select('id, name')
+      .is('deleted_at', null)
+      .order('name')
+    
+    if (data) {
+      setBusinesses(data)
+    }
+    setLoadingBusinesses(false)
+  }
 
   const handleLogout = async () => {
     try {
@@ -106,27 +140,121 @@ export function DashboardNav() {
           <p className="text-sm text-muted-foreground">Gestión de Pedidos</p>
         </div>
 
-        <nav className="flex-1 space-y-1 p-4">
-          {navItems.map((item) => {
-            const Icon = item.icon
-            const isActive = isLinkActive(item.href)
+        <nav className="flex-1 space-y-1 p-4 overflow-y-auto">
+          {/* Dashboard Link */}
+          <Link
+            href="/dashboard"
+            className={cn(
+              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+              isLinkActive('/dashboard')
+                ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
+                : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'
+            )}
+          >
+            <LayoutDashboard className="h-5 w-5" />
+            Dashboard
+          </Link>
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
+          {/* Businesses Collapsible */}
+          <Collapsible
+            open={isBusinessesOpen}
+            onOpenChange={setIsBusinessesOpen}
+          >
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="ghost"
                 className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
-                  isActive
-                    ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
-                    : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'
+                  'w-full justify-between px-3 py-2 h-auto font-normal',
+                  pathname.startsWith('/dashboard/businesses') && 
+                  'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
                 )}
               >
-                <Icon className="h-5 w-5" />
-                {item.title}
+                <div className="flex items-center gap-3">
+                  <Building2 className="h-5 w-5" />
+                  <span className="text-sm">Negocios</span>
+                </div>
+                {isBusinessesOpen ? (
+                  <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronRight className="h-4 w-4" />
+                )}
+              </Button>
+            </CollapsibleTrigger>
+
+            <CollapsibleContent className="ml-6 space-y-1 mt-1">
+              <Link href="/dashboard/businesses">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={cn(
+                    'w-full justify-start text-sm',
+                    pathname === '/dashboard/businesses' && 'bg-slate-100/50 dark:bg-slate-800/50'
+                  )}
+                >
+                  Ver todos
+                </Button>
               </Link>
-            )
-          })}
+
+              {loadingBusinesses ? (
+                <div className="px-3 py-2 text-xs text-muted-foreground">
+                  Cargando...
+                </div>
+              ) : businesses.length > 0 ? (
+                <>
+                  <div className="flex items-center justify-between px-2 py-1">
+                    <span className="text-xs text-muted-foreground">Mis Negocios</span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-5 w-5"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        loadBusinesses()
+                      }}
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                    </Button>
+                  </div>
+                  {businesses.map((business) => (
+                    <Link
+                      key={business.id}
+                      href={`/dashboard/businesses/${business.id}`}
+                    >
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={cn(
+                          'w-full justify-start text-sm truncate',
+                          pathname.includes(business.id) && 'bg-slate-100/50 dark:bg-slate-800/50'
+                        )}
+                        title={business.name}
+                      >
+                        {business.name}
+                      </Button>
+                    </Link>
+                  ))}
+                </>
+              ) : (
+                <p className="text-xs text-muted-foreground px-2 py-1">
+                  No hay negocios
+                </p>
+              )}
+            </CollapsibleContent>
+          </Collapsible>
+
+          {/* Settings Link */}
+          <Link
+            href="/dashboard/settings"
+            className={cn(
+              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+              isLinkActive('/dashboard/settings')
+                ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
+                : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'
+            )}
+          >
+            <Settings className="h-5 w-5" />
+            Configuración
+          </Link>
 
           {isSuperAdmin && !loading && (
             <>
