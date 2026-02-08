@@ -16,6 +16,7 @@ export default async function BusinessesPage() {
     .from('businesses')
     .select('*')
     .eq('tenant_id', user.id)
+    .is('deleted_at', null)
     .order('created_at', { ascending: false })
 
   // Obtener feature flags

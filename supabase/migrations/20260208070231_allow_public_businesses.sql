@@ -3,7 +3,7 @@ DROP POLICY IF EXISTS "Public can view businesses with active forms" ON business
 
 CREATE POLICY "Public can view businesses with active forms"
 ON businesses FOR SELECT
-TO anon, authenticated
+TO anon
 USING (
   deleted_at IS NULL
   AND EXISTS (
