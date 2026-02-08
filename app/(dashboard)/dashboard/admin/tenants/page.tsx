@@ -18,7 +18,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 
 export default async function TenantsPage() {
-  const supabase = createClient()
+  const supabase = await createClient()
   
   // Verificar autenticación y permisos
   const { data: { user } } = await supabase.auth.getUser()

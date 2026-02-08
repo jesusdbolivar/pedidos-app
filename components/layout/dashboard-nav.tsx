@@ -104,7 +104,7 @@ export function DashboardNav() {
       .order('name')
     
     if (data) {
-      setBusinesses(data)
+      setBusinesses(data as Business[])
     }
     setLoadingBusinesses(false)
   }
