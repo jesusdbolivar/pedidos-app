@@ -50,6 +50,11 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('No autenticado')
 
+      // Verificar límite de negocios
+      if (!canCreate) {
+        throw new Error(`Has alcanzado el límite de ${maxCount} negocios`)
+      }
+
       const slug = data.slug || generateSlug(data.name)
 
       const { error } = await supabase.from('businesses').insert({

@@ -85,6 +85,53 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
     setIsLoading(true)
 
     try {
+      // Verificar límite de pedidos por mes del tenant
+      const { data: business } = await supabase
+        .from('businesses')
+        .select('tenant_id')
+        .eq('id', form.business_id)
+        .single()
+
+      if (!business) throw new Error('Negocio no encontrado')
+
+      const { data: features } = await supabase
+        .from('feature_flags')
+        .select('max_orders_per_month')
+        .eq('tenant_id', business.tenant_id)
+        .single()
+
+      // Contar pedidos del mes actual para este tenant
+      const startOfMonth = new Date()
+      startOfMonth.setDate(1)
+      startOfMonth.setHours(0, 0, 0, 0)
+
+      const { count: monthOrderCount } = await supabase
+        .from('orders')
+        .select('*', { count: 'exact', head: true })
+        .gte('created_at', startOfMonth.toISOString())
+        .in(
+          'form_template_id',
+          (
+            await supabase
+              .from('form_templates')
+              .select('id')
+              .in(
+                'business_id',
+                (
+                  await supabase
+                    .from('businesses')
+                    .select('id')
+                    .eq('tenant_id', business.tenant_id)
+                ).data?.map((b) => b.id) || []
+              )
+          ).data?.map((f) => f.id) || []
+        )
+
+      const maxOrders = features?.max_orders_per_month || 500
+      if (monthOrderCount !== null && monthOrderCount >= maxOrders) {
+        throw new Error(`Este negocio ha alcanzado su límite de ${maxOrders} pedidos por mes. Por favor, intenta nuevamente el próximo mes.`)
+      }
+
       // Subir comprobante de pago si existe
       let paymentProofUrl = null
       if (paymentProofFile) {

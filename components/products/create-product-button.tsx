@@ -78,6 +78,11 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('No autenticado')
 
+      // Verificar límite de productos
+      if (!canCreate) {
+        throw new Error(`Has alcanzado el límite de ${maxCount} productos para este negocio`)
+      }
+
       let imageUrl = null
 
       // Subir imagen si existe

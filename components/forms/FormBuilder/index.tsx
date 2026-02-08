@@ -158,6 +158,26 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
         router.refresh()
       } else {
         // Crear formulario nuevo
+        // Verificar límite de formularios
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) throw new Error('No autenticado')
+
+        const { data: features } = await supabase
+          .from('feature_flags')
+          .select('max_forms_per_business')
+          .eq('tenant_id', user.id)
+          .single()
+
+        const { count: formCount } = await supabase
+          .from('form_templates')
+          .select('*', { count: 'exact', head: true })
+          .eq('business_id', businessId)
+
+        const maxForms = features?.max_forms_per_business || 10
+        if (formCount !== null && formCount >= maxForms) {
+          throw new Error(`Has alcanzado el límite de ${maxForms} formularios por negocio`)
+        }
+
         const { data: formData, error: formError } = await supabase
           .from('form_templates')
           .insert({
