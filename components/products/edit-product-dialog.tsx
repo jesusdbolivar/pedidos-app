@@ -276,7 +276,9 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
               <div className="flex items-center space-x-2 col-span-2">
                 <Switch
                   id="edit-is_active"
-                  {...register('is_active')}
+                  checked={watch('is_active')}
+                  onCheckedChange={(checked) => setValue('is_active', checked)}
+                  disabled={isLoading}
                 />
                 <Label htmlFor="edit-is_active">Producto activo</Label>
               </div>
