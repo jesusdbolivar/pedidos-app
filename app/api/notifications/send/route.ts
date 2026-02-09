@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
             business: {
               name: order.form_template?.business?.name || 'Negocio',
               contact_email: smtpConfig.smtp_from_email,
-              contact_phone: null,
+              contact_phone: undefined,
             },
           }
 

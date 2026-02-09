@@ -23,18 +23,6 @@ import {
 import { toast } from 'sonner';
 import type { SmtpConfig } from '@/types/smtp';
 
-const smtpSchema = z.object({
-  smtp_host: z.string().min(1, 'El host es requerido'),
-  smtp_port: z.number().int().min(1).max(65535, 'Puerto inválido'),
-  smtp_secure: z.boolean(),
-  smtp_user: z.string().min(1, 'El usuario es requerido'),
-  smtp_password: z.string().min(1, 'La contraseña es requerida'),
-  smtp_from_email: z.string().email('Email inválido'),
-  smtp_from_name: z.string().optional(),
-});
-
-type SmtpFormData = z.infer<typeof smtpSchema>;
-
 export default function SmtpConfigForm({
   businessId,
   businessName,
@@ -48,6 +36,21 @@ export default function SmtpConfigForm({
   const [isLoading, setIsLoading] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  // Schema dinámico: contraseña opcional si hay config existente
+  const smtpSchema = z.object({
+    smtp_host: z.string().min(1, 'El host es requerido'),
+    smtp_port: z.number().int().min(1).max(65535, 'Puerto inválido'),
+    smtp_secure: z.boolean(),
+    smtp_user: z.string().min(1, 'El usuario es requerido'),
+    smtp_password: existingConfig 
+      ? z.string().optional() // Opcional al editar
+      : z.string().min(1, 'La contraseña es requerida'), // Requerido al crear
+    smtp_from_email: z.string().email('Email inválido'),
+    smtp_from_name: z.string().optional(),
+  });
+
+  type SmtpFormData = z.infer<typeof smtpSchema>;
 
   const form = useForm<SmtpFormData>({
     resolver: zodResolver(smtpSchema),
