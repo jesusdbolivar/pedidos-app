@@ -174,7 +174,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
 
       // Crear o buscar el cliente
       const customerPhone = data.customer_data.phone || data.customer_data.telefono || ''
-      const customerEmail = data.customer_data.email || data.customer_data.correo || null
+      const customerEmail = data.customer_data.contact_email || data.customer_data.email || data.customer_data.correo || null
       
       // Generamos los IDs localmente para evitar problemas de permisos con RETURNING
       const customerId = crypto.randomUUID()
@@ -409,6 +409,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
             setPaymentProofFile={setPaymentProofFile}
             register={register}
             setValue={setValue as any}
+            watch={watch as any}
             onDeliveryChange={(needsDelivery, cost) => {
               setNeedsDelivery(needsDelivery)
               setDeliveryCost(cost)

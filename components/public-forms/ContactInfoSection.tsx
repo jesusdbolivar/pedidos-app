@@ -48,6 +48,7 @@ interface ContactInfoSectionProps {
   setPaymentProofFile: (file: File | null) => void
   register: any
   setValue: (name: string, value: any) => void
+  watch?: (name: string) => any
   onDeliveryChange?: (needsDelivery: boolean, cost: number) => void
 }
 
@@ -64,6 +65,7 @@ export function ContactInfoSection({
   setPaymentProofFile,
   register,
   setValue,
+  watch,
   onDeliveryChange,
 }: ContactInfoSectionProps) {
   
@@ -213,6 +215,22 @@ export function ContactInfoSection({
       }
     }
 
+    // Siempre guardar los datos de contacto en customer_data
+    const currentData = watch ? watch('customer_data') || {} : {}
+    setValue('customer_data', {
+      ...currentData,
+      nombre,
+      phone: whatsapp,
+      telefono: whatsapp,
+      whatsapp,
+      contact_nombre: nombre,
+      contact_whatsapp: whatsapp,
+      contact_direccion: direccion,
+      contact_requiere_domicilio: requiereDomicilio ? 'Si' : 'No',
+      contact_enviar_correo: wantsEmail,
+      contact_email: wantsEmail === 'Si' ? email : '',
+    })
+
     // Llamar al callback con la información
     onComplete({
       nombre,
@@ -223,18 +241,8 @@ export function ContactInfoSection({
       delivery_time_slot: '', // Campo vacío para mantener compatibilidad
     })
     
-    // Si no hay campos personalizados, registrar datos básicos y enviar
+    // Si no hay campos personalizados, enviar el formulario directamente
     if (!hasCustomFields) {
-      // Registrar los datos básicos en el formulario
-      setValue('customer_data', {
-        nombre,
-        phone: whatsapp,
-        telefono: whatsapp,
-        whatsapp,
-        contact_enviar_correo: wantsEmail,
-        contact_email: wantsEmail === 'Si' ? email : '',
-      })
-      
       // Llamar submit después de un pequeño delay para asegurar que setValue se complete
       if (onSubmitDirect) {
         setTimeout(() => {
