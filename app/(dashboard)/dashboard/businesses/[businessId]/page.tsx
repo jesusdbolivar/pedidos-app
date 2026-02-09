@@ -12,6 +12,7 @@ import {
   Calendar,
   Mail,
   Phone,
+  Settings,
 } from 'lucide-react'
 import Link from 'next/link'
 import { EditBusinessButton } from '@/components/businesses/edit-business-button'
@@ -243,7 +244,14 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
           <CardContent className="space-y-2">
             <Link href={`/dashboard/businesses/${businessId}/notifications`}>
               <Button variant="outline" className="w-full justify-start">
+                <Mail className="mr-2 h-4 w-4" />
                 Configurar Notificaciones
+              </Button>
+            </Link>
+            <Link href={`/dashboard/businesses/${businessId}/settings/smtp`}>
+              <Button variant="outline" className="w-full justify-start">
+                <Settings className="mr-2 h-4 w-4" />
+                Configuración SMTP (Email)
               </Button>
             </Link>
           </CardContent>

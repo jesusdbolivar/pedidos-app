@@ -5,7 +5,7 @@ DROP POLICY IF EXISTS "Anyone can view active form templates by slug" ON form_te
 CREATE POLICY "Anon can view active form templates by slug"
 ON form_templates FOR SELECT
 TO anon
-USING (is_active = true AND deleted_at IS NULL);
+USING (is_active = true);
 
 -- Form Templates: recrear política para usuarios autenticados (evitar recursión)
 DROP POLICY IF EXISTS "Users can view their active form templates" ON form_templates;
@@ -13,11 +13,9 @@ CREATE POLICY "Users can view their active form templates"
 ON form_templates FOR SELECT
 TO authenticated
 USING (
-  deleted_at IS NULL
-  AND business_id IN (
+  business_id IN (
     SELECT id FROM businesses 
-    WHERE tenant_id = auth.uid() 
-    AND deleted_at IS NULL
+    WHERE tenant_id = auth.uid()
   )
 );
 
@@ -33,4 +31,4 @@ DROP POLICY IF EXISTS "Anyone can view active products" ON products;
 CREATE POLICY "Anon can view active products"
 ON products FOR SELECT
 TO anon
-USING (is_active = true AND deleted_at IS NULL);
+USING (is_active = true);

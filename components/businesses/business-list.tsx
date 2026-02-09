@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Business } from '@/types/database'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,19 @@ interface BusinessListProps {
   businesses: Business[]
 }
 
+// Componente para formatear fecha solo en el cliente
+function FormattedDate({ date }: { date: string }) {
+  const formatted = useMemo(() => {
+    try {
+      return format(new Date(date), 'd MMM yyyy', { locale: es })
+    } catch {
+      return 'Fecha no disponible'
+    }
+  }, [date])
+
+  return <span suppressHydrationWarning>{formatted}</span>
+}
+
 export function BusinessList({ businesses }: BusinessListProps) {
   const [businessToDelete, setBusinessToDelete] = useState<Business | null>(null)
   const [businessToEdit, setBusinessToEdit] = useState<Business | null>(null)
@@ -53,7 +66,7 @@ export function BusinessList({ businesses }: BusinessListProps) {
                   <div>
                     <CardTitle className="text-lg">{business.name}</CardTitle>
                     <CardDescription className="text-xs">
-                      Creado {format(new Date(business.created_at), 'd MMM yyyy', { locale: es })}
+                      Creado <FormattedDate date={business.created_at} />
                     </CardDescription>
                   </div>
                 </div>

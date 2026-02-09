@@ -1,8 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js' // Use direct client for admin access
 import { sendAllNotifications } from '@/lib/notifications'
+import { sendEmail } from '@/lib/email/smtp-service'
+import { generateOrderConfirmationEmail } from '@/lib/email/templates/order-confirmation'
+import type { OrderEmailData } from '@/types/smtp'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+
+// Función helper para desencriptar
+function decryptPassword(encrypted: string): string {
+  return Buffer.from(encrypted, 'base64').toString('utf-8');
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,7 +31,7 @@ export async function POST(request: NextRequest) {
       .from('orders')
       .select(`
         *,
-        form_template:form_templates(business_id),
+        form_template:form_templates(business_id, business:businesses(name)),
         items:order_items(
           *,
           product:products(name)
@@ -61,13 +69,101 @@ export async function POST(request: NextRequest) {
       costs: formData.costs,
     }
 
-    // Enviar notificaciones
+    // Enviar notificaciones (Telegram, Google Chat, etc.)
     const results = await sendAllNotifications(notificationData)
+
+    // Enviar email al cliente si corresponde
+    let emailResult = { success: false, message: 'No enviado' }
+    const customerEmail = formData.contact?.email || formData.email || formData.correo || null
+    const wantsEmail = formData.contact?.enviar_correo === 'Si' || formData.enviar_correo === 'Si'
+
+    if (customerEmail && wantsEmail) {
+      try {
+        // Obtener configuración SMTP del negocio
+        const { data: smtpConfig } = await supabase
+          .from('smtp_configs')
+          .select('*')
+          .eq('business_id', order.form_template?.business_id)
+          .eq('is_active', true)
+          .eq('is_verified', true)
+          .single()
+
+        if (smtpConfig) {
+          // Preparar datos del email
+          const emailData: OrderEmailData = {
+            order: {
+              order_number: order.order_number,
+              total_amount: order.total_amount,
+              delivery_date: order.delivery_date,
+            },
+            customer: {
+              nombre: customerName,
+              whatsapp: formData.contact?.whatsapp || formData.whatsapp || '',
+              direccion: formData.contact?.direccion || formData.direccion || '',
+              email: customerEmail,
+            },
+            products: order.items.map((item: any) => ({
+              name: item.product.name,
+              quantity: item.quantity,
+              unit_price: item.unit_price,
+              subtotal: item.subtotal,
+            })),
+            costs: {
+              subtotal: formData.costs?.subtotal || 0,
+              delivery_cost: formData.costs?.delivery_cost || 0,
+              total: formData.costs?.total || order.total_amount,
+            },
+            payment_proof_url: order.payment_proof_url,
+            business: {
+              name: order.form_template?.business?.name || 'Negocio',
+              contact_email: smtpConfig.smtp_from_email,
+              contact_phone: null,
+            },
+          }
+
+          // Generar HTML del email
+          const emailHtml = generateOrderConfirmationEmail(emailData)
+
+          // Desencriptar contraseña
+          const decryptedConfig = {
+            ...smtpConfig,
+            smtp_password: decryptPassword(smtpConfig.smtp_password),
+          }
+
+          // Enviar email
+          const result = await sendEmail(decryptedConfig, {
+            to: customerEmail,
+            subject: `Confirmación de Pedido #${order.order_number} - ${order.form_template?.business?.name || 'Negocio'}`,
+            html: emailHtml,
+          })
+
+          if (result.success) {
+            console.log('✅ Email enviado a cliente:', customerEmail)
+            emailResult = { success: true, message: 'Email enviado exitosamente' }
+          } else {
+            console.error('❌ Error enviando email:', result.error)
+            emailResult = { success: false, message: result.error || 'Error desconocido' }
+          }
+        } else {
+          console.log('⚠️ No hay configuración SMTP verificada para este negocio')
+          emailResult = { success: false, message: 'Sin configuración SMTP' }
+        }
+      } catch (emailError) {
+        console.error('Error en proceso de email:', emailError)
+        emailResult = { 
+          success: false, 
+          message: emailError instanceof Error ? emailError.message : 'Error desconocido' 
+        }
+      }
+    }
 
     return NextResponse.json({
       success: true,
       orderNumber: order.order_number, // Return order number to client
-      results,
+      results: {
+        ...results,
+        email: emailResult,
+      },
     })
   } catch (error) {
     console.error('Error en notificaciones:', error)

@@ -160,7 +160,7 @@ export function DashboardNav() {
             open={isBusinessesOpen}
             onOpenChange={setIsBusinessesOpen}
           >
-            <CollapsibleTrigger asChild>
+            <CollapsibleTrigger asChild suppressHydrationWarning>
               <Button
                 variant="ghost"
                 className={cn(
@@ -168,6 +168,7 @@ export function DashboardNav() {
                   pathname.startsWith('/dashboard/businesses') && 
                   'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
                 )}
+                suppressHydrationWarning
               >
                 <div className="flex items-center gap-3">
                   <Building2 className="h-5 w-5" />
@@ -181,7 +182,7 @@ export function DashboardNav() {
               </Button>
             </CollapsibleTrigger>
 
-            <CollapsibleContent className="ml-6 space-y-1 mt-1">
+            <CollapsibleContent className="ml-6 space-y-1 mt-1" suppressHydrationWarning>
               <Link href="/dashboard/businesses">
                 <Button
                   variant="ghost"
