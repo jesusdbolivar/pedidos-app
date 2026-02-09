@@ -88,6 +88,22 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       .replace(/(^-|-$)/g, '')
   }
 
+  const checkSlugExists = async (slug: string, businessId: string, existingFormId?: string): Promise<boolean> => {
+    const query = supabase
+      .from('form_templates')
+      .select('id')
+      .eq('business_id', businessId)
+      .eq('slug', slug)
+
+    // Si estamos editando, excluir el formulario actual
+    if (existingFormId) {
+      query.neq('id', existingFormId)
+    }
+
+    const { data } = await query
+    return data !== null && data.length > 0
+  }
+
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const name = e.target.value
     setValue('name', name)
@@ -135,6 +151,14 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
     try {
       if (isEditing && existingForm) {
         // Actualizar formulario existente
+        // Verificar si el slug ya existe (excluyendo el formulario actual)
+        const slugExists = await checkSlugExists(data.slug, businessId, existingForm.id)
+        if (slugExists) {
+          toast.error(`Ya existe otro formulario con el slug "${data.slug}". Por favor, usa un nombre diferente.`)
+          setIsLoading(false)
+          return
+        }
+        
         const { error: formError } = await supabase
           .from('form_templates')
           .update({
@@ -205,6 +229,14 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
         const maxForms = features?.max_forms_per_business || 10
         if (formCount !== null && formCount >= maxForms) {
           throw new Error(`Has alcanzado el límite de ${maxForms} formularios por negocio`)
+        }
+
+        // Verificar si el slug ya existe
+        const slugExists = await checkSlugExists(data.slug, businessId)
+        if (slugExists) {
+          toast.error(`Ya existe un formulario con el slug "${data.slug}". Por favor, usa un nombre diferente.`)
+          setIsLoading(false)
+          return
         }
 
         const { data: formData, error: formError } = await supabase

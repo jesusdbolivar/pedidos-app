@@ -77,7 +77,7 @@ export interface Database {
 // ============================================
 
 export type FormType = 'normal' | 'wholesale'
-export type FieldType = 'text' | 'textarea' | 'email' | 'datetime-local' | 'file'
+export type FieldType = 'text' | 'textarea' | 'email' | 'datetime-local' | 'file' | 'select'
 export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'completed' | 'cancelled'
 export type OrderType = 'normal' | 'wholesale'
 

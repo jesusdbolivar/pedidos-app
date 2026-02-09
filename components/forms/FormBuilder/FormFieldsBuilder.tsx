@@ -18,7 +18,7 @@ import { toast } from 'sonner'
 interface FormField {
   id: string
   section_name: string
-  field_type: 'text' | 'textarea' | 'email' | 'datetime-local' | 'file'
+  field_type: 'text' | 'textarea' | 'email' | 'datetime-local' | 'file' | 'select'
   field_label: string
   field_name: string
   is_required: boolean
@@ -36,6 +36,7 @@ const fieldTypes = [
   { value: 'email', label: 'Email', icon: Mail },
   { value: 'datetime-local', label: 'Fecha y Hora', icon: Calendar },
   { value: 'file', label: 'Archivo', icon: FileUp },
+  { value: 'select', label: 'Selección', icon: Type },
 ]
 
 function SortableField({ field, onEdit, onDelete }: { field: FormField; onEdit: (field: FormField) => void; onDelete: (id: string) => void }) {
