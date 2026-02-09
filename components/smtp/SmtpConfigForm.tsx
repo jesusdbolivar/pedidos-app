@@ -25,8 +25,8 @@ import type { SmtpConfig } from '@/types/smtp';
 
 const smtpSchema = z.object({
   smtp_host: z.string().min(1, 'El host es requerido'),
-  smtp_port: z.coerce.number().int().min(1).max(65535, 'Puerto inválido'),
-  smtp_secure: z.boolean().default(false),
+  smtp_port: z.number().int().min(1).max(65535, 'Puerto inválido'),
+  smtp_secure: z.boolean(),
   smtp_user: z.string().min(1, 'El usuario es requerido'),
   smtp_password: z.string().min(1, 'La contraseña es requerida'),
   smtp_from_email: z.string().email('Email inválido'),

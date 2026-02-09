@@ -226,7 +226,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
                   {...register('price_normal')}
                   disabled={isLoading}
                 />
-                {watch('price_normal') > 0 && (
+                {(watch('price_normal') as number) > 0 && (
                   <p className="text-xs text-muted-foreground">
                     Formato: ${Number(watch('price_normal')).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                   </p>
@@ -246,7 +246,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
                   {...register('price_wholesale')}
                   disabled={isLoading}
                 />
-                {watch('price_wholesale') > 0 && (
+                {(watch('price_wholesale') as number) > 0 && (
                   <p className="text-xs text-muted-foreground">
                     Formato: ${Number(watch('price_wholesale')).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                   </p>

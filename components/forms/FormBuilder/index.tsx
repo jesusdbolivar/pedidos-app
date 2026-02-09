@@ -417,7 +417,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                       {...register('delivery_price')}
                     />
                   </div>
-                  {watch('delivery_price') > 0 && (
+                  {(watch('delivery_price') as number) > 0 && (
                     <p className="text-xs text-muted-foreground">
                       Formato: ${Number(watch('delivery_price')).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                     </p>

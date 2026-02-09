@@ -77,6 +77,8 @@ export function ContactInfoSection({
   const [showObservaciones, setShowObservaciones] = useState(false)
   const [nextValidDateTime, setNextValidDateTime] = useState<string>('')
   const [showDateWarning, setShowDateWarning] = useState(false)
+  const [wantsEmail, setWantsEmail] = useState<string>('No')
+  const [email, setEmail] = useState<string>('')
 
   // Calcular fecha mínima y próxima fecha válida
   useEffect(() => {
@@ -198,6 +200,19 @@ export function ContactInfoSection({
       return
     }
 
+    // Validar email si desea recibirlo
+    if (wantsEmail === 'Si') {
+      if (!email.trim()) {
+        toast.error('El correo electrónico es requerido si deseas recibir resumen')
+        return
+      }
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!emailRegex.test(email)) {
+        toast.error('El correo electrónico no es válido')
+        return
+      }
+    }
+
     // Llamar al callback con la información
     onComplete({
       nombre,
@@ -216,6 +231,8 @@ export function ContactInfoSection({
         phone: whatsapp,
         telefono: whatsapp,
         whatsapp,
+        contact_enviar_correo: wantsEmail,
+        contact_email: wantsEmail === 'Si' ? email : '',
       })
       
       // Llamar submit después de un pequeño delay para asegurar que setValue se complete
@@ -330,6 +347,57 @@ export function ContactInfoSection({
             )}
           </div>
 
+        </div>
+
+        {/* Campos de Email */}
+        <div className="border-t pt-6 mt-6">
+          <h3 className="text-lg font-semibold mb-4">Resumen por Correo (Opcional)</h3>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* ¿Desea recibir correo? */}
+            <div className="space-y-2">
+              <Label htmlFor="contact_enviar_correo" className="text-base font-semibold">
+                ¿Desea recibir resumen por correo?
+              </Label>
+              <Select
+                value={wantsEmail}
+                onValueChange={(value) => {
+                  setWantsEmail(value)
+                  if (value === 'No') {
+                    setEmail('') // Limpiar email si dice que no
+                  }
+                }}
+              >
+                <SelectTrigger id="contact_enviar_correo">
+                  <SelectValue placeholder="Seleccione una opción" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="No">No, gracias</SelectItem>
+                  <SelectItem value="Si">Sí, por favor</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Email condicional */}
+            {wantsEmail === 'Si' && (
+              <div className="space-y-2">
+                <Label htmlFor="contact_email" className="text-base font-semibold">
+                  Correo Electrónico <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="contact_email"
+                  type="email"
+                  placeholder="ejemplo@correo.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required={wantsEmail === 'Si'}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Recibirás un resumen de tu pedido en este correo
+                </p>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Fecha y Horario de Entrega */}

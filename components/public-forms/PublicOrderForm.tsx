@@ -255,6 +255,18 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
         console.error('Error al enviar notificaciones:', err)
       }
 
+      // Enviar correo de confirmación al cliente si lo solicitó
+      try {
+        await fetch('/api/orders/send-confirmation-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId }),
+        })
+      } catch (err) {
+        console.error('Error al enviar correo de confirmación:', err)
+        // No mostramos error al usuario, es opcional
+      }
+
       toast.success('¡Pedido enviado exitosamente!')
       
       // Redirigir a página de confirmación usando la nueva estructura de URL
