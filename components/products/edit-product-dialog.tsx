@@ -22,6 +22,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { productSchema, type ProductFormData } from '@/lib/validations/product'
 import { createClient } from '@/lib/supabase/client'
+import { compressImage } from '@/lib/image-compression'
 
 interface EditProductDialogProps {
   product: Product | null
@@ -68,7 +69,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
     }
   }, [product, open, reset])
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
       if (file.size > 10 * 1024 * 1024) {
@@ -79,12 +80,29 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
         toast.error('Solo se permiten imágenes JPG o PNG')
         return
       }
-      setImageFile(file)
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string)
+
+      try {
+        toast.loading('Comprimiendo imagen...')
+        const compressedFile = await compressImage(file, 800, 800, 0.85)
+        toast.dismiss()
+        
+        const originalSizeKB = (file.size / 1024).toFixed(2)
+        const compressedSizeKB = (compressedFile.size / 1024).toFixed(2)
+        const savings = ((1 - compressedFile.size / file.size) * 100).toFixed(0)
+        
+        toast.success(`Imagen optimizada: ${originalSizeKB}KB → ${compressedSizeKB}KB (${savings}% menos)`)
+        
+        setImageFile(compressedFile)
+        const reader = new FileReader()
+        reader.onloadend = () => {
+          setImagePreview(reader.result as string)
+        }
+        reader.readAsDataURL(compressedFile)
+      } catch (error) {
+        toast.dismiss()
+        toast.error('Error al comprimir la imagen')
+        console.error(error)
       }
-      reader.readAsDataURL(file)
     }
   }
 

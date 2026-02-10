@@ -20,6 +20,7 @@ import { toast } from 'sonner'
 import { addHours, format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import type { FormTemplate } from '@/types/database'
+import { compressImage } from '@/lib/image-compression'
 
 interface ContactInfoSectionProps {
   deliveryPrice: number
@@ -523,7 +524,7 @@ export function ContactInfoSection({
                       type="file"
                       accept="image/png, image/jpeg, image/jpg, image/webp, application/pdf"
                       className="flex-1"
-                      onChange={(e) => {
+                      onChange={async (e) => {
                         const file = e.target.files?.[0]
                         if (file) {
                           // Validar archivo
@@ -545,8 +546,31 @@ export function ContactInfoSection({
                             return
                           }
 
-                          setPaymentProofFile(file)
-                          setSelectedFileName(file.name)
+                          // Comprimir solo si es imagen (no PDF)
+                          if (file.type.startsWith('image/')) {
+                            try {
+                              toast.loading('Comprimiendo imagen...')
+                              const compressedFile = await compressImage(file, 1200, 1200, 0.85)
+                              toast.dismiss()
+                              
+                              const originalSizeKB = (file.size / 1024).toFixed(2)
+                              const compressedSizeKB = (compressedFile.size / 1024).toFixed(2)
+                              const savings = ((1 - compressedFile.size / file.size) * 100).toFixed(0)
+                              
+                              toast.success(`Imagen optimizada: ${originalSizeKB}KB → ${compressedSizeKB}KB (${savings}% menos)`)
+                              
+                              setPaymentProofFile(compressedFile)
+                              setSelectedFileName(compressedFile.name)
+                            } catch (error) {
+                              toast.dismiss()
+                              toast.error('Error al comprimir la imagen')
+                              console.error(error)
+                            }
+                          } else {
+                            // PDF: no comprimir
+                            setPaymentProofFile(file)
+                            setSelectedFileName(file.name)
+                          }
                         }
                       }}
                     />
