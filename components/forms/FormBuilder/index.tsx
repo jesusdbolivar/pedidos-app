@@ -38,6 +38,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
   const [fields, setFields] = useState<any[]>(existingFields?.filter(f => !f.is_locked) || [])
   const [showPreview, setShowPreview] = useState(false)
   const [isContactSectionOpen, setIsContactSectionOpen] = useState(false)
+  const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(!!existingForm?.slug)
   const router = useRouter()
   const supabase = createClient()
 
@@ -107,9 +108,15 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const name = e.target.value
     setValue('name', name)
-    if (!watch('slug')) {
+    if (!isSlugManuallyEdited) {
       setValue('slug', generateSlug(name))
     }
+  }
+
+  const handleSlugChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const slug = e.target.value
+    setValue('slug', slug)
+    setIsSlugManuallyEdited(true)
   }
 
   const onSubmit = async (data: FormTemplateFormData) => {
@@ -344,11 +351,12 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="slug">Slug (URL) *</Label>
+                    <Label htmlFor="slug">Link del formulario (URL) *</Label>
                     <Input
                       id="slug"
                       placeholder="pedido-regular"
                       {...register('slug')}
+                      onChange={handleSlugChange}
                     />
                     {errors.slug && (
                       <p className="text-sm text-red-500">{errors.slug.message}</p>
