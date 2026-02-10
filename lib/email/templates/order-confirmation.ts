@@ -227,7 +227,11 @@ export function generateOrderConfirmationEmail(data: OrderEmailData): string {
                   ${business.contact_email && business.contact_phone ? ' • ' : ''}
                   ${business.contact_phone ? `📱 ${business.contact_phone}` : ''}
                 </p>
-              ` : ''}
+              ` : `
+                <p style="margin: 0; color: #999; font-size: 13px; font-style: italic;">
+                  💡 Tip: Configura el email y teléfono de contacto de tu negocio en la sección "Editar Negocio" para que aparezcan aquí
+                </p>
+              `}
               <p style="margin: 15px 0 0 0; color: #999; font-size: 12px;">
                 Este es un email automático. Por favor no respondas a este mensaje.
               </p>

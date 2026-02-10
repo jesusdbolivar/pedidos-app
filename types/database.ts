@@ -99,6 +99,9 @@ export interface Business {
   tenant_id: string
   name: string
   description: string | null
+  slug: string
+  contact_email: string | null
+  contact_phone: string | null
   created_at: string
   updated_at: string
 }

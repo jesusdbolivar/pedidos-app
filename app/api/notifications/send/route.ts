@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
       .from('orders')
       .select(`
         *,
-        form_template:form_templates(business_id, business:businesses(name)),
+        form_template:form_templates(business_id, business:businesses(name, contact_email, contact_phone)),
         items:order_items(
           *,
           product:products(name)
@@ -122,8 +122,8 @@ export async function POST(request: NextRequest) {
             payment_proof_url: order.payment_proof_url,
             business: {
               name: order.form_template?.business?.name || 'Negocio',
-              contact_email: smtpConfig.smtp_from_email,
-              contact_phone: undefined,
+              contact_email: order.form_template?.business?.contact_email || smtpConfig.smtp_from_email,
+              contact_phone: order.form_template?.business?.contact_phone,
             },
           }
 

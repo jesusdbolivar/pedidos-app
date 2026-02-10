@@ -4,6 +4,8 @@ export const businessSchema = z.object({
   name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
   description: z.string().optional(),
   slug: z.string().optional(), // Se genera automáticamente si no se proporciona
+  contact_email: z.string().email('Email inválido').optional().or(z.literal('')),
+  contact_phone: z.string().optional(),
 })
 
 export type BusinessFormData = z.infer<typeof businessSchema>

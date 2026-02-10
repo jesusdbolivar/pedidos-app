@@ -147,8 +147,8 @@ export async function POST(request: NextRequest) {
       payment_proof_url: order.payment_proof_url,
       business: {
         name: order.form_template.business.name,
-        contact_email: smtpConfig.smtp_from_email,
-        contact_phone: undefined,
+        contact_email: order.form_template.business.contact_email || smtpConfig.smtp_from_email,
+        contact_phone: order.form_template.business.contact_phone,
       },
     }
 

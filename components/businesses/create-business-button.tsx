@@ -75,6 +75,8 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
         name: data.name,
         description: data.description || null,
         slug,
+        contact_email: data.contact_email || null,
+        contact_phone: data.contact_phone || null,
       })
 
       if (error) throw error
@@ -133,6 +135,38 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
               {errors.description && (
                 <p className="text-sm text-red-500">{errors.description.message}</p>
               )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="contact_email">Email de Contacto</Label>
+              <Input
+                id="contact_email"
+                type="email"
+                placeholder="contacto@ejemplo.com"
+                {...register('contact_email')}
+                disabled={isLoading}
+              />
+              {errors.contact_email && (
+                <p className="text-sm text-red-500">{errors.contact_email.message}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Este email aparecerá en los correos de confirmación enviados a los clientes
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="contact_phone">Teléfono de Contacto</Label>
+              <Input
+                id="contact_phone"
+                type="tel"
+                placeholder="+57 300 1234567"
+                {...register('contact_phone')}
+                disabled={isLoading}
+              />
+              {errors.contact_phone && (
+                <p className="text-sm text-red-500">{errors.contact_phone.message}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Este teléfono aparecerá en los correos de confirmación enviados a los clientes
+              </p>
             </div>
           </div>
           <DialogFooter>
