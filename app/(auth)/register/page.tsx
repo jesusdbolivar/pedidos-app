@@ -59,7 +59,7 @@ export default function RegisterPage() {
       <form onSubmit={handleSubmit(onSubmit)}>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Nombre de la Empresa</Label>
+            <Label htmlFor="name">Nombre del negocio/emprendimiento</Label>
             <Input
               id="name"
               type="text"
@@ -111,7 +111,7 @@ export default function RegisterPage() {
             )}
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col space-y-4">
+        <CardFooter className="flex flex-col space-y-4 mt-6">
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Crear Cuenta

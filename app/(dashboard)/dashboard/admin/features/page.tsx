@@ -100,7 +100,7 @@ export default async function FeaturesPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Usuario</TableHead>
+                <TableHead>Negocio/emprendimiento</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead className="text-center">Max Negocios</TableHead>
                 <TableHead className="text-center">Max Productos</TableHead>
@@ -156,7 +156,9 @@ export default async function FeaturesPage() {
         </CardContent>
       </Card>
 
-      <DefaultSettingsForm initialSettings={defaultSettings} />
+      <div className='mt-6'>
+        <DefaultSettingsForm initialSettings={defaultSettings} />
+      </div>
     </div>
   )
 }

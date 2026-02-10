@@ -217,19 +217,19 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
               </Button>
             </Link>
             <Link href={`/dashboard/businesses/${businessId}/forms`}>
-              <Button variant="outline" className="w-full justify-start">
+              <Button variant="outline" className="w-full justify-start mt-2">
                 <FileText className="mr-2 h-4 w-4" />
                 Gestionar Formularios
               </Button>
             </Link>
             <Link href={`/dashboard/businesses/${businessId}/orders`}>
-              <Button variant="outline" className="w-full justify-start">
+              <Button variant="outline" className="w-full justify-start mt-2">
                 <ShoppingCart className="mr-2 h-4 w-4" />
                 Ver Pedidos
               </Button>
             </Link>
             <Link href={`/dashboard/businesses/${businessId}/customers`}>
-              <Button variant="outline" className="w-full justify-start">
+              <Button variant="outline" className="w-full justify-start mt-2">
                 <Users className="mr-2 h-4 w-4" />
                 Ver Clientes
               </Button>
@@ -243,13 +243,13 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
           </CardHeader>
           <CardContent className="space-y-2">
             <Link href={`/dashboard/businesses/${businessId}/notifications`}>
-              <Button variant="outline" className="w-full justify-start">
+              <Button variant="outline" className="w-full justify-start mt-2">
                 <Mail className="mr-2 h-4 w-4" />
                 Configurar Notificaciones
               </Button>
             </Link>
             <Link href={`/dashboard/businesses/${businessId}/settings/smtp`}>
-              <Button variant="outline" className="w-full justify-start">
+              <Button variant="outline" className="w-full justify-start mt-2">
                 <Settings className="mr-2 h-4 w-4" />
                 Configuración SMTP (Email)
               </Button>
