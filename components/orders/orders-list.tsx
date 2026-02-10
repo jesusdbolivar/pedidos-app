@@ -19,7 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreVertical, Eye, Calendar, Clock, DollarSign, Package, ExternalLink } from 'lucide-react'
+import { MoreVertical, Eye, Calendar, Clock, DollarSign, Package, ExternalLink, FileText } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
@@ -169,6 +169,18 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {(order.payment_proof_url || order.gdrive_file_url) && (
+                      <Button
+                        variant="ghost" 
+                        size="icon"
+                        className="h-9 w-9 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700"
+                        title="Ver comprobante de pago"
+                        onClick={() => window.open(order.payment_proof_url || order.gdrive_file_url, '_blank')}
+                      >
+                        <FileText className="h-4 w-4" />
+                      </Button>
+                    )}
+
                     <Select
                       value={order.status}
                       onValueChange={(value) => handleStatusChange(order.id, value)}
