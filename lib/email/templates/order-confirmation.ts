@@ -183,6 +183,22 @@ export function generateOrderConfirmationEmail(data: OrderEmailData): string {
             </td>
           </tr>
 
+          ${data.observaciones ? `
+            <!-- Observaciones -->
+            <tr>
+              <td style="padding: 0 40px 30px 40px;">
+                <h2 style="margin: 0 0 20px 0; color: #333; font-size: 18px; font-weight: 600; border-bottom: 2px solid #667eea; padding-bottom: 10px;">
+                  📝 Observaciones
+                </h2>
+                <div style="background-color: #fffbeb; border-left: 4px solid #f59e0b; padding: 20px; border-radius: 4px;">
+                  <p style="margin: 0; color: #78350f; font-size: 14px; line-height: 1.6;">
+                    ${data.observaciones}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          ` : ''}
+
           ${payment_proof_url ? `
             <!-- Comprobante de pago -->
             <tr>

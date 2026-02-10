@@ -61,6 +61,7 @@ export interface OrderEmailData {
     total: number;
   };
   payment_proof_url?: string;
+  observaciones?: string;
   business: {
     name: string;
     contact_email?: string;

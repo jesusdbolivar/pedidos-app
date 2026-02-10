@@ -145,6 +145,7 @@ export async function POST(request: NextRequest) {
         total: order.total_amount,
       },
       payment_proof_url: order.payment_proof_url,
+      observaciones: order.form_data?.observaciones,
       business: {
         name: order.form_template.business.name,
         contact_email: order.form_template.business.contact_email || smtpConfig.smtp_from_email,
