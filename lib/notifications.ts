@@ -18,6 +18,8 @@ interface NotificationData {
     delivery_cost: number
     total: number
   }
+  observaciones?: string
+  paymentProofUrl?: string | null
 }
 
 // Crear cliente admin para leer configuraciones protegidas
@@ -60,27 +62,38 @@ export async function sendTelegramNotification(data: NotificationData) {
     return { success: false, error: 'Telegram no configurado' }
   }
 
+  // Calcular total de unidades
+  const totalUnidades = data.products.reduce((acc, p) => acc + p.quantity, 0)
+  
+  // Formatear lista de productos
+  const productosDetalle = data.products.map(p => 
+    `• ${p.name} x${p.quantity}`
+  ).join('\n')
+  
+  // Determinar si requiere domicilio
+  const domicilio = data.contact?.requiere_domicilio ? 'Sí' : 'No'
+  
+  // Formatear el total con separadores de miles
+  const totalFormateado = data.totalAmount.toLocaleString('es-CO')
+  
   const message = `
-🛍️ *¡Nuevo Pedido Recibido!*
+🛍️ *NUEVO PEDIDO* 🛍️
 
-📋 *Pedido:* #${data.orderNumber}
 👤 *Cliente:* ${data.customerName}
-💰 *Total:* $${data.totalAmount.toFixed(2)}
-📅 *Entrega:* ${data.deliveryDate}
+${data.contact ? `📱 *WhatsApp:* ${data.contact.whatsapp}
+📍 *Dirección:* ${data.contact.direccion}
+` : ''}📅 *Fecha de entrega:* ${data.deliveryDate}
+🚚 *Domicilio:* ${domicilio}
+${data.observaciones ? `📝 *Observaciones:* ${data.observaciones}` : ''}
+${data.paymentProofUrl ? `📎 *Comprobante de pago:* [Ver archivo](${data.paymentProofUrl})` : ''}
 
-${data.contact ? `📞 *Información de Contacto:*
-• Nombre: ${data.contact.nombre}
-• WhatsApp: ${data.contact.whatsapp}
-• Dirección: ${data.contact.direccion}
-• Requiere domicilio: ${data.contact.requiere_domicilio ? 'Sí' : 'No'}
-
-` : ''}*Productos:*
-${data.products.map(p => `• ${p.name} x${p.quantity}`).join('\n')}
-${data.costs ? `
-💵 *Desglose de costos:*
-• Subtotal: $${data.costs.subtotal.toFixed(2)}
-• Domicilio: $${data.costs.delivery_cost.toFixed(2)}
-• *Total: $${data.costs.total.toFixed(2)}*` : ''}
+━━━━━━━━━━━━━━━━━━
+📦 *Detalle del pedido:*
+${productosDetalle}
+📊 *Total unidades:* ${totalUnidades}
+💰 *Total a pagar:* $${totalFormateado}
+━━━━━━━━━━━━━━━━━━
+📋 *Pedido #${data.orderNumber}*
   `.trim()
 
   try {
@@ -141,8 +154,37 @@ export async function sendGoogleChatNotification(data: NotificationData) {
     return { success: false, error: 'Google Chat no configurado' }
   }
 
+  // Calcular total de unidades
+  const totalUnidades = data.products.reduce((acc, p) => acc + p.quantity, 0)
+  const totalFormateado = data.totalAmount.toLocaleString('es-CO')
+  const domicilio = data.contact?.requiere_domicilio ? 'Sí' : 'No'
+  
+  // Construir mensaje HTML para Google Chat (usando formato similar a Telegram)
+  const productosHtml = data.products.map(p => 
+    `• ${p.name} x${p.quantity}`
+  ).join('<br>')
+
+  const mensajeHtml = `
+🛍️ <b>NUEVO PEDIDO</b> 🛍️<br>
+<br>
+👤 <b>Cliente:</b> ${data.customerName}<br>
+${data.contact ? `📱 <b>WhatsApp:</b> ${data.contact.whatsapp}<br>
+📍 <b>Dirección:</b> ${data.contact.direccion}<br>
+` : ''}📅 <b>Fecha de entrega:</b> ${data.deliveryDate}<br>
+🚚 <b>Domicilio:</b> ${domicilio}<br>
+${data.observaciones ? `📝 <b>Observaciones:</b> ${data.observaciones}<br>` : ''}
+${data.paymentProofUrl ? `📎 <a href="${data.paymentProofUrl}">Ver comprobante de pago</a><br>` : ''}
+<br>
+━━━━━━━━━━━━━━━━━━<br>
+📦 <b>Detalle del pedido:</b><br>
+${productosHtml}<br>
+📊 <b>Total unidades:</b> ${totalUnidades}<br>
+💰 <b>Total a pagar:</b> $${totalFormateado}<br>
+━━━━━━━━━━━━━━━━━━<br>
+📋 <b>Pedido #${data.orderNumber}</b>
+  `.trim()
+
   const message = {
-    text: `🛍️ ¡Nuevo Pedido Recibido!`,
     cards: [
       {
         header: {
@@ -152,51 +194,11 @@ export async function sendGoogleChatNotification(data: NotificationData) {
         sections: [
           {
             widgets: [
-              ...(data.costs ? [
-                {
-                  keyValue: {
-                    topLabel: 'Subtotal',
-                    content: `$${data.costs.subtotal.toFixed(2)}`,
-                  },
-                },
-                {
-                  keyValue: {
-                    topLabel: 'Domicilio',
-                    content: `$${data.costs.delivery_cost.toFixed(2)}`,
-                  },
-                },
-                {
-                  keyValue: {
-                    topLabel: 'Total',
-                    content: `$${data.costs.total.toFixed(2)}`,
-                  },
-                },
-              ] : [
-                {
-                  keyValue: {
-                    topLabel: 'Total',
-                    content: `$${data.totalAmount.toFixed(2)}`,
-                  },
-                },
-              ]),
-              {
-                keyValue: {
-                  topLabel: 'Fecha de Entrega',
-                  content: data.deliveryDate,
-                },
-              },
-              ...(data.contact ? [
-                {
-                  textParagraph: {
-                    text: `<b>📞 Información de Contacto:</b><br>• Nombre: ${data.contact.nombre}<br>• WhatsApp: ${data.contact.whatsapp}<br>• Dirección: ${data.contact.direccion}<br>• Requiere domicilio: ${data.contact.requiere_domicilio ? 'Sí' : 'No'}`,
-                  },
-                },
-              ] : []),
               {
                 textParagraph: {
-                  text: `<b>Productos:</b><br>${data.products.map(p => `• ${p.name} x${p.quantity}`).join('<br>')}`,
-                },
-              },
+                  text: mensajeHtml
+                }
+              }
             ],
           },
         ],

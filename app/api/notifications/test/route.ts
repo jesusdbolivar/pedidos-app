@@ -13,19 +13,29 @@ export async function POST(request: NextRequest) {
     const testData = {
       businessId,
       orderNumber: 'TEST-001',
-      customerName: 'Cliente de Prueba',
-      totalAmount: 150.0,
+      customerName: 'María González',
+      totalAmount: 85000,
       deliveryDate: new Date().toLocaleDateString('es', {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
+      }) + ' a las 3:00 PM',
       products: [
-        { name: 'Producto 1', quantity: 2 },
-        { name: 'Producto 2', quantity: 1 },
+        { name: 'Producto Premium', quantity: 3 },
+        { name: 'Producto Estándar', quantity: 5 },
+        { name: 'Producto Especial', quantity: 2 },
       ],
+      contact: {
+        nombre: 'María González',
+        whatsapp: '+57 300 123 4567',
+        direccion: 'Calle 123 #45-67, Apto 302, Bogotá',
+        requiere_domicilio: true,
+      },
+      costs: {
+        subtotal: 80000,
+        delivery_cost: 5000,
+        total: 85000,
+      },
     }
 
     let result

@@ -210,6 +210,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
           total_amount: totalPrice,
           form_data: {
             ...data.customer_data,
+            observaciones: data.observaciones,
             delivery_time_slot: data.delivery_time_slot,
             contact: contactInfo,
             costs: {

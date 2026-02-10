@@ -52,21 +52,27 @@ export async function POST(request: NextRequest) {
                         formData.name ||
                         'Cliente'
 
-    const deliveryDateStr = format(new Date(order.delivery_date), "d 'de' MMMM, yyyy", { locale: es })
-    const deliveryTime = formData.delivery_time_slot || ''
+    const deliveryDateStr = format(new Date(order.delivery_date), "EEEE d 'de' MMMM 'a las' h:mm a", { locale: es })
+    // Capitalizar primera letra
+    const formattedDate = deliveryDateStr.charAt(0).toUpperCase() + deliveryDateStr.slice(1)
+    
+    //delivery_time_slot suele ser redundante con la fecha exacta, pero lo mantenemos si existe
+    const deliveryTime = formData.delivery_time_slot ? ` (${formData.delivery_time_slot})` : ''
 
     const notificationData = {
       businessId: order.form_template?.business_id,
       orderNumber: order.order_number,
       customerName,
       totalAmount: order.total_amount,
-      deliveryDate: `${deliveryDateStr} ${deliveryTime}`,
+      deliveryDate: `${formattedDate}${deliveryTime}`,
       products: order.items.map((item: any) => ({
         name: item.product.name,
         quantity: item.quantity,
       })),
       contact: formData.contact,
       costs: formData.costs,
+      observaciones: formData.observaciones,
+      paymentProofUrl: order.payment_proof_url,
     }
 
     // Enviar notificaciones (Telegram, Google Chat, etc.)
