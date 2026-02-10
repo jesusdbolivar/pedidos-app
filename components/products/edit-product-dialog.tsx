@@ -123,6 +123,13 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
           .getPublicUrl(fileName)
 
         imageUrl = publicUrl
+      } else if (!imagePreview && product.image_url) {
+        // Si no hay preview y había una imagen, significa que se eliminó
+        const oldPath = product.image_url.split('/products/')[1]
+        if (oldPath) {
+          await supabase.storage.from('products').remove([oldPath])
+        }
+        imageUrl = null
       }
 
       const { error } = await supabase
@@ -163,15 +170,33 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="edit-image">Imagen del Producto</Label>
+              <Label htmlFor="edit-image">Imagen del Producto (Opcional)</Label>
               <div className="flex items-center gap-4">
                 {imagePreview ? (
-                  <div className="relative h-32 w-32 rounded-lg overflow-hidden border">
+                  <div className="relative h-32 w-32 rounded-lg overflow-hidden border group">
                     <img src={imagePreview} alt="Preview" className="object-cover h-full w-full" />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => {
+                        setImageFile(null)
+                        setImagePreview(null)
+                        const input = document.getElementById('edit-image') as HTMLInputElement
+                        if (input) input.value = ''
+                        toast.success('Imagen eliminada')
+                      }}
+                      disabled={isLoading}
+                    >
+                      ✕
+                    </Button>
                   </div>
                 ) : (
-                  <div className="h-32 w-32 rounded-lg border-2 border-dashed flex items-center justify-center bg-slate-50">
-                    <Upload className="h-8 w-8 text-slate-400" />
+                  <div className="h-32 w-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center bg-slate-50 text-center p-2">
+                    <Upload className="h-8 w-8 text-slate-400 mb-1" />
+                    <p className="text-xs text-slate-500 font-medium">Recomendado:</p>
+                    <p className="text-xs text-slate-400">800x800px</p>
                   </div>
                 )}
                 <div className="flex-1">
@@ -183,7 +208,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
                     disabled={isLoading}
                   />
                   <p className="text-xs text-muted-foreground mt-1">
-                    JPG o PNG, máximo 10MB
+                    JPG o PNG, máximo 10MB. Dimensiones recomendadas: 800x800px (cuadrada)
                   </p>
                 </div>
               </div>
