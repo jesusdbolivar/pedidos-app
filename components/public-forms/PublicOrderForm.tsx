@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -28,6 +28,7 @@ interface PublicOrderFormProps {
 export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [selectedProducts, setSelectedProducts] = useState<Record<string, number>>({})
+  const [isMounted, setIsMounted] = useState(false)
   const [paymentProofFile, setPaymentProofFile] = useState<File | null>(null)
   const [currentStep, setCurrentStep] = useState<'products' | 'contact' | 'customer'>('products')
   const [isSummaryOpen, setIsSummaryOpen] = useState(false)
@@ -56,6 +57,11 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
   } = useForm<OrderFormData>({
     resolver: zodResolver(orderSchema),
   })
+
+  // Evitar hidratación de IDs generados por Radix UI
+  useEffect(() => {
+    setIsMounted(true)
+  }, [])
 
   const calculateTotals = () => {
     let totalQuantity = 0
@@ -377,16 +383,17 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
             </Button>
 
             <Card className="shadow-xl border">
-              <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
-                <CollapsibleTrigger className="w-full">
-                  <CardHeader className="cursor-pointer hover:bg-accent/50 transition-colors py-2 px-4">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-sm">Resumen</CardTitle>
-                      <div className="flex items-center gap-2">
-                        <span className="text-base font-bold text-primary">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                        <ChevronDown
-                          className={`h-3 w-3 transition-transform duration-200 ${
-                            isSummaryOpen ? 'transform rotate-180' : ''
+              {isMounted && (
+                <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
+                  <CollapsibleTrigger className="w-full">
+                    <CardHeader className="cursor-pointer hover:bg-accent/50 transition-colors py-2 px-4">
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-sm">Resumen</CardTitle>
+                        <div className="flex items-center gap-2">
+                          <span className="text-base font-bold text-primary">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                          <ChevronDown
+                            className={`h-3 w-3 transition-transform duration-200 ${
+                              isSummaryOpen ? 'transform rotate-180' : ''
                           }`}
                         />
                       </div>
@@ -405,8 +412,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                     </div>
                   </CardContent>
                 </CollapsibleContent>
-              </Collapsible>
-            </Card>
+              </Collapsible>              )}            </Card>
           </div>
         </>
       )}
@@ -436,6 +442,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
 
           {/* Resumen del pedido sticky */}
           <Card className="sticky bottom-4 z-10 shadow-xl border">
+            {isMounted && (
             <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
               <CollapsibleTrigger className="w-full">
                 <CardHeader className="cursor-pointer hover:bg-accent/50 transition-colors py-2 px-4">
@@ -475,6 +482,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                 </CardContent>
               </CollapsibleContent>
             </Collapsible>
+            )}
           </Card>
         </>
       )}
@@ -513,6 +521,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
             </Button>
 
             <Card className="shadow-xl border">
+              {isMounted && (
               <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
                 <CollapsibleTrigger className="w-full">
                   <CardHeader className="cursor-pointer hover:bg-accent/50 transition-colors py-2 px-4">
@@ -551,8 +560,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                     </div>
                   </CardContent>
                 </CollapsibleContent>
-              </Collapsible>
-            </Card>
+              </Collapsible>              )}            </Card>
           </div>
         </>
       )}
