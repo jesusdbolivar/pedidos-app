@@ -81,6 +81,7 @@ export function ContactInfoSection({
   const [showDateWarning, setShowDateWarning] = useState(false)
   const [wantsEmail, setWantsEmail] = useState<string>('No')
   const [email, setEmail] = useState<string>('')
+  const [selectedFileName, setSelectedFileName] = useState<string>('')
 
   // Calcular fecha mínima y próxima fecha válida
   useEffect(() => {
@@ -500,7 +501,7 @@ export function ContactInfoSection({
                   <Textarea
                     id="observaciones"
                     rows={3}
-                    placeholder="Ej: Sin azúcar, colores específicos, dedicatoria, etc."
+                    placeholder="Ej: Dejar el paquete en la portería"
                     {...register('observaciones')}
                     className="resize-vertical"
                   />
@@ -516,34 +517,66 @@ export function ContactInfoSection({
                   <p className="text-sm text-muted-foreground">
                     Máximo 10MB. Formatos: JPG, PNG, WEBP, PDF
                   </p>
-                  <Input
-                    id="comprobante"
-                    type="file"
-                    accept="image/png, image/jpeg, image/jpg, image/webp, application/pdf"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0]
-                      if (file) {
-                        // Validar archivo
-                        const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf']
-                        if (!allowedTypes.includes(file.type)) {
-                          toast.error('Solo se permiten imágenes (PNG, JPG, WEBP) o PDF')
-                          e.target.value = ''
-                          setPaymentProofFile(null)
-                          return
-                        }
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="comprobante"
+                      type="file"
+                      accept="image/png, image/jpeg, image/jpg, image/webp, application/pdf"
+                      className="flex-1"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        if (file) {
+                          // Validar archivo
+                          const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf']
+                          if (!allowedTypes.includes(file.type)) {
+                            toast.error('Solo se permiten imágenes (PNG, JPG, WEBP) o PDF')
+                            e.target.value = ''
+                            setPaymentProofFile(null)
+                            setSelectedFileName('')
+                            return
+                          }
 
-                        const maxSize = 10 * 1024 * 1024 // 10MB
-                        if (file.size > maxSize) {
-                          toast.error('El archivo no puede superar los 10MB')
-                          e.target.value = ''
-                          setPaymentProofFile(null)
-                          return
-                        }
+                          const maxSize = 10 * 1024 * 1024 // 10MB
+                          if (file.size > maxSize) {
+                            toast.error('El archivo no puede superar los 10MB')
+                            e.target.value = ''
+                            setPaymentProofFile(null)
+                            setSelectedFileName('')
+                            return
+                          }
 
-                        setPaymentProofFile(file)
-                      }
-                    }}
-                  />
+                          setPaymentProofFile(file)
+                          setSelectedFileName(file.name)
+                        }
+                      }}
+                    />
+                    {selectedFileName && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => {
+                          const fileInput = document.getElementById('comprobante') as HTMLInputElement
+                          if (fileInput) {
+                            fileInput.value = ''
+                          }
+                          setPaymentProofFile(null)
+                          setSelectedFileName('')
+                          toast.success('Archivo eliminado')
+                        }}
+                        title="Eliminar archivo"
+                      >
+                        ✕
+                      </Button>
+                    )}
+                  </div>
+                  {selectedFileName && (
+                    <p className="text-sm text-green-600 flex items-center gap-2">
+                      <Badge variant="secondary" className="bg-green-100 text-green-700">
+                        {selectedFileName}
+                      </Badge>
+                    </p>
+                  )}
                 </div>
               )}
             </div>

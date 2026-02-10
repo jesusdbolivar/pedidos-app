@@ -93,7 +93,7 @@ export function AdditionalFields({ register, setValue, setPaymentProofFile, show
               <Textarea
                 id="observaciones"
                 rows={3}
-                placeholder="Ej: Sin azúcar, colores específicos, dedicatoria, etc."
+                placeholder="Escribe aquí cualquier detalle adicional para tu pedido..."
                 {...register('observaciones')}
                 className="resize-vertical"
               />

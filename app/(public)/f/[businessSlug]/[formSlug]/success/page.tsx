@@ -15,8 +15,7 @@ interface SuccessPageProps {
 
 export default async function SuccessPage({ searchParams, params }: SuccessPageProps) {
   const { order } = await searchParams
-  // We can use params if we want to link back to the form, e.g. /f/[businessSlug]/[formSlug]
-  // const { businessSlug, formSlug } = await params
+  const { businessSlug, formSlug } = await params
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-green-50 to-emerald-100">
@@ -51,11 +50,30 @@ export default async function SuccessPage({ searchParams, params }: SuccessPageP
             Guarda tu número de pedido para cualquier consulta
           </p>
 
-          <Button asChild className="w-full" size="lg">
-            <Link href="/">
-              Volver al Inicio
-            </Link>
-          </Button>
+          <div className="space-y-3">
+            <Button asChild className="w-full" size="lg">
+              <Link href={`/f/${businessSlug}/${formSlug}`}>
+                Realizar Otro Pedido
+              </Link>
+            </Button>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-muted-foreground">
+                  ¿Quieres crear tus propios formularios?
+                </span>
+              </div>
+            </div>
+
+            <Button asChild variant="outline" className="w-full" size="lg">
+              <Link href="/register">
+                Registrarme Gratis
+              </Link>
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
