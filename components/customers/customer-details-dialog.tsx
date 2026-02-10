@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Mail, Phone, MapPin, Calendar, ShoppingCart, ExternalLink } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { FormattedDate } from '@/components/ui/formatted-date'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 
@@ -165,7 +166,7 @@ export function CustomerDetailsDialog({
                       <div>
                         <p className="font-medium">#{order.order_number}</p>
                         <p className="text-sm text-muted-foreground">
-                          {format(new Date(order.created_at), "d 'de' MMMM, yyyy", { locale: es })}
+                          <FormattedDate date={order.created_at} formatStr="d 'de' MMMM, yyyy" />
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {order.items.length} productos

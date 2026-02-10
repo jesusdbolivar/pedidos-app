@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Calendar, Clock, DollarSign, ExternalLink, User } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { FormattedDate } from '@/components/ui/formatted-date'
 import { ORDER_STATUS_LABELS } from '@/lib/constants'
 import { OrderStatus } from '@/types/database'
 
@@ -49,13 +50,13 @@ export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDi
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Fecha de creación:</span>
                 <span className="font-medium">
-                  {format(new Date(order.created_at), "d 'de' MMMM, yyyy HH:mm", { locale: es })}
+                  <FormattedDate date={order.created_at} formatStr="d 'de' MMMM, yyyy HH:mm" />
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Fecha de entrega:</span>
                 <span className="font-medium">
-                  {format(new Date(order.delivery_date), "d 'de' MMMM, yyyy HH:mm", { locale: es })}
+                  <FormattedDate date={order.delivery_date} formatStr="d 'de' MMMM, yyyy HH:mm" />
                 </span>
               </div>
               <div className="flex justify-between">

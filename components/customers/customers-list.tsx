@@ -16,6 +16,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { CustomerDetailsDialog } from './customer-details-dialog'
 import { Pagination } from '@/components/ui/pagination'
+import { FormattedDate } from '@/components/ui/formatted-date'
 
 interface Customer {
   email: string
@@ -142,13 +143,13 @@ export function CustomersList({ customers, businessId }: CustomersListProps) {
                   <div className="flex items-center gap-2">
                     <Calendar className="h-3 w-3" />
                     <span>
-                      Primer pedido: {format(new Date(customer.firstOrder), 'd MMM yyyy', { locale: es })}
+                      Primer pedido: <FormattedDate date={customer.firstOrder} />
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <ShoppingCart className="h-3 w-3" />
                     <span>
-                      Último pedido: {format(new Date(customer.lastOrder), 'd MMM yyyy', { locale: es })}
+                      Último pedido: <FormattedDate date={customer.lastOrder} />
                     </span>
                   </div>
                 </div>
