@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Order } from '@/types/database'
 import { Card, CardContent } from '@/components/ui/card'
@@ -27,6 +27,8 @@ import { createClient } from '@/lib/supabase/client'
 import { OrderDetailsDialog } from './order-details-dialog'
 import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '@/lib/constants'
 import { OrderStatus } from '@/types/database'
+import { Pagination } from '@/components/ui/pagination'
+import { FormattedDate } from '@/components/ui/formatted-date'
 
 interface OrdersListProps {
   orders: any[]
@@ -38,6 +40,8 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null)
   const [filterForm, setFilterForm] = useState<string>('all')
   const [filterStatus, setFilterStatus] = useState<string>('all')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const router = useRouter()
   const supabase = createClient()
 
@@ -62,6 +66,23 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
     if (filterStatus !== 'all' && order.status !== filterStatus) return false
     return true
   })
+
+  // Calcular paginación
+  const totalPages = Math.ceil(filteredOrders.length / pageSize)
+  const paginatedOrders = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize
+    return filteredOrders.slice(startIndex, startIndex + pageSize)
+  }, [filteredOrders, currentPage, pageSize])
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize)
+    setCurrentPage(1)
+  }
 
   return (
     <>
@@ -96,7 +117,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
       </div>
 
       <div className="grid gap-4">
-        {filteredOrders.map((order) => {
+        {paginatedOrders.map((order) => {
           const totalItems = order.items.reduce((sum: number, item: any) => sum + item.quantity, 0)
           const data = order.form_data || {}
           const customerName = data.nombre_completo ||
@@ -123,7 +144,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Calendar className="h-4 w-4" />
-                        <span>{format(new Date(order.created_at), 'd MMM yyyy', { locale: es })}</span>
+                        <FormattedDate date={order.created_at} formatStr="d MMM yyyy" />
                       </div>
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Clock className="h-4 w-4" />
@@ -142,7 +163,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                     <div>
                       <p className="text-sm font-medium">{customerName}</p>
                       <p className="text-xs text-muted-foreground">
-                        Entrega: {format(new Date(order.delivery_date), "d 'de' MMMM, yyyy HH:mm", { locale: es })}
+                        Entrega: <FormattedDate date={order.delivery_date} formatStr="d 'de' MMMM, yyyy HH:mm" />
                       </p>
                     </div>
                   </div>
@@ -196,7 +217,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           )
         })}
 
-        {filteredOrders.length === 0 && (
+        {paginatedOrders.length === 0 && (
           <Card>
             <CardContent className="py-12 text-center text-muted-foreground">
               <p>No hay pedidos con los filtros seleccionados</p>
@@ -204,6 +225,17 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           </Card>
         )}
       </div>
+
+      {filteredOrders.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={filteredOrders.length}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+        />
+      )}
 
       <OrderDetailsDialog
         order={selectedOrder}

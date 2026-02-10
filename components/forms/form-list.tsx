@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import type { FormTemplate } from '@/types/database'
 import {
   Card,
@@ -21,6 +21,7 @@ import { MoreVertical, Eye, Pencil, Trash2, FileText, Copy, ExternalLink } from 
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { Pagination } from '@/components/ui/pagination'
 
 interface FormListProps {
   forms: FormTemplate[]
@@ -31,6 +32,25 @@ interface FormListProps {
 export function FormList({ forms, businessId, businessSlug }: FormListProps) {
   const router = useRouter()
   const supabase = createClient()
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+
+  // Calcular paginación
+  const totalPages = Math.ceil(forms.length / pageSize)
+  const paginatedForms = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize
+    return forms.slice(startIndex, startIndex + pageSize)
+  }, [forms, currentPage, pageSize])
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize)
+    setCurrentPage(1)
+  }
 
   const handleCopyLink = (slug: string) => {
     const url = `${window.location.origin}/f/${businessSlug}/${slug}`
@@ -73,8 +93,9 @@ export function FormList({ forms, businessId, businessSlug }: FormListProps) {
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {forms.map((form) => (
+    <>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {paginatedForms.map((form) => (
         <Card key={form.id} className="hover:shadow-lg transition-shadow">
           <CardHeader>
             <div className="flex items-start justify-between">
@@ -160,7 +181,19 @@ export function FormList({ forms, businessId, businessSlug }: FormListProps) {
             </div>
           </CardContent>
         </Card>
-      ))}
-    </div>
+        ))}
+      </div>
+
+      {forms.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={forms.length}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+        />
+      )}
+    </>
   )
 }

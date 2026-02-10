@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -26,8 +26,8 @@ import {
 import { Settings, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { Pagination } from '@/components/ui/pagination'
+import { FormattedDate } from '@/components/ui/formatted-date'
 
 interface Tenant {
   id: string
@@ -55,6 +55,8 @@ interface AdminTenantsListProps {
 export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
   const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const [formData, setFormData] = useState({
     status: 'active',
     max_businesses: 3,
@@ -162,10 +164,27 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
     }
   }
 
+  // Calcular paginación
+  const totalPages = Math.ceil(tenants.length / pageSize)
+  const paginatedTenants = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize
+    return tenants.slice(startIndex, startIndex + pageSize)
+  }, [tenants, currentPage, pageSize])
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize)
+    setCurrentPage(1)
+  }
+
   return (
     <>
       <div className="space-y-2">
-        {tenants.map((tenant) => {
+        {paginatedTenants.map((tenant) => {
           const flags = tenant.feature_flags?.[0]
           
           return (
@@ -177,7 +196,7 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                 <div className="flex items-center gap-2 mb-1">
                   <p className="font-medium">{tenant.email}</p>
                   <Badge variant="outline" className="text-xs">
-                    {format(new Date(tenant.created_at), 'd MMM yyyy', { locale: es })}
+                    <FormattedDate date={tenant.created_at} />
                   </Badge>
                   <Badge 
                     variant={tenant.status === 'active' ? 'default' : tenant.status === 'suspended' ? 'destructive' : 'secondary'}
@@ -233,8 +252,20 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
             </div>
           )
         })}
+      </div>
 
-        <Dialog open={!!selectedTenant} onOpenChange={(open) => !open && handleCloseDialog()}>
+      {tenants.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={tenants.length}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+        />
+      )}
+
+      <Dialog open={!!selectedTenant} onOpenChange={(open) => !open && handleCloseDialog()}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Configurar Límites</DialogTitle>
@@ -412,7 +443,6 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
             No hay tenants registrados aún
           </p>
         )}
-      </div>
     </>
   )
 }

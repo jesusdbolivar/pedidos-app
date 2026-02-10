@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import type { Product } from '@/types/database'
 import {
   Card,
@@ -19,6 +19,7 @@ import {
 import { MoreVertical, Pencil, Trash2, Package, Grid3x3, List } from 'lucide-react'
 import { DeleteProductDialog } from './delete-product-dialog'
 import { EditProductDialog } from './edit-product-dialog'
+import { Pagination } from '@/components/ui/pagination'
 
 interface ProductListProps {
   products: Product[]
@@ -29,8 +30,27 @@ export function ProductList({ products, businessId }: ProductListProps) {
   const [productToDelete, setProductToDelete] = useState<Product | null>(null)
   const [productToEdit, setProductToEdit] = useState<Product | null>(null)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
 
   console.log('[ProductList] Products:', products.map(p => ({ id: p.id, name: p.name, image_url: p.image_url })))
+
+  // Calcular paginación
+  const totalPages = Math.ceil(products.length / pageSize)
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize
+    return products.slice(startIndex, startIndex + pageSize)
+  }, [products, currentPage, pageSize])
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize)
+    setCurrentPage(1)
+  }
 
   return (
     <>
@@ -59,7 +79,7 @@ export function ProductList({ products, businessId }: ProductListProps) {
       {/* Grid View */}
       {viewMode === 'grid' && (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {products.map((product) => (
+        {paginatedProducts.map((product) => (
           <Card key={product.id} className="overflow-hidden hover:shadow-lg transition-shadow">
             <CardHeader className="p-0">
               {product.image_url ? (
@@ -140,7 +160,7 @@ export function ProductList({ products, businessId }: ProductListProps) {
       {/* List View */}
       {viewMode === 'list' && (
         <div className="space-y-4">
-          {products.map((product) => (
+          {paginatedProducts.map((product) => (
             <Card key={product.id} className="hover:shadow-lg transition-shadow">
               <div className="flex">
                 {product.image_url ? (
@@ -216,6 +236,17 @@ export function ProductList({ products, businessId }: ProductListProps) {
             </Card>
           ))}
         </div>
+      )}
+
+      {products.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={products.length}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+        />
       )}
 
       <DeleteProductDialog

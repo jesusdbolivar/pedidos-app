@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import { MoreVertical, Mail, Phone, MapPin, Calendar, ShoppingCart, Search } fro
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { CustomerDetailsDialog } from './customer-details-dialog'
+import { Pagination } from '@/components/ui/pagination'
 
 interface Customer {
   email: string
@@ -35,6 +36,8 @@ interface CustomersListProps {
 export function CustomersList({ customers, businessId }: CustomersListProps) {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
 
   const filteredCustomers = customers.filter((customer) => {
     const search = searchTerm.toLowerCase()
@@ -46,6 +49,23 @@ export function CustomersList({ customers, businessId }: CustomersListProps) {
   })
 
   const sortedCustomers = [...filteredCustomers].sort((a, b) => b.totalOrders - a.totalOrders)
+
+  // Calcular paginación
+  const totalPages = Math.ceil(sortedCustomers.length / pageSize)
+  const paginatedCustomers = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize
+    return sortedCustomers.slice(startIndex, startIndex + pageSize)
+  }, [sortedCustomers, currentPage, pageSize])
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize)
+    setCurrentPage(1)
+  }
 
   return (
     <>
@@ -62,7 +82,7 @@ export function CustomersList({ customers, businessId }: CustomersListProps) {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {sortedCustomers.map((customer, index) => (
+        {paginatedCustomers.map((customer, index) => (
           <Card key={`${customer.email}-${index}`} className="hover:shadow-lg transition-shadow">
             <CardContent className="p-6">
               <div className="space-y-4">
@@ -137,12 +157,23 @@ export function CustomersList({ customers, businessId }: CustomersListProps) {
           </Card>
         ))}
 
-        {sortedCustomers.length === 0 && (
+        {paginatedCustomers.length === 0 && (
           <div className="col-span-full text-center py-12 text-muted-foreground">
             <p>No se encontraron clientes con ese criterio de búsqueda</p>
           </div>
         )}
       </div>
+
+      {sortedCustomers.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={sortedCustomers.length}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+        />
+      )}
 
       <CustomerDetailsDialog
         customer={selectedCustomer}

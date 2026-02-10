@@ -23,39 +23,45 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { DeleteBusinessDialog } from './delete-business-dialog'
 import { EditBusinessDialog } from './edit-business-dialog'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { Pagination } from '@/components/ui/pagination'
+import { FormattedDate } from '@/components/ui/formatted-date'
 
 interface BusinessListProps {
   businesses: Business[]
 }
 
-// Componente para formatear fecha solo en el cliente
-function FormattedDate({ date }: { date: string }) {
-  const formatted = useMemo(() => {
-    try {
-      return format(new Date(date), 'd MMM yyyy', { locale: es })
-    } catch {
-      return 'Fecha no disponible'
-    }
-  }, [date])
-
-  return <span suppressHydrationWarning>{formatted}</span>
-}
-
 export function BusinessList({ businesses }: BusinessListProps) {
   const [businessToDelete, setBusinessToDelete] = useState<Business | null>(null)
   const [businessToEdit, setBusinessToEdit] = useState<Business | null>(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const router = useRouter()
 
   const handleViewDetails = (businessId: string) => {
     router.push(`/dashboard/businesses/${businessId}`)
   }
 
+  // Calcular paginación
+  const totalPages = Math.ceil(businesses.length / pageSize)
+  const paginatedBusinesses = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize
+    return businesses.slice(startIndex, startIndex + pageSize)
+  }, [businesses, currentPage, pageSize])
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize)
+    setCurrentPage(1)
+  }
+
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {businesses.map((business) => (
+        {paginatedBusinesses.map((business) => (
           <Card key={business.id} className="hover:shadow-lg transition-shadow">
             <CardHeader>
               <div className="flex items-start justify-between">
@@ -124,6 +130,17 @@ export function BusinessList({ businesses }: BusinessListProps) {
           </Card>
         ))}
       </div>
+
+      {businesses.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={businesses.length}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+        />
+      )}
 
       <DeleteBusinessDialog
         business={businessToDelete}
