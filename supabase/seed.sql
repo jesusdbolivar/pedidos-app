@@ -7,8 +7,8 @@ INSERT INTO public.tenants (id, email, name) VALUES
 ('00000000-0000-0000-0000-000000000001', 'demo@pedidos-app.com', 'Empresa Demo');
 
 -- Insertar un negocio de prueba
-INSERT INTO public.businesses (id, tenant_id, name, description) VALUES
-('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000001', 'Panadería Demo', 'Panadería artesanal con productos frescos');
+INSERT INTO public.businesses (id, tenant_id, name, slug, description) VALUES
+('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000001', 'Panadería Demo', 'panaderia-demo', 'Panadería artesanal con productos frescos');
 
 -- Insertar productos de prueba
 INSERT INTO public.products (business_id, name, description, price_normal, price_wholesale, wholesale_min_quantity, is_active) VALUES

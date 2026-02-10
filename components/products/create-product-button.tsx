@@ -136,6 +136,20 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
       if (error) throw error
 
       toast.success('Producto creado exitosamente')
+      
+      // Limpiar formulario después de crear exitosamente
+      reset({
+        name: '',
+        description: '',
+        price_normal: 0,
+        price_wholesale: null,
+        wholesale_min_quantity: null,
+        wholesale_min_quantity_specific: null,
+        is_active: true,
+      })
+      setImageFile(null)
+      setImagePreview(null)
+      
       setOpen(false)
       router.refresh()
     } catch (error) {
