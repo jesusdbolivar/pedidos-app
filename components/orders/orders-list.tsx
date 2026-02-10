@@ -144,11 +144,11 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Calendar className="h-4 w-4" />
-                        <FormattedDate date={order.created_at} formatStr="d MMM yyyy" />
+                        <FormattedDate date={order.delivery_date} formatStr="d MMM yyyy" />
                       </div>
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Clock className="h-4 w-4" />
-                        <span>{deliveryTimeSlot}</span>
+                        <FormattedDate date={order.delivery_date} formatStr="HH:mm" />
                       </div>
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Package className="h-4 w-4" />
@@ -163,7 +163,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                     <div>
                       <p className="text-sm font-medium">{customerName}</p>
                       <p className="text-xs text-muted-foreground">
-                        Entrega: <FormattedDate date={order.delivery_date} formatStr="d 'de' MMMM, yyyy HH:mm" />
+                        Pedido realizado el <FormattedDate date={order.created_at} formatStr="d 'de' MMMM, yyyy 'a las' HH:mm" />
                       </p>
                     </div>
                   </div>
