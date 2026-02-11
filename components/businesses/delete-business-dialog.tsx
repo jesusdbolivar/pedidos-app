@@ -14,8 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { createClient } from '@/lib/supabase/client'
-import { softDelete } from '@/lib/supabase/soft-delete'
+import { softDeleteBusiness } from '@/app/(dashboard)/dashboard/businesses/actions'
 
 interface DeleteBusinessDialogProps {
   business: Business | null
@@ -26,7 +25,6 @@ interface DeleteBusinessDialogProps {
 export function DeleteBusinessDialog({ business, open, onOpenChange }: DeleteBusinessDialogProps) {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
-  const supabase = createClient()
 
   const handleDelete = async () => {
     if (!business) return
@@ -34,7 +32,7 @@ export function DeleteBusinessDialog({ business, open, onOpenChange }: DeleteBus
     setIsLoading(true)
 
     try {
-      const result = await softDelete('businesses', business.id)
+      const result = await softDeleteBusiness(business.id)
 
       if (!result.success) {
         throw new Error(result.error)
