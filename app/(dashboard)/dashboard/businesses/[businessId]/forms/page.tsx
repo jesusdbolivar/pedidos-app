@@ -46,7 +46,7 @@ export default async function FormsPage({ params }: FormsPageProps) {
 
   const formCount = forms?.length || 0
   const maxForms = features?.max_forms_per_business || 10
-  const canCreateMore = formCount < maxForms && features?.feature_custom_form_builder
+  const canCreateMore = (maxForms === 0 ? true : formCount < maxForms) && features?.feature_custom_form_builder
 
   return (
     <div className="space-y-6">

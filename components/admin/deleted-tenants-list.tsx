@@ -86,13 +86,13 @@ export function DeletedTenantsList({ tenants }: DeletedTenantsListProps) {
                 </div>
                 {flags && (
                   <div className="flex gap-2 text-xs text-muted-foreground flex-wrap">
-                    <span>Negocios: {flags.max_businesses === -1 ? 'Ilimitado' : flags.max_businesses}</span>
+                    <span>Negocios: {flags.max_businesses === 0 ? 'Ilimitado' : flags.max_businesses}</span>
                     <span>•</span>
-                    <span>Productos: {flags.max_products_per_business === -1 ? 'Ilimitado' : flags.max_products_per_business}</span>
+                    <span>Productos: {flags.max_products_per_business === 0 ? 'Ilimitado' : flags.max_products_per_business}</span>
                     <span>•</span>
-                    <span>Formularios: {flags.max_forms_per_business === -1 ? 'Ilimitado' : flags.max_forms_per_business}</span>
+                    <span>Formularios: {flags.max_forms_per_business === 0 ? 'Ilimitado' : flags.max_forms_per_business}</span>
                     <span>•</span>
-                    <span>Pedidos: {flags.max_orders_per_month === -1 ? 'Ilimitado' : (flags.max_orders_per_month ?? 500)}</span>
+                    <span>Pedidos: {flags.max_orders_per_month === 0 ? 'Ilimitado' : (flags.max_orders_per_month ?? 500)}</span>
                   </div>
                 )}
               </div>

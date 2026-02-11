@@ -28,7 +28,7 @@ export default async function BusinessesPage() {
 
   const businessCount = businesses?.length || 0
   const maxBusinesses = features?.max_businesses || 5
-  const canCreateMore = businessCount < maxBusinesses
+  const canCreateMore = maxBusinesses === 0 ? true : businessCount < maxBusinesses
 
   return (
     <div className="space-y-6">

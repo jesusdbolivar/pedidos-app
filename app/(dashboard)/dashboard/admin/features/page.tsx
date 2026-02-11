@@ -35,11 +35,13 @@ export default async function FeaturesPage() {
       .from('feature_flags')
       .select(`
         *,
-        tenants (
+        tenants!inner (
           name,
-          email
+          email,
+          deleted_at
         )
       `)
+      .is('tenants.deleted_at', null)
       .order('created_at', { ascending: false }),
     supabase
       .from('tenant_usage_stats')
