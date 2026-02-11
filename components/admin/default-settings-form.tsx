@@ -93,7 +93,7 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
               <Input
                 id="max_businesses"
                 type="number"
-                min="1"
+                min="0"
                 value={settings.max_businesses}
                 onChange={(e) => setSettings({ ...settings, max_businesses: parseInt(e.target.value) })}
                 disabled={isLoading}
@@ -105,7 +105,7 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
               <Input
                 id="max_products_per_business"
                 type="number"
-                min="1"
+                min="0"
                 value={settings.max_products_per_business}
                 onChange={(e) => setSettings({ ...settings, max_products_per_business: parseInt(e.target.value) })}
                 disabled={isLoading}
@@ -117,7 +117,7 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
               <Input
                 id="max_forms_per_business"
                 type="number"
-                min="1"
+                min="0"
                 value={settings.max_forms_per_business}
                 onChange={(e) => setSettings({ ...settings, max_forms_per_business: parseInt(e.target.value) })}
                 disabled={isLoading}
@@ -129,7 +129,7 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
               <Input
                 id="max_orders_per_month"
                 type="number"
-                min="1"
+                min="0"
                 value={settings.max_orders_per_month}
                 onChange={(e) => setSettings({ ...settings, max_orders_per_month: parseInt(e.target.value) })}
                 disabled={isLoading}
