@@ -1,0 +1,272 @@
+import { notFound } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { OrderStatusTimeline } from '@/components/orders/order-status-timeline'
+import { Package, Calendar, MapPin, Phone, Mail, FileText, Building2 } from 'lucide-react'
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
+
+interface PageProps {
+  params: Promise<{ orderNumber: string }>
+}
+
+export default async function TrackOrderDetailsPage({ params }: PageProps) {
+  const { orderNumber } = await params
+  const supabase = await createClient()
+
+  const { data: order, error } = await supabase
+    .from('orders')
+    .select(`
+      *,
+      form_template:form_templates(
+        name,
+        business:businesses(
+          name,
+          contact_email,
+          contact_phone
+        )
+      ),
+      items:order_items(
+        *,
+        product:products(
+          name,
+          image_url
+        )
+      )
+    `)
+    .eq('order_number', orderNumber)
+    .single()
+
+  if (error || !order) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="pt-6 text-center">
+            <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+              <Package className="w-8 h-8 text-red-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+              Pedido no encontrado
+            </h2>
+            <p className="text-gray-600 mb-4">
+              No pudimos encontrar un pedido con el número <strong>{orderNumber}</strong>
+            </p>
+            <a
+              href="/track"
+              className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
+            >
+              Volver a buscar
+            </a>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  const formData = order.form_data as any
+  const business = order.form_template?.business
+  const deliveryDate = new Date(order.delivery_date)
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 py-8 px-4">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-blue-600 to-purple-600 mb-4">
+            <Package className="w-8 h-8 text-white" />
+          </div>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            Pedido #{order.order_number}
+          </h1>
+          {business && (
+            <div className="flex items-center justify-center gap-2 text-gray-600">
+              <Building2 className="w-4 h-4" />
+              <span className="font-medium">{business.name}</span>
+              {order.form_template?.name && (
+                <>
+                  <span>•</span>
+                  <span>{order.form_template.name}</span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Estado del Pedido</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <OrderStatusTimeline currentStatus={order.status} />
+          </CardContent>
+        </Card>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          <Card className="md:col-span-2">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Package className="w-5 h-5" />
+                Productos
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {order.items?.map((item: any) => (
+                  <div key={item.id} className="flex items-center gap-4 pb-4 border-b last:border-0">
+                    {item.product?.image_url && (
+                      <img
+                        src={item.product.image_url}
+                        alt={item.product.name}
+                        className="w-16 h-16 object-cover rounded-lg"
+                      />
+                    )}
+                    <div className="flex-1">
+                      <p className="font-medium text-gray-900">
+                        {item.product?.name || 'Producto'}
+                      </p>
+                      <p className="text-sm text-gray-500">
+                        Cantidad: {item.quantity} × ${item.unit_price.toLocaleString('es-CO')}
+                      </p>
+                    </div>
+                    <p className="font-semibold text-gray-900">
+                      ${item.subtotal.toLocaleString('es-CO')}
+                    </p>
+                  </div>
+                ))}
+                <div className="flex justify-between items-center pt-4 border-t-2 border-blue-600">
+                  <span className="text-lg font-bold text-gray-900">Total:</span>
+                  <span className="text-2xl font-bold text-blue-600">
+                    ${order.total_amount.toLocaleString('es-CO')}
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="w-5 h-5" />
+                Información de Entrega
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div>
+                <p className="text-sm text-gray-500 uppercase tracking-wide mb-1">
+                  Fecha y Hora
+                </p>
+                <p className="font-medium text-gray-900">
+                  {format(deliveryDate, "EEEE, d 'de' MMMM 'de' yyyy", { locale: es })}
+                </p>
+                <p className="text-sm text-gray-600">
+                  {format(deliveryDate, 'h:mm a', { locale: es })}
+                </p>
+              </div>
+              {(formData?.direccion || formData?.contact_direccion) && (
+                <div>
+                  <p className="text-sm text-gray-500 uppercase tracking-wide mb-1 flex items-center gap-1">
+                    <MapPin className="w-3 h-3" />
+                    Dirección
+                  </p>
+                  <p className="font-medium text-gray-900">
+                    {formData.direccion || formData.contact_direccion}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="w-5 h-5" />
+                Información del Cliente
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {(formData?.nombre || formData?.nombre_completo) && (
+                <div>
+                  <p className="text-sm text-gray-500 uppercase tracking-wide mb-1">
+                    Nombre
+                  </p>
+                  <p className="font-medium text-gray-900">
+                    {formData.nombre || formData.nombre_completo}
+                  </p>
+                </div>
+              )}
+              {(formData?.whatsapp || formData?.contact_whatsapp) && (
+                <div>
+                  <p className="text-sm text-gray-500 uppercase tracking-wide mb-1 flex items-center gap-1">
+                    <Phone className="w-3 h-3" />
+                    WhatsApp
+                  </p>
+                  <p className="font-medium text-gray-900">
+                    {formData.whatsapp || formData.contact_whatsapp}
+                  </p>
+                </div>
+              )}
+              {(formData?.email || formData?.contact_email) && (
+                <div>
+                  <p className="text-sm text-gray-500 uppercase tracking-wide mb-1 flex items-center gap-1">
+                    <Mail className="w-3 h-3" />
+                    Email
+                  </p>
+                  <p className="font-medium text-gray-900">
+                    {formData.email || formData.contact_email}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {formData?.observaciones && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="w-5 h-5" />
+                Observaciones
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded">
+                <p className="text-yellow-800">
+                  {formData.observaciones}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {business && (business.contact_email || business.contact_phone) && (
+          <Card className="bg-blue-50 border-blue-200">
+            <CardContent className="pt-6">
+              <p className="text-sm text-gray-700 mb-3">
+                <strong>¿Tienes preguntas sobre tu pedido?</strong> Contáctanos:
+              </p>
+              <div className="flex flex-wrap gap-4 text-sm">
+                {business.contact_email && (
+                  <a
+                    href={`mailto:${business.contact_email}`}
+                    className="flex items-center gap-2 text-blue-700 hover:text-blue-900"
+                  >
+                    <Mail className="w-4 h-4" />
+                    {business.contact_email}
+                  </a>
+                )}
+                {business.contact_phone && (
+                  <a
+                    href={`tel:${business.contact_phone}`}
+                    className="flex items-center gap-2 text-blue-700 hover:text-blue-900"
+                  >
+                    <Phone className="w-4 h-4" />
+                    {business.contact_phone}
+                  </a>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  )
+}
