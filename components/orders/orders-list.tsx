@@ -19,7 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreVertical, Eye, Calendar, Clock, DollarSign, Package, ExternalLink, FileText } from 'lucide-react'
+import { MoreVertical, Eye, Calendar, Clock, DollarSign, Package, ExternalLink, FileText, Truck, MessageCircle } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
@@ -127,6 +127,13 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           
           const deliveryTimeSlot = data.delivery_time_slot || ''
           const status = order.status as OrderStatus
+          const requiresDelivery = data.requiere_domicilio || data.contact_requiere_domicilio === 'Si'
+          const whatsapp = data.whatsapp || data.contact_whatsapp || data.telefono
+          
+          // Mensaje predeterminado para WhatsApp
+          const whatsappMessage = encodeURIComponent(
+            `Hola ${customerName}, es sobre tu pedido #${order.order_number} del ${format(new Date(order.delivery_date), "d 'de' MMMM", { locale: es })}`
+          )
 
           return (
             <Card key={order.id} className="hover:shadow-lg transition-shadow">
@@ -169,6 +176,29 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {requiresDelivery && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 text-orange-600 bg-orange-50 hover:bg-orange-100 hover:text-orange-700"
+                        title="Requiere domicilio"
+                      >
+                        <Truck className="h-4 w-4" />
+                      </Button>
+                    )}
+
+                    {whatsapp && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 text-green-600 bg-green-50 hover:bg-green-100 hover:text-green-700"
+                        title={`Contactar por WhatsApp: ${whatsapp}`}
+                        onClick={() => window.open(`https://wa.me/57${whatsapp.replace(/\D/g, '')}?text=${whatsappMessage}`, '_blank')}
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                      </Button>
+                    )}
+
                     {(order.payment_proof_url || order.gdrive_file_url) && (
                       <Button
                         variant="ghost" 
