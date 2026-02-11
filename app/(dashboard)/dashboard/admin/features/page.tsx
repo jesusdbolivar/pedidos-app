@@ -7,16 +7,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
 import { DefaultSettingsForm } from '@/components/admin/default-settings-form'
+import { FeaturesTable } from '@/components/admin/features-table'
 
 export default async function FeaturesPage() {
   const supabase = await createClient()
@@ -97,62 +89,7 @@ export default async function FeaturesPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Negocio/emprendimiento</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead className="text-center">Max Negocios</TableHead>
-                <TableHead className="text-center">Max Productos</TableHead>
-                <TableHead className="text-center">Max Formularios</TableHead>
-                <TableHead className="text-center">Max Pedidos/Mes</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {featureFlags && featureFlags.length > 0 ? (
-                featureFlags.map((flag) => {
-                  const tenantStats = stats?.find(s => s.tenant_id === flag.tenant_id)
-                  
-                  return (
-                    <TableRow key={flag.tenant_id}>
-                      <TableCell className="font-medium">
-                        {(flag.tenants as any)?.name || 'N/A'}
-                      </TableCell>
-                      <TableCell>
-                        {(flag.tenants as any)?.email || 'N/A'}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant="secondary">
-                          {tenantStats?.businesses_count || 0} / {flag.max_businesses}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant="secondary">
-                          {tenantStats?.products_count || 0} / {flag.max_products_per_business}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant="secondary">
-                          {tenantStats?.forms_count || 0} / {flag.max_forms_per_business}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant="secondary">
-                          {tenantStats?.orders_month_count || 0} / {flag.max_orders_per_month ?? 500}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
-                    No hay configuraciones de funcionalidades
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <FeaturesTable featureFlags={featureFlags || []} stats={stats} />
         </CardContent>
       </Card>
 
