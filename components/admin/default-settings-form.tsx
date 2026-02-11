@@ -94,8 +94,8 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
                 id="max_businesses"
                 type="number"
                 min="0"
-                value={settings.max_businesses}
-                onChange={(e) => setSettings({ ...settings, max_businesses: parseInt(e.target.value) })}
+                value={settings.max_businesses.toString()}
+                onChange={(e) => setSettings({ ...settings, max_businesses: parseInt(e.target.value) || 0 })}
                 disabled={isLoading}
               />
             </div>
@@ -106,8 +106,8 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
                 id="max_products_per_business"
                 type="number"
                 min="0"
-                value={settings.max_products_per_business}
-                onChange={(e) => setSettings({ ...settings, max_products_per_business: parseInt(e.target.value) })}
+                value={settings.max_products_per_business.toString()}
+                onChange={(e) => setSettings({ ...settings, max_products_per_business: parseInt(e.target.value) || 0 })}
                 disabled={isLoading}
               />
             </div>
@@ -118,8 +118,8 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
                 id="max_forms_per_business"
                 type="number"
                 min="0"
-                value={settings.max_forms_per_business}
-                onChange={(e) => setSettings({ ...settings, max_forms_per_business: parseInt(e.target.value) })}
+                value={settings.max_forms_per_business.toString()}
+                onChange={(e) => setSettings({ ...settings, max_forms_per_business: parseInt(e.target.value) || 0 })}
                 disabled={isLoading}
               />
             </div>
@@ -130,8 +130,8 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
                 id="max_orders_per_month"
                 type="number"
                 min="0"
-                value={settings.max_orders_per_month}
-                onChange={(e) => setSettings({ ...settings, max_orders_per_month: parseInt(e.target.value) })}
+                value={settings.max_orders_per_month.toString()}
+                onChange={(e) => setSettings({ ...settings, max_orders_per_month: parseInt(e.target.value) || 0 })}
                 disabled={isLoading}
               />
             </div>

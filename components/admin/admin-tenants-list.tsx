@@ -298,9 +298,9 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                   id="max_businesses"
                   type="number"
                   min="1"
-                  value={formData.max_businesses}
+                  value={formData.max_businesses.toString()}
                   onChange={(e) =>
-                    setFormData({ ...formData, max_businesses: parseInt(e.target.value) })
+                    setFormData({ ...formData, max_businesses: parseInt(e.target.value) || 0 })
                   }
                 />
               </div>
@@ -313,11 +313,11 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                   id="max_products_per_business"
                   type="number"
                   min="1"
-                  value={formData.max_products_per_business}
+                  value={formData.max_products_per_business.toString()}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      max_products_per_business: parseInt(e.target.value),
+                      max_products_per_business: parseInt(e.target.value) || 0,
                     })
                   }
                 />
@@ -331,11 +331,11 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                   id="max_forms_per_business"
                   type="number"
                   min="1"
-                  value={formData.max_forms_per_business}
+                  value={formData.max_forms_per_business.toString()}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      max_forms_per_business: parseInt(e.target.value),
+                      max_forms_per_business: parseInt(e.target.value) || 0,
                     })
                   }
                 />
@@ -349,11 +349,11 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                    id="max_orders_per_month"
                    type="number"
                    min="0"
-                   value={formData.max_orders_per_month}
+                   value={formData.max_orders_per_month.toString()}
                    onChange={(e) =>
                      setFormData({
                        ...formData,
-                       max_orders_per_month: parseInt(e.target.value),
+                       max_orders_per_month: parseInt(e.target.value) || 0,
                      })
                    }
                  />
