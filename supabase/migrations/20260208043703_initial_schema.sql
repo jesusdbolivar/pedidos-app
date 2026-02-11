@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS public.form_templates (
   slug TEXT UNIQUE NOT NULL,
   is_active BOOLEAN DEFAULT TRUE NOT NULL,
   -- Configuraciones de validación de fecha
-  delivery_min_hours INTEGER DEFAULT 72 NOT NULL,
+  delivery_min_hours INTEGER DEFAULT 0 NOT NULL,
   delivery_time_slots JSONB DEFAULT '[]'::jsonb NOT NULL,
   -- Configuración para venta al por mayor
   wholesale_min_total_quantity INTEGER,

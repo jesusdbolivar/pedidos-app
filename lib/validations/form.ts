@@ -10,7 +10,7 @@ export const formTemplateSchema = z.object({
   type: z.enum(['normal', 'wholesale']),
   slug: z.string().min(3, 'El slug debe tener al menos 3 caracteres')
     .regex(/^[a-z0-9-]+$/, 'Solo minúsculas, números y guiones'),
-  delivery_min_hours: z.coerce.number().int().min(1, 'Mínimo 1 hora'),
+  delivery_min_hours: z.coerce.number().int().min(0, 'Mínimo 0 horas'),
   delivery_time_slots: z.array(timeSlotSchema).min(1, 'Agrega al menos un horario'),
   wholesale_min_total_quantity: z.coerce.number().int().min(1).optional().nullable(),
   gdrive_folder_id: z.string().optional().nullable(),

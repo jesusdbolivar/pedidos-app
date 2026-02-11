@@ -117,9 +117,11 @@ export function ContactInfoSection({
     const timeRanges = timeSlots.map(slot => {
       const [startHour, startMin] = slot.start.split(':').map(Number)
       const [endHour, endMin] = slot.end.split(':').map(Number)
+      const endMinutes = endHour * 60 + endMin
       return {
         start: startHour * 60 + startMin,
-        end: endHour * 60 + endMin,
+        // Si el horario de fin es 00:00, significa medianoche (1440 minutos = 24:00)
+        end: endMinutes === 0 ? 1440 : endMinutes,
       }
     })
 
@@ -155,10 +157,16 @@ export function ContactInfoSection({
       timeInMinutes >= range.start && timeInMinutes <= range.end
     )
 
-    if (selectedDateTime < minDateTime || !matchingRange) {
-      setShowDateWarning(true)
+    // Si delivery_min_hours es 0, solo validar que esté en horario hábil
+    // Si es mayor a 0, validar tanto anticipación como horario
+    if (form.delivery_min_hours === 0) {
+      setShowDateWarning(!matchingRange)
     } else {
-      setShowDateWarning(false)
+      if (selectedDateTime < minDateTime || !matchingRange) {
+        setShowDateWarning(true)
+      } else {
+        setShowDateWarning(false)
+      }
     }
   }, [deliveryDate, form.delivery_time_slots, form.delivery_min_hours])
   
@@ -167,10 +175,10 @@ export function ContactInfoSection({
     if (!value) return 'El número de WhatsApp es requerido'
     
     const cleanValue = value.replace(/\D/g, '')
-    const phoneRegex = /^3[0-9]{9}$/
+    const phoneRegex = /^[0-9]{10}$/
     
     if (!phoneRegex.test(cleanValue)) {
-      return 'El número debe empezar por 3 y tener exactamente 10 dígitos'
+      return 'El número debe tener exactamente 10 dígitos'
     }
     
     return undefined

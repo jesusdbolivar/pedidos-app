@@ -64,7 +64,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       is_active: existingForm.is_active,
     } : {
       type: 'normal' as const,
-      delivery_min_hours: 72,
+      delivery_min_hours: 0,
       delivery_time_slots: [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }],
       delivery_price: 0,
       show_payment_proof: true,
@@ -387,7 +387,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                     <Input
                       id="delivery_min_hours"
                       type="number"
-                      min="1"
+                      min="0"
                       {...register('delivery_min_hours')}
                     />
                     {errors.delivery_min_hours && (
