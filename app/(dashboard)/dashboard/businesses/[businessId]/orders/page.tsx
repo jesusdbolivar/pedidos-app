@@ -40,7 +40,7 @@ export default async function OrdersPage({ params, searchParams }: OrdersPagePro
     .from('orders')
     .select(`
       *,
-      form_template:form_templates!inner(id, name, type, business_id),
+      form_template:form_templates!inner(id, name, type, business_id, whatsapp_message_template),
       items:order_items(
         *,
         product:products(name, image_url)

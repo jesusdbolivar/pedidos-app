@@ -130,9 +130,15 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           const requiresDelivery = data.requiere_domicilio || data.contact_requiere_domicilio === 'Si'
           const whatsapp = data.whatsapp || data.contact_whatsapp || data.telefono
           
-          // Mensaje predeterminado para WhatsApp
+          // Mensaje de WhatsApp usando template personalizado o el predeterminado
+          const messageTemplate = order.form_template?.whatsapp_message_template || 
+            'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}'
+          
           const whatsappMessage = encodeURIComponent(
-            `Hola ${customerName}, es sobre tu pedido #${order.order_number} del ${format(new Date(order.delivery_date), "d 'de' MMMM", { locale: es })}`
+            messageTemplate
+              .replace('{customer_name}', customerName)
+              .replace('{order_number}', order.order_number)
+              .replace('{delivery_date}', format(new Date(order.delivery_date), "d 'de' MMMM", { locale: es }))
           )
 
           return (

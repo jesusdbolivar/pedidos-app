@@ -12,6 +12,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
@@ -62,6 +63,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       delivery_price: existingForm.delivery_price || 0,
       show_payment_proof: existingForm.show_payment_proof ?? true,
       is_active: existingForm.is_active,
+      whatsapp_message_template: existingForm.whatsapp_message_template || 'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}',
     } : {
       type: 'normal' as const,
       delivery_min_hours: 0,
@@ -69,6 +71,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       delivery_price: 0,
       show_payment_proof: true,
       is_active: true,
+      whatsapp_message_template: 'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}',
     },
   })
 
@@ -179,6 +182,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             delivery_price: data.delivery_price,
             show_payment_proof: data.show_payment_proof,
             is_active: data.is_active,
+            whatsapp_message_template: data.whatsapp_message_template,
           })
           .eq('id', existingForm.id)
 
@@ -260,6 +264,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             delivery_price: data.delivery_price,
             show_payment_proof: data.show_payment_proof,
             is_active: data.is_active,
+            whatsapp_message_template: data.whatsapp_message_template,
           })
           .select()
           .single()
@@ -436,6 +441,19 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                   {errors.delivery_price && (
                     <p className="text-sm text-red-500">{errors.delivery_price.message}</p>
                   )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="whatsapp_message_template">Mensaje de WhatsApp</Label>
+                  <Textarea
+                    id="whatsapp_message_template"
+                    rows={3}
+                    placeholder="Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}"
+                    {...register('whatsapp_message_template')}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Variables disponibles: {'{customer_name}'}, {'{order_number}'}, {'{delivery_date}'}
+                  </p>
                 </div>
 
                 <div className="flex items-center space-x-2">
