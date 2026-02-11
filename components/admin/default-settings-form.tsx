@@ -82,7 +82,7 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
         <CardHeader>
           <CardTitle>Configuración por Defecto para Nuevos Usuarios</CardTitle>
           <CardDescription>
-            Estos valores se aplicarán automáticamente cuando se registre un nuevo usuario
+            Estos valores se aplicarán automáticamente cuando se registre un nuevo usuario | 0 = Ilimitado
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
