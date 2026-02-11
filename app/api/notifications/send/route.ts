@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
       .from('orders')
       .select(`
         *,
-        form_template:form_templates(business_id, business:businesses(name, contact_email, contact_phone)),
+        form_template:form_templates(business_id, whatsapp_message_template, business:businesses(name, contact_email, contact_phone)),
         items:order_items(
           *,
           product:products(name)
@@ -65,6 +65,7 @@ export async function POST(request: NextRequest) {
       customerName,
       totalAmount: order.total_amount,
       deliveryDate: `${formattedDate}${deliveryTime}`,
+      deliveryDateRaw: order.delivery_date,
       products: order.items.map((item: any) => ({
         name: item.product.name,
         quantity: item.quantity,
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
       costs: formData.costs,
       observaciones: formData.observaciones,
       paymentProofUrl: order.payment_proof_url,
+      whatsappMessageTemplate: order.form_template?.whatsapp_message_template,
     }
 
     // Enviar notificaciones (Telegram, Google Chat, etc.)

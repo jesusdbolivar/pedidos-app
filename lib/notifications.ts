@@ -6,6 +6,7 @@ interface NotificationData {
   customerName: string
   totalAmount: number
   deliveryDate: string
+  deliveryDateRaw?: string
   products: Array<{ name: string; quantity: number }>
   contact?: {
     nombre: string
@@ -20,6 +21,7 @@ interface NotificationData {
   }
   observaciones?: string
   paymentProofUrl?: string | null
+  whatsappMessageTemplate?: string | null
 }
 
 // Crear cliente admin para leer configuraciones protegidas
@@ -76,11 +78,27 @@ export async function sendTelegramNotification(data: NotificationData) {
   // Formatear el total con separadores de miles
   const totalFormateado = data.totalAmount.toLocaleString('es-CO')
   
+  // Crear enlace de WhatsApp con mensaje personalizado
+  let whatsappLink = ''
+  if (data.contact?.whatsapp) {
+    const messageTemplate = (data.whatsappMessageTemplate && data.whatsappMessageTemplate.trim()) || 
+      'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}'
+    
+    const whatsappMessage = messageTemplate
+      .replace(/{customer_name}/g, data.customerName)
+      .replace(/{order_number}/g, data.orderNumber)
+      .replace(/{delivery_date}/g, data.deliveryDateRaw ? new Date(data.deliveryDateRaw).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) : data.deliveryDate)
+    
+    const encodedMessage = encodeURIComponent(whatsappMessage)
+    const cleanWhatsapp = data.contact.whatsapp.replace(/\D/g, '')
+    whatsappLink = `[WhatsApp: ${data.contact.whatsapp}](https://wa.me/57${cleanWhatsapp}?text=${encodedMessage})`
+  }
+  
   const message = `
 🛍️ *NUEVO PEDIDO* 🛍️
 
 👤 *Cliente:* ${data.customerName}
-${data.contact ? `📱 *WhatsApp:* ${data.contact.whatsapp}
+${data.contact ? `📱 ${whatsappLink || `*WhatsApp:* ${data.contact.whatsapp}`}
 📍 *Dirección:* ${data.contact.direccion}
 ` : ''}📅 *Fecha de entrega:* ${data.deliveryDate}
 🚚 *Domicilio:* ${domicilio}
@@ -159,6 +177,22 @@ export async function sendGoogleChatNotification(data: NotificationData) {
   const totalFormateado = data.totalAmount.toLocaleString('es-CO')
   const domicilio = data.contact?.requiere_domicilio ? 'Sí' : 'No'
   
+  // Construir enlace de WhatsApp
+  let whatsappHtml = ''
+  if (data.contact?.whatsapp) {
+    const messageTemplate = (data.whatsappMessageTemplate && data.whatsappMessageTemplate.trim()) || 
+      'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}'
+    
+    const whatsappMessage = messageTemplate
+      .replace(/{customer_name}/g, data.customerName)
+      .replace(/{order_number}/g, data.orderNumber)
+      .replace(/{delivery_date}/g, data.deliveryDateRaw ? new Date(data.deliveryDateRaw).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) : data.deliveryDate)
+    
+    const encodedMessage = encodeURIComponent(whatsappMessage)
+    const cleanWhatsapp = data.contact.whatsapp.replace(/\D/g, '')
+    whatsappHtml = `<a href="https://wa.me/57${cleanWhatsapp}?text=${encodedMessage}">${data.contact.whatsapp}</a>`
+  }
+  
   // Construir mensaje HTML para Google Chat (usando formato similar a Telegram)
   const productosHtml = data.products.map(p => 
     `• ${p.name} x${p.quantity}`
@@ -168,7 +202,7 @@ export async function sendGoogleChatNotification(data: NotificationData) {
 🛍️ <b>NUEVO PEDIDO</b> 🛍️<br>
 <br>
 👤 <b>Cliente:</b> ${data.customerName}<br>
-${data.contact ? `📱 <b>WhatsApp:</b> ${data.contact.whatsapp}<br>
+${data.contact ? `📱 <b>WhatsApp:</b> ${whatsappHtml || data.contact.whatsapp}<br>
 📍 <b>Dirección:</b> ${data.contact.direccion}<br>
 ` : ''}📅 <b>Fecha de entrega:</b> ${data.deliveryDate}<br>
 🚚 <b>Domicilio:</b> ${domicilio}<br>
