@@ -134,11 +134,14 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           const messageTemplate = order.form_template?.whatsapp_message_template || 
             'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}'
           
+          const trackingLink = `${typeof window !== 'undefined' ? window.location.origin : ''}/track/${order.order_number}`
+          
           const whatsappMessage = encodeURIComponent(
             messageTemplate
               .replace('{customer_name}', customerName)
               .replace('{order_number}', order.order_number)
               .replace('{delivery_date}', format(new Date(order.delivery_date), "d 'de' MMMM", { locale: es }))
+              .replace('{tracking_link}', trackingLink)
           )
 
           return (

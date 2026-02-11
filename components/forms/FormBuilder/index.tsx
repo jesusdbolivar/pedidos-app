@@ -452,7 +452,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                     {...register('whatsapp_message_template')}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Variables disponibles: {'{customer_name}'}, {'{order_number}'}, {'{delivery_date}'}
+                    Variables disponibles: {'{customer_name}'}, {'{order_number}'}, {'{delivery_date}'}, {'{tracking_link}'}
                   </p>
                 </div>
 

@@ -45,7 +45,7 @@ export default function TrackOrderPage() {
               <div>
                 <Input
                   type="text"
-                  placeholder="Ej: ORD-2024-001"
+                  placeholder="Ej: PED-2024-001"
                   value={orderNumber}
                   onChange={(e) => setOrderNumber(e.target.value)}
                   className="text-lg"

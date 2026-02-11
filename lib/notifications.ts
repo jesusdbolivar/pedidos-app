@@ -84,10 +84,13 @@ export async function sendTelegramNotification(data: NotificationData) {
     const messageTemplate = (data.whatsappMessageTemplate && data.whatsappMessageTemplate.trim()) || 
       'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}'
     
+    const trackingLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/track/${data.orderNumber}`
+    
     const whatsappMessage = messageTemplate
       .replace(/{customer_name}/g, data.customerName)
       .replace(/{order_number}/g, data.orderNumber)
       .replace(/{delivery_date}/g, data.deliveryDateRaw ? new Date(data.deliveryDateRaw).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) : data.deliveryDate)
+      .replace(/{tracking_link}/g, trackingLink)
     
     const encodedMessage = encodeURIComponent(whatsappMessage)
     const cleanWhatsapp = data.contact.whatsapp.replace(/\D/g, '')
@@ -183,10 +186,13 @@ export async function sendGoogleChatNotification(data: NotificationData) {
     const messageTemplate = (data.whatsappMessageTemplate && data.whatsappMessageTemplate.trim()) || 
       'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}'
     
+    const trackingLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/track/${data.orderNumber}`
+    
     const whatsappMessage = messageTemplate
       .replace(/{customer_name}/g, data.customerName)
       .replace(/{order_number}/g, data.orderNumber)
       .replace(/{delivery_date}/g, data.deliveryDateRaw ? new Date(data.deliveryDateRaw).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) : data.deliveryDate)
+      .replace(/{tracking_link}/g, trackingLink)
     
     const encodedMessage = encodeURIComponent(whatsappMessage)
     const cleanWhatsapp = data.contact.whatsapp.replace(/\D/g, '')
