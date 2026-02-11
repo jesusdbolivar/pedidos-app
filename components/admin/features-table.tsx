@@ -88,22 +88,22 @@ export function FeaturesTable({ featureFlags, stats }: FeaturesTableProps) {
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant="secondary">
-                      {tenantStats?.businesses_count || 0} / {flag.max_businesses === -1 ? 'Ilimitado' : flag.max_businesses}
+                      {tenantStats?.businesses_count || 0} / {flag.max_businesses === 0 ? 'Ilimitado' : flag.max_businesses}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant="secondary">
-                      {tenantStats?.products_count || 0} / {flag.max_products_per_business === -1 ? 'Ilimitado' : flag.max_products_per_business}
+                      {tenantStats?.products_count || 0} / {flag.max_products_per_business === 0 ? 'Ilimitado' : flag.max_products_per_business}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant="secondary">
-                      {tenantStats?.forms_count || 0} / {flag.max_forms_per_business === -1 ? 'Ilimitado' : flag.max_forms_per_business}
+                      {tenantStats?.forms_count || 0} / {flag.max_forms_per_business === 0 ? 'Ilimitado' : flag.max_forms_per_business}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant="secondary">
-                      {tenantStats?.orders_month_count || 0} / {flag.max_orders_per_month === -1 ? 'Ilimitado' : (flag.max_orders_per_month ?? 500)}
+                      {tenantStats?.orders_month_count || 0} / {flag.max_orders_per_month === 0 ? 'Ilimitado' : (flag.max_orders_per_month ?? 500)}
                     </Badge>
                   </TableCell>
                 </TableRow>
