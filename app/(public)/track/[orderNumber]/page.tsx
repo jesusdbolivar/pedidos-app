@@ -132,6 +132,28 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
                     </p>
                   </div>
                 ))}
+                
+                {/* Subtotales y costos */}
+                <div className="space-y-2 pt-4 border-t">
+                  {formData?.costs?.subtotal && (
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-600">Subtotal:</span>
+                      <span className="font-medium text-gray-900">
+                        ${formData.costs.subtotal.toLocaleString('es-CO')}
+                      </span>
+                    </div>
+                  )}
+                  
+                  {formData?.costs?.delivery_cost && formData.costs.delivery_cost > 0 && (
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-600">Domicilio:</span>
+                      <span className="font-medium text-gray-900">
+                        ${formData.costs.delivery_cost.toLocaleString('es-CO')}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                
                 <div className="flex justify-between items-center pt-4 border-t-2 border-blue-600">
                   <span className="text-lg font-bold text-gray-900">Total:</span>
                   <span className="text-2xl font-bold text-blue-600">
