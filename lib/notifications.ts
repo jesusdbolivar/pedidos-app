@@ -82,7 +82,7 @@ export async function sendTelegramNotification(data: NotificationData) {
   let whatsappLink = ''
   if (data.contact?.whatsapp) {
     const messageTemplate = (data.whatsappMessageTemplate && data.whatsappMessageTemplate.trim()) || 
-      'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}'
+      'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?'
     
     const trackingLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/track/${data.orderNumber}`
     
@@ -184,7 +184,7 @@ export async function sendGoogleChatNotification(data: NotificationData) {
   let whatsappHtml = ''
   if (data.contact?.whatsapp) {
     const messageTemplate = (data.whatsappMessageTemplate && data.whatsappMessageTemplate.trim()) || 
-      'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}'
+      'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?'
     
     const trackingLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/track/${data.orderNumber}`
     

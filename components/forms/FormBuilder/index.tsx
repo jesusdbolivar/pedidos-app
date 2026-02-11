@@ -63,7 +63,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       delivery_price: existingForm.delivery_price || 0,
       show_payment_proof: existingForm.show_payment_proof ?? true,
       is_active: existingForm.is_active,
-      whatsapp_message_template: existingForm.whatsapp_message_template || 'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}',
+      whatsapp_message_template: existingForm.whatsapp_message_template || 'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?',
     } : {
       type: 'normal' as const,
       delivery_min_hours: 0,
@@ -71,7 +71,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       delivery_price: 0,
       show_payment_proof: true,
       is_active: true,
-      whatsapp_message_template: 'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}',
+      whatsapp_message_template: 'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?',
     },
   })
 
@@ -447,8 +447,8 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                   <Label htmlFor="whatsapp_message_template">Mensaje de WhatsApp</Label>
                   <Textarea
                     id="whatsapp_message_template"
-                    rows={3}
-                    placeholder="Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}"
+                    rows={5}
+                    placeholder="Hola {customer_name}, &#10;&#10;Te contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.&#10;&#10;Puedes ver el estado de tu pedido aquí: {tracking_link}&#10;&#10;¿Tienes alguna pregunta?"
                     {...register('whatsapp_message_template')}
                   />
                   <p className="text-xs text-muted-foreground">

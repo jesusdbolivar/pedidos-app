@@ -132,7 +132,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           
           // Mensaje de WhatsApp usando template personalizado o el predeterminado
           const messageTemplate = order.form_template?.whatsapp_message_template || 
-            'Hola {customer_name}, es sobre tu pedido #{order_number} del {delivery_date}'
+            'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?'
           
           const trackingLink = `${typeof window !== 'undefined' ? window.location.origin : ''}/track/${order.order_number}`
           
