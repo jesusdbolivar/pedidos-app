@@ -106,7 +106,9 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
             <DialogTitle>Crear Nuevo Negocio</DialogTitle>
             <DialogDescription>
               {canCreate
-                ? `Tienes ${currentCount} de ${maxCount} negocios creados`
+                ? maxCount === 0 
+                  ? `Tienes ${currentCount} negocios (Ilimitado)`
+                  : `Tienes ${currentCount} de ${maxCount} negocios creados`
                 : `Has alcanzado el límite de ${maxCount} negocios`}
             </DialogDescription>
           </DialogHeader>

@@ -46,7 +46,7 @@ export default async function ProductsPage({ params }: ProductsPageProps) {
     .single()
 
   const productCount = products?.length || 0
-  const maxProducts = features?.max_products_per_business || 100
+  const maxProducts = features?.max_products_per_business ?? 100
   const canCreateMore = maxProducts === 0 ? true : productCount < maxProducts
 
   return (

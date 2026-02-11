@@ -191,7 +191,9 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
             <DialogTitle>Crear Nuevo Producto</DialogTitle>
             <DialogDescription>
               {canCreate
-                ? `Tienes ${currentCount} de ${maxCount} productos`
+                ? maxCount === 0 
+                  ? `Tienes ${currentCount} productos (Ilimitado)`
+                  : `Tienes ${currentCount} de ${maxCount} productos`
                 : `Has alcanzado el límite de ${maxCount} productos`}
             </DialogDescription>
           </DialogHeader>

@@ -45,7 +45,7 @@ export default async function FormsPage({ params }: FormsPageProps) {
     .single()
 
   const formCount = forms?.length || 0
-  const maxForms = features?.max_forms_per_business || 10
+  const maxForms = features?.max_forms_per_business ?? 10
   const canCreateMore = (maxForms === 0 ? true : formCount < maxForms) && features?.feature_custom_form_builder
 
   return (
@@ -117,7 +117,9 @@ export default async function FormsPage({ params }: FormsPageProps) {
         <Card className="border-orange-200 bg-orange-50">
           <CardContent className="pt-6">
             <p className="text-sm text-orange-700">
-              Has alcanzado el límite de {maxForms} formularios por negocio
+              {maxForms === 0 
+                ? `Tienes ${formCount} formularios (Ilimitado)` 
+                : `Has alcanzado el límite de ${maxForms} formularios por negocio`}
             </p>
           </CardContent>
         </Card>

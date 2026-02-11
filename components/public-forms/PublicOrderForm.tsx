@@ -153,7 +153,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
           ).data?.map((f) => f.id) || []
         )
 
-      const maxOrders = features?.max_orders_per_month || 500
+      const maxOrders = features?.max_orders_per_month ?? 500
       if (maxOrders !== 0 && monthOrderCount !== null && monthOrderCount >= maxOrders) {
         throw new Error(`Este negocio ha alcanzado su límite de ${maxOrders} pedidos por mes. Por favor, intenta nuevamente el próximo mes.`)
       }

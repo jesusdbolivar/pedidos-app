@@ -233,7 +233,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
           .select('*', { count: 'exact', head: true })
           .eq('business_id', businessId)
 
-        const maxForms = features?.max_forms_per_business || 10
+        const maxForms = features?.max_forms_per_business ?? 10
         if (maxForms !== 0 && formCount !== null && formCount >= maxForms) {
           throw new Error(`Has alcanzado el límite de ${maxForms} formularios por negocio`)
         }
