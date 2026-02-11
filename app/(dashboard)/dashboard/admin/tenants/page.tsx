@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import {
   Card,
   CardContent,
@@ -7,7 +8,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { AdminTenantsList } from '@/components/admin/admin-tenants-list'
+import { Trash2 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +33,7 @@ export default async function TenantsPage() {
     redirect('/dashboard')
   }
 
-  // Obtener todos los tenants
+  // Obtener todos los tenants activos (no eliminados)
   const { data: tenants, error } = await supabase
     .from('tenants')
     .select(`
@@ -46,6 +49,7 @@ export default async function TenantsPage() {
           feature_google_chat_notifications
         )
       `)
+    .is('deleted_at', null)
     .order('created_at', { ascending: false })
 
   if (error) {
@@ -54,11 +58,19 @@ export default async function TenantsPage() {
 
   return (
     <div className="container mx-auto py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold">Gestión de Usuarios</h1>
-        <p className="text-muted-foreground mt-2">
-          Administra todos los usuarios y tenants del sistema
-        </p>
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Gestión de Usuarios</h1>
+          <p className="text-muted-foreground mt-2">
+            Administra todos los usuarios y tenants del sistema
+          </p>
+        </div>
+        <Button variant="outline" asChild>
+          <Link href="/dashboard/admin/deleted-tenants">
+            <Trash2 className="h-4 w-4 mr-2" />
+            Ver Eliminados
+          </Link>
+        </Button>
       </div>
 
       <Card>

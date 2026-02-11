@@ -23,15 +23,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Settings, Loader2 } from 'lucide-react'
+import { Settings, Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { Pagination } from '@/components/ui/pagination'
 import { FormattedDate } from '@/components/ui/formatted-date'
+import { DeleteTenantDialog } from './delete-tenant-dialog'
+import { updateTenantSettings } from '@/app/(dashboard)/dashboard/admin/tenants/actions'
 
 interface Tenant {
   id: string
   email: string
+  name: string
   status: 'active' | 'suspended' | 'inactive'
   created_at: string
   feature_flags: {
@@ -54,6 +57,7 @@ interface AdminTenantsListProps {
 
 export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
   const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null)
+  const [tenantToDelete, setTenantToDelete] = useState<Tenant | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -133,25 +137,11 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
 
     setIsLoading(true)
     try {
-      // Update tenant status
-      const { error: tenantError } = await supabase
-        .from('tenants')
-        .update({ status: formData.status })
-        .eq('id', selectedTenant.id)
+      const result = await updateTenantSettings(selectedTenant.id, formData)
 
-      if (tenantError) throw tenantError
-
-      // Update feature flags
-      const { status, ...flagsData } = formData
-      const { error } = await supabase
-        .from('feature_flags')
-        .upsert({
-          tenant_id: selectedTenant.id,
-          ...flagsData,
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'tenant_id' })
-
-      if (error) throw error
+      if (result.error) {
+        throw new Error(result.error)
+      }
 
       toast.success('Configuración actualizada')
       handleCloseDialog()
@@ -241,14 +231,24 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                   </div>
                 )}
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleOpenDialog(tenant)}
-              >
-                <Settings className="h-4 w-4 mr-2" />
-                Configurar
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleOpenDialog(tenant)}
+                >
+                  <Settings className="h-4 w-4 mr-2" />
+                  Configurar
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setTenantToDelete(tenant)}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           )
         })}
@@ -437,6 +437,12 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+      <DeleteTenantDialog
+        tenant={tenantToDelete}
+        open={!!tenantToDelete}
+        onOpenChange={(open) => !open && setTenantToDelete(null)}
+      />
 
         {tenants.length === 0 && (
           <p className="text-center text-muted-foreground py-8">
