@@ -27,10 +27,12 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased flex flex-col min-h-screen`}
       >
         <LoadingIndicator />
-        {children}
+        <div className="flex-1">
+          {children}
+        </div>
         <Toaster />
       </body>
     </html>
