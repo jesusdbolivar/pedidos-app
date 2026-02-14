@@ -56,13 +56,22 @@ export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDi
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Fecha de entrega:</span>
                 <span className="font-medium">
-                  <FormattedDate date={order.delivery_date} formatStr="d 'de' MMMM, yyyy HH:mm" />
+                  <FormattedDate date={order.delivery_date} formatStr="d 'de' MMMM, yyyy" />
+                  {order.delivery_date_type !== 'date' && (
+                    <span className="ml-2">
+                      a las {format(new Date(order.delivery_date), 'h:mm a', { locale: es })}
+                    </span>
+                  )}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Horario de entrega:</span>
-                <span className="font-medium">{deliveryTimeSlot}</span>
-              </div>
+              {order.delivery_date_type !== 'date' && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Horario de entrega:</span>
+                  <span className="font-medium">
+                    {format(new Date(order.delivery_date), 'h:mm a', { locale: es })}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Formulario:</span>
                 <span className="font-medium">{order.form_template.name}</span>
@@ -102,7 +111,18 @@ export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDi
                     <span className="text-muted-foreground capitalize">
                       {key.replace(/_/g, ' ')}:
                     </span>
-                    <span className="font-medium text-right">{String(displayValue)}</span>
+                    {key === 'observaciones' && typeof value === 'string' && value.length > 50 ? (
+                      <div className="text-right max-w-xs">
+                        <textarea
+                          readOnly
+                          value={value}
+                          className="w-full text-sm bg-transparent border-none resize-none font-bold text-right"
+                          rows={Math.min(Math.ceil(value.length / 40), 5)} // Dynamic rows based on content length
+                        />
+                      </div>
+                    ) : (
+                      <span className="font-bold text-right">{displayValue}</span>
+                    )}
                   </div>
                 )
               })}

@@ -73,7 +73,6 @@ export async function POST(request: NextRequest) {
         name: item.product.name,
         quantity: item.quantity,
       })),
-      contact: formData.contact,
       costs: formData.costs,
       observaciones: formData.observaciones,
       paymentProofUrl: order.payment_proof_url,
