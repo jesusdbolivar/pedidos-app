@@ -210,10 +210,20 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                         <Calendar className="h-4 w-4 flex-shrink-0" />
                         <FormattedDate date={order.delivery_date} formatStr="d MMM" />
                       </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Clock className="h-4 w-4 flex-shrink-0" />
-                        <FormattedDate date={order.delivery_date} formatStr="HH:mm" />
-                      </div>
+                      {order.delivery_date_type !== 'date' && (
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Clock className="h-4 w-4 flex-shrink-0" />
+                          
+                          {(() => {
+                            const date = new Date(order.delivery_date)
+                            const hours = date.getUTCHours()
+                            const minutes = date.getUTCMinutes()
+                            const period = hours >= 12 ? 'p. m.' : 'a. m.'
+                            const displayHours = hours % 12 || 12
+                            return `${displayHours}:${minutes.toString().padStart(2, '0')} ${period}`
+                          })()}
+                        </div>
+                      )}
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Package className="h-4 w-4 flex-shrink-0" />
                         <span>{totalItems} prod</span>
@@ -230,7 +240,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                       <div className="text-xs sm:text-sm min-w-0 flex-1">
                         <p className="font-medium truncate">{customerName}</p>
                         <p className="text-xs text-muted-foreground">
-                          Pedido <FormattedDate date={order.created_at} formatStr="d MMM, yyyy" />
+                          Pedido realizado el: <FormattedDate date={order.created_at} formatStr="d MMM, yyyy" />
                         </p>
                       </div>
 

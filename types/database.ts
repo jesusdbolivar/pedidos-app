@@ -177,6 +177,7 @@ export interface Order {
   customer_id: string
   order_number: string
   delivery_date: string
+  delivery_date_type: 'date' | 'datetime'
   total_amount: number
   order_type: OrderType
   form_data: Json

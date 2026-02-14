@@ -52,7 +52,9 @@ export async function POST(request: NextRequest) {
                         formData.name ||
                         'Cliente'
 
-    const deliveryDateStr = format(new Date(order.delivery_date), "EEEE d 'de' MMMM 'a las' h:mm a", { locale: es })
+    const deliveryDateStr = order.delivery_date_type === 'date'
+      ? format(new Date(order.delivery_date), "EEEE d 'de' MMMM", { locale: es })
+      : format(new Date(order.delivery_date), "EEEE d 'de' MMMM 'a las' h:mm a", { locale: es })
     // Capitalizar primera letra
     const formattedDate = deliveryDateStr.charAt(0).toUpperCase() + deliveryDateStr.slice(1)
     
@@ -66,6 +68,7 @@ export async function POST(request: NextRequest) {
       totalAmount: order.total_amount,
       deliveryDate: `${formattedDate}${deliveryTime}`,
       deliveryDateRaw: order.delivery_date,
+      deliveryDateType: order.delivery_date_type,
       products: order.items.map((item: any) => ({
         name: item.product.name,
         quantity: item.quantity,
@@ -103,6 +106,7 @@ export async function POST(request: NextRequest) {
               order_number: order.order_number,
               total_amount: order.total_amount,
               delivery_date: order.delivery_date,
+              delivery_date_type: order.delivery_date_type,
             },
             customer: {
               nombre: customerName,

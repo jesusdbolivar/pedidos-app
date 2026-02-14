@@ -243,6 +243,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
           customer_id: customerId,
           order_type: form.type,
           delivery_date: data.delivery_date,
+          delivery_date_type: form.delivery_date_type,
           total_amount: totalPrice,
           form_data: {
             ...data.customer_data,

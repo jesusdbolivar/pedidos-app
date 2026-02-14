@@ -11,15 +11,22 @@ export function generateOrderConfirmationEmail(data: OrderEmailData): string {
   } = data;
 
   // Formatear fecha
-  const deliveryDate = new Date(order.delivery_date).toLocaleString('es-CO', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
+  const deliveryDate = order.delivery_date_type === 'date'
+    ? new Date(order.delivery_date).toLocaleString('es-CO', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : new Date(order.delivery_date).toLocaleString('es-CO', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
 
   return `
 <!DOCTYPE html>

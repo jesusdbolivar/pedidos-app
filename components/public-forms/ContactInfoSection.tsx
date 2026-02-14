@@ -488,7 +488,7 @@ export function ContactInfoSection({
                       </>
                     )}
                   </ul>
-                  <p className="mt-2">
+                  <p className="mt-2 font-bold">
                     {form.delivery_date_type === 'date' 
                       ? 'Fecha válida a partir de hoy'
                       : `La fecha más pronta posible dentro de nuestro horario es: ${nextValidDateTime}`

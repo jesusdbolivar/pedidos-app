@@ -7,6 +7,7 @@ interface NotificationData {
   totalAmount: number
   deliveryDate: string
   deliveryDateRaw?: string
+  deliveryDateType?: 'date' | 'datetime'
   products: Array<{ name: string; quantity: number }>
   contact?: {
     nombre: string
@@ -89,7 +90,10 @@ export async function sendTelegramNotification(data: NotificationData) {
     const whatsappMessage = messageTemplate
       .replace(/{customer_name}/g, data.customerName)
       .replace(/{order_number}/g, data.orderNumber)
-      .replace(/{delivery_date}/g, data.deliveryDateRaw ? new Date(data.deliveryDateRaw).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) : data.deliveryDate)
+      .replace(/{delivery_date}/g, data.deliveryDateType === 'date'
+        ? new Date(data.deliveryDateRaw || data.deliveryDate).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })
+        : new Date(data.deliveryDateRaw || data.deliveryDate).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) + ' a las ' + new Date(data.deliveryDateRaw || data.deliveryDate).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: true })
+      )
       .replace(/{tracking_link}/g, trackingLink)
     
     const encodedMessage = encodeURIComponent(whatsappMessage)
@@ -191,7 +195,10 @@ export async function sendGoogleChatNotification(data: NotificationData) {
     const whatsappMessage = messageTemplate
       .replace(/{customer_name}/g, data.customerName)
       .replace(/{order_number}/g, data.orderNumber)
-      .replace(/{delivery_date}/g, data.deliveryDateRaw ? new Date(data.deliveryDateRaw).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) : data.deliveryDate)
+      .replace(/{delivery_date}/g, data.deliveryDateType === 'date'
+        ? new Date(data.deliveryDateRaw || data.deliveryDate).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })
+        : new Date(data.deliveryDateRaw || data.deliveryDate).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) + ' a las ' + new Date(data.deliveryDateRaw || data.deliveryDate).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: true })
+      )
       .replace(/{tracking_link}/g, trackingLink)
     
     const encodedMessage = encodeURIComponent(whatsappMessage)

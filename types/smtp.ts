@@ -42,6 +42,7 @@ export interface OrderEmailData {
     order_number: string;
     total_amount: number;
     delivery_date: string;
+    delivery_date_type: 'date' | 'datetime';
   };
   customer: {
     nombre: string;

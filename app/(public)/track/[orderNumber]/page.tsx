@@ -179,9 +179,11 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
                 <p className="font-medium text-gray-900">
                   {format(deliveryDate, "EEEE, d 'de' MMMM 'de' yyyy", { locale: es })}
                 </p>
-                <p className="text-sm text-gray-600">
-                  {format(deliveryDate, 'h:mm a', { locale: es })}
-                </p>
+                {order.delivery_date_type !== 'date' && (
+                  <p className="text-sm text-gray-600">
+                    {format(deliveryDate, 'h:mm a', { locale: es })}
+                  </p>
+                )}
               </div>
               {(formData?.direccion || formData?.contact_direccion) && (
                 <div>
