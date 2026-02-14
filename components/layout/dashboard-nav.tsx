@@ -125,10 +125,8 @@ export function DashboardNav() {
       .is('deleted_at', null)
       .order('name')
     
-    // Si no es superadmin, filtrar por tenant_id
-    if (!isSuperAdmin) {
-      query = query.eq('tenant_id', user.id)
-    }
+    // Filtrar siempre por tenant_id del usuario (incluso superadmins)
+    query = query.eq('tenant_id', user.id)
     
     const { data } = await query
     
