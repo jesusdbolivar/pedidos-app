@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import Link from 'next/link'
 import { OrderStatusTimeline } from '@/components/orders/order-status-timeline'
-import { Package, Calendar, MapPin, Phone, Mail, FileText, Building2 } from 'lucide-react'
+import { Package, Calendar, MapPin, Phone, Mail, FileText, Building2, PlusCircle } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 
@@ -252,8 +254,8 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded">
-                <p className="text-yellow-800">
+              <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded max-h-48 overflow-auto">
+                <p className="text-yellow-800 whitespace-pre-line break-words">
                   {formData.observaciones}
                 </p>
               </div>
@@ -290,6 +292,24 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
             </CardContent>
           </Card>
         )}
+
+        <div className="mt-6">
+          <Card>
+            <CardContent className="flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="text-left">
+                <h3 className="text-lg font-semibold">¿Eres un negocio o emprendedor?</h3>
+                <p className="text-sm text-muted-foreground">Crea tu propio formulario de pedidos gratis y recibe pedidos directamente.</p>
+              </div>
+              <div className="w-full md:w-auto">
+                <Link href="/register">
+                  <Button className="w-full md:w-auto" variant="default">
+                    <PlusCircle className="mr-2 h-4 w-4" /> Crear mi formulario gratis
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   )

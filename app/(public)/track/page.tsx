@@ -6,6 +6,7 @@ import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import Link from 'next/link'
 
 export default function TrackOrderPage() {
   const [orderNumber, setOrderNumber] = useState('')
@@ -63,6 +64,24 @@ export default function TrackOrderPage() {
         <div className="mt-6 text-center text-sm text-gray-500">
           <p>¿No encuentras tu número de pedido?</p>
           <p>Revisa tu correo electrónico de confirmación</p>
+        </div>
+
+        <div className="mt-6">
+          <Card className="shadow-sm border">
+            <CardContent className="p-4 flex flex-col items-center md:flex-row md:justify-between gap-4">
+              <div className="text-center md:text-left">
+                <h3 className="text-lg font-semibold">¿Eres un negocio o emprendedor?</h3>
+                <p className="text-sm text-muted-foreground mt-1">Crea tu propio formulario de pedidos gratis y recibe pedidos directamente.</p>
+              </div>
+              <div className="w-full md:w-auto">
+                <Link href="/register">
+                  <Button aria-label="Crear formulario gratis" className="w-full md:w-auto mt-3 md:mt-0" variant="default">
+                    Crear mi formulario gratis
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

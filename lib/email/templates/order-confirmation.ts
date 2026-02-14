@@ -198,7 +198,7 @@ export function generateOrderConfirmationEmail(data: OrderEmailData): string {
                   📝 Observaciones
                 </h2>
                 <div style="background-color: #fffbeb; border-left: 4px solid #f59e0b; padding: 20px; border-radius: 4px;">
-                  <p style="margin: 0; color: #78350f; font-size: 14px; line-height: 1.6;">
+                  <p style="margin: 0; color: #78350f; font-size: 14px; line-height: 1.6; white-space: pre-line; word-break: break-word;">
                     ${data.observaciones}
                   </p>
                 </div>
