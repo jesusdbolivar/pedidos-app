@@ -99,19 +99,10 @@ export function DashboardNav() {
   }, [pathname, isMobile])
 
   useEffect(() => {
-    const checkAdmin = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        const { data } = await supabase
-          .from('admin_users')
-          .select('is_super_admin')
-          .eq('user_id', user.id)
-          .single()
-      }
+    if (!loading) {
+      loadBusinesses()
     }
-    checkAdmin()
-    loadBusinesses()
-  }, [supabase])
+  }, [isSuperAdmin, loading])
 
   // Auto-expandir negocios si estamos en una ruta de negocio
   useEffect(() => {
@@ -122,11 +113,24 @@ export function DashboardNav() {
 
   const loadBusinesses = async () => {
     setLoadingBusinesses(true)
-    const { data } = await supabase
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      setLoadingBusinesses(false)
+      return
+    }
+    
+    let query = supabase
       .from('businesses')
       .select('id, name')
       .is('deleted_at', null)
       .order('name')
+    
+    // Si no es superadmin, filtrar por tenant_id
+    if (!isSuperAdmin) {
+      query = query.eq('tenant_id', user.id)
+    }
+    
+    const { data } = await query
     
     if (data) {
       setBusinesses(data as Business[])
