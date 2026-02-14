@@ -135,6 +135,7 @@ export interface FormTemplate {
   is_active: boolean
   delivery_min_hours: number
   delivery_time_slots: DeliveryTimeSlot[]
+  delivery_date_type: 'date' | 'datetime'
   wholesale_min_total_quantity: number | null
   gdrive_folder_id: string | null
   delivery_price: number

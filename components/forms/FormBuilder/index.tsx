@@ -58,6 +58,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       type: existingForm.type,
       delivery_min_hours: existingForm.delivery_min_hours,
       delivery_time_slots: existingForm.delivery_time_slots || [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }],
+      delivery_date_type: existingForm?.delivery_date_type || 'date',
       wholesale_min_total_quantity: existingForm.wholesale_min_total_quantity,
       gdrive_folder_id: existingForm.gdrive_folder_id,
       delivery_price: existingForm.delivery_price || 0,
@@ -68,6 +69,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       type: 'normal' as const,
       delivery_min_hours: 0,
       delivery_time_slots: [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }],
+      delivery_date_type: 'date' as const,
       delivery_price: 0,
       show_payment_proof: true,
       is_active: true,
@@ -177,6 +179,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             slug: data.slug,
             delivery_min_hours: data.delivery_min_hours,
             delivery_time_slots: data.delivery_time_slots,
+            delivery_date_type: data.delivery_date_type,
             wholesale_min_total_quantity: data.type === 'wholesale' ? data.wholesale_min_total_quantity : null,
             gdrive_folder_id: data.gdrive_folder_id || null,
             delivery_price: data.delivery_price,
@@ -259,6 +262,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             slug: data.slug,
             delivery_min_hours: data.delivery_min_hours,
             delivery_time_slots: data.delivery_time_slots,
+            delivery_date_type: data.delivery_date_type,
             wholesale_min_total_quantity: data.type === 'wholesale' ? data.wholesale_min_total_quantity : null,
             gdrive_folder_id: data.gdrive_folder_id || null,
             delivery_price: data.delivery_price,
@@ -441,6 +445,25 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                   {errors.delivery_price && (
                     <p className="text-sm text-red-500">{errors.delivery_price.message}</p>
                   )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="delivery_date_type">Tipo de Fecha de Entrega</Label>
+                  <Select
+                    value={watch('delivery_date_type')}
+                    onValueChange={(value: any) => setValue('delivery_date_type', value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="datetime">Fecha y Hora</SelectItem>
+                      <SelectItem value="date">Solo Fecha</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Elige si los clientes deben seleccionar fecha y hora, o solo la fecha de entrega.
+                  </p>
                 </div>
 
                 <div className="space-y-2">

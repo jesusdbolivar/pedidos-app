@@ -100,34 +100,48 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
       }
     }
 
-    // Validar fecha de entrega (debe ser al menos delivery_min_hours en el futuro)
+    // Validar fecha de entrega
     const deliveryDateTime = new Date(data.delivery_date)
-    const minDateTime = addHours(new Date(), form.delivery_min_hours)
-    if (deliveryDateTime < minDateTime) {
-      const message = form.delivery_min_hours === 0 
-        ? 'La fecha de entrega debe ser en el futuro'
-        : `La entrega debe ser al menos ${form.delivery_min_hours} horas después`
-      toast.error(message)
-      return
+    if (form.delivery_date_type === 'date') {
+      // Para solo fecha, validar que sea hoy o en el futuro
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+      const selectedDate = new Date(data.delivery_date + 'T00:00')
+      if (selectedDate < today) {
+        toast.error('La fecha de entrega debe ser hoy o en el futuro')
+        return
+      }
+    } else {
+      // Para fecha y hora, validar horas mínimas de anticipación
+      const minDateTime = addHours(new Date(), form.delivery_min_hours)
+      if (deliveryDateTime < minDateTime) {
+        const message = form.delivery_min_hours === 0 
+          ? 'La fecha de entrega debe ser en el futuro'
+          : `La entrega debe ser al menos ${form.delivery_min_hours} horas después`
+        toast.error(message)
+        return
+      }
     }
 
-    // Validar que la hora esté dentro de los horarios disponibles
-    const selectedTime = deliveryDateTime.getHours() * 60 + deliveryDateTime.getMinutes()
-    const timeSlots = form.delivery_time_slots && form.delivery_time_slots.length > 0
-      ? form.delivery_time_slots
-      : [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }]
+    // Validar que la hora esté dentro de los horarios disponibles (solo para fecha y hora)
+    if (form.delivery_date_type !== 'date') {
+      const selectedTime = deliveryDateTime.getHours() * 60 + deliveryDateTime.getMinutes()
+      const timeSlots = form.delivery_time_slots && form.delivery_time_slots.length > 0
+        ? form.delivery_time_slots
+        : [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }]
 
-    const isInSlot = timeSlots.some(slot => {
-      const [startHour, startMin] = slot.start.split(':').map(Number)
-      const [endHour, endMin] = slot.end.split(':').map(Number)
-      const startMinutes = startHour * 60 + startMin
-      const endMinutes = endHour * 60 + endMin === 0 ? 1440 : endHour * 60 + endMin
-      return selectedTime >= startMinutes && selectedTime <= endMinutes
-    })
+      const isInSlot = timeSlots.some(slot => {
+        const [startHour, startMin] = slot.start.split(':').map(Number)
+        const [endHour, endMin] = slot.end.split(':').map(Number)
+        const startMinutes = startHour * 60 + startMin
+        const endMinutes = endHour * 60 + endMin === 0 ? 1440 : endHour * 60 + endMin
+        return selectedTime >= startMinutes && selectedTime <= endMinutes
+      })
 
-    if (!isInSlot) {
-      toast.error('La hora seleccionada no está dentro de los horarios de entrega disponibles')
-      return
+      if (!isInSlot) {
+        toast.error('La hora seleccionada no está dentro de los horarios de entrega disponibles')
+        return
+      }
     }
 
     setIsLoading(true)
