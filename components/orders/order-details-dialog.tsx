@@ -80,12 +80,29 @@ export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDi
             <CardContent className="space-y-2 text-sm">
               {Object.entries(data).map(([key, value]) => {
                 if (key === 'delivery_time_slot') return null // Skip internal field
+                
+                // Handle object values specially
+                let displayValue = value
+                if (typeof value === 'object' && value !== null) {
+                  if (key === 'costs' && 'subtotal' in value) {
+                    const costs = value as { subtotal?: number; delivery_cost?: number; total?: number }
+                    displayValue = `Subtotal: $${(costs.subtotal || 0).toLocaleString('es-CO')}, Domicilio: $${(costs.delivery_cost || 0).toLocaleString('es-CO')}, Total: $${(costs.total || 0).toLocaleString('es-CO')}`
+                  } else if (key === 'contact' && 'nombre' in value) {
+                    const contact = value as { nombre?: string; whatsapp?: string; direccion?: string }
+                    displayValue = `${contact.nombre || ''} - ${contact.whatsapp || ''} - ${contact.direccion || ''}`
+                  } else {
+                    displayValue = JSON.stringify(value)
+                  }
+                } else {
+                  displayValue = String(value)
+                }
+                
                 return (
                   <div key={key} className="flex justify-between">
                     <span className="text-muted-foreground capitalize">
                       {key.replace(/_/g, ' ')}:
                     </span>
-                    <span className="font-medium text-right">{String(value)}</span>
+                    <span className="font-medium text-right">{String(displayValue)}</span>
                   </div>
                 )
               })}
