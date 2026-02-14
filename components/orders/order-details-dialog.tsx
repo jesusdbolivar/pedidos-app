@@ -91,7 +91,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange }: OrderDetailsDi
                 if (key === 'delivery_time_slot') return null // Skip internal field
                 
                 // Handle object values specially
-                let displayValue = value
+                let displayValue: React.ReactNode = String(value ?? '')
                 if (typeof value === 'object' && value !== null) {
                   if (key === 'costs' && 'subtotal' in value) {
                     const costs = value as { subtotal?: number; delivery_cost?: number; total?: number }
