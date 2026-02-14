@@ -29,6 +29,8 @@ import {
   ChevronDown,
   ChevronRight,
   RefreshCw,
+  Menu,
+  X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Business } from '@/types/database'
@@ -72,6 +74,29 @@ export function DashboardNav() {
   const [businesses, setBusinesses] = useState<Business[]>([])
   const [isBusinessesOpen, setIsBusinessesOpen] = useState(false)
   const [loadingBusinesses, setLoadingBusinesses] = useState(true)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
+
+  useEffect(() => {
+    // Detectar si es móvil
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768)
+      if (window.innerWidth >= 768) {
+        setIsSidebarOpen(false)
+      }
+    }
+
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
+
+  useEffect(() => {
+    // Cerrar sidebar al cambiar de ruta en móvil
+    if (isMobile) {
+      setIsSidebarOpen(false)
+    }
+  }, [pathname, isMobile])
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -133,14 +158,45 @@ export function DashboardNav() {
   }
 
   return (
-    <aside className="w-64 border-r bg-white dark:bg-slate-950">
-      <div className="flex h-full flex-col">
-        <div className="border-b p-6">
-          <h2 className="text-2xl font-bold">Pedidos App</h2>
-          <p className="text-sm text-muted-foreground">Gestión de Pedidos</p>
-        </div>
+    <>
+      {/* Mobile Menu Button */}
+      <div className="md:hidden fixed top-4 left-4 z-40">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+          className="bg-white dark:bg-slate-950"
+        >
+          {isSidebarOpen ? (
+            <X className="h-5 w-5" />
+          ) : (
+            <Menu className="h-5 w-5" />
+          )}
+        </Button>
+      </div>
 
-        <nav className="flex-1 space-y-1 p-4 overflow-y-auto">
+      {/* Mobile Overlay */}
+      {isSidebarOpen && isMobile && (
+        <div
+          className="fixed inset-0 bg-black/50 z-30 md:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          'fixed md:relative top-0 left-0 z-40 w-64 h-screen border-r bg-white dark:bg-slate-950 transition-transform duration-300 md:translate-x-0',
+          isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        )}
+      >
+        <div className="flex h-full flex-col">
+          <div className="border-b p-6">
+            <h2 className="text-2xl font-bold">Pedidos App</h2>
+            <p className="text-sm text-muted-foreground">Gestión de Pedidos</p>
+          </div>
+
+          <nav className="flex-1 space-y-1 p-4 overflow-y-auto">
           {/* Dashboard Link */}
           <Link
             href="/dashboard"
@@ -303,5 +359,6 @@ export function DashboardNav() {
         </div>
       </div>
     </aside>
+    </>
   )
 }

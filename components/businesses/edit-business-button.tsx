@@ -14,7 +14,10 @@ export function EditBusinessButton({ business }: EditBusinessButtonProps) {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Editar Negocio</Button>
+      <Button onClick={() => setOpen(true)} className="w-full md:w-auto">
+        <span className="hidden md:inline">Editar Negocio</span>
+        <span className="md:hidden">Editar</span>
+      </Button>
       <EditBusinessDialog
         business={business}
         open={open}

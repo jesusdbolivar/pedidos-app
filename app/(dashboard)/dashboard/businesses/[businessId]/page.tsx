@@ -110,40 +110,42 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
   ]
 
   return (
-    <div className="container mx-auto py-8">
+    <div className="container mx-auto py-4 md:py-8 px-4 md:px-0">
       {/* Header */}
-      <div className="flex items-start justify-between mb-8">
-        <div className="flex items-center gap-4">
-          <div className="h-16 w-16 rounded-xl bg-primary/10 flex items-center justify-center">
-            <Building2 className="h-8 w-8 text-primary" />
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6 md:mb-8">
+        <div className="flex flex-col md:flex-row md:items-center gap-4">
+          <div className="h-12 w-12 md:h-16 md:w-16 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+            <Building2 className="h-6 w-6 md:h-8 md:w-8 text-primary" />
           </div>
-          <div>
-            <h1 className="text-3xl font-bold">{business.name}</h1>
-            <p className="text-muted-foreground mt-1">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl md:text-3xl font-bold break-words">{business.name}</h1>
+            <p className="text-sm md:text-base text-muted-foreground mt-1 line-clamp-2">
               {business.description || 'Sin descripción'}
             </p>
           </div>
         </div>
-        <EditBusinessButton business={business} />
+        <div className="w-full md:w-auto">
+          <EditBusinessButton business={business} />
+        </div>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-6 md:mb-8">
         {stats.map((stat) => {
           const Icon = stat.icon
           return (
             <Link key={stat.title} href={stat.href}>
-              <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                  <CardTitle className="text-xs md:text-sm font-medium text-muted-foreground truncate">
                     {stat.title}
                   </CardTitle>
-                  <div className={`h-10 w-10 rounded-lg ${stat.bgColor} flex items-center justify-center`}>
+                  <div className={`h-10 w-10 rounded-lg ${stat.bgColor} flex items-center justify-center flex-shrink-0`}>
                     <Icon className={`h-5 w-5 ${stat.color}`} />
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold">{stat.value}</div>
+                  <div className="text-2xl md:text-3xl font-bold">{stat.value}</div>
                   <p className="text-xs text-muted-foreground mt-1">
                     Ver todos →
                   </p>
@@ -155,18 +157,18 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
       </div>
 
       {/* Information */}
-      <Card>
+      <Card className="mb-6 md:mb-8">
         <CardHeader>
-          <CardTitle>Información del Negocio</CardTitle>
+          <CardTitle className="text-lg md:text-xl">Información del Negocio</CardTitle>
           <CardDescription>Detalles y configuración</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
             <div className="flex items-start gap-3">
-              <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
-              <div>
-                <div className="font-medium">Fecha de Creación</div>
-                <div className="text-sm text-muted-foreground">
+              <Calendar className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+              <div className="min-w-0">
+                <div className="font-medium text-sm md:text-base">Fecha de Creación</div>
+                <div className="text-xs md:text-sm text-muted-foreground">
                   {new Date(business.created_at).toLocaleDateString('es-ES', {
                     year: 'numeric',
                     month: 'long',
@@ -178,10 +180,10 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
 
             {business.contact_email && (
               <div className="flex items-start gap-3">
-                <Mail className="h-5 w-5 text-muted-foreground mt-0.5" />
-                <div>
-                  <div className="font-medium">Email de Contacto</div>
-                  <div className="text-sm text-muted-foreground">
+                <Mail className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium text-sm md:text-base">Email de Contacto</div>
+                  <div className="text-xs md:text-sm text-muted-foreground truncate">
                     {business.contact_email}
                   </div>
                 </div>
@@ -190,10 +192,10 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
 
             {business.contact_phone && (
               <div className="flex items-start gap-3">
-                <Phone className="h-5 w-5 text-muted-foreground mt-0.5" />
-                <div>
-                  <div className="font-medium">Teléfono de Contacto</div>
-                  <div className="text-sm text-muted-foreground">
+                <Phone className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+                <div className="min-w-0">
+                  <div className="font-medium text-sm md:text-base">Teléfono de Contacto</div>
+                  <div className="text-xs md:text-sm text-muted-foreground">
                     {business.contact_phone}
                   </div>
                 </div>
@@ -204,34 +206,38 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
       </Card>
 
       {/* Quick Actions */}
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Acciones Rápidas</CardTitle>
+            <CardTitle className="text-base md:text-lg">Acciones Rápidas</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             <Link href={`/dashboard/businesses/${businessId}/products`}>
-              <Button variant="outline" className="w-full justify-start">
+              <Button variant="outline" className="w-full justify-start text-sm md:text-base">
                 <Package className="mr-2 h-4 w-4" />
-                Gestionar Productos
+                <span className="hidden sm:inline">Gestionar Productos</span>
+                <span className="sm:hidden">Productos</span>
               </Button>
             </Link>
             <Link href={`/dashboard/businesses/${businessId}/forms`}>
-              <Button variant="outline" className="w-full justify-start mt-2">
+              <Button variant="outline" className="w-full justify-start text-sm md:text-base mt-2">
                 <FileText className="mr-2 h-4 w-4" />
-                Gestionar Formularios
+                <span className="hidden sm:inline">Gestionar Formularios</span>
+                <span className="sm:hidden">Formularios</span>
               </Button>
             </Link>
             <Link href={`/dashboard/businesses/${businessId}/orders`}>
-              <Button variant="outline" className="w-full justify-start mt-2">
+              <Button variant="outline" className="w-full justify-start text-sm md:text-base mt-2">
                 <ShoppingCart className="mr-2 h-4 w-4" />
-                Ver Pedidos
+                <span className="hidden sm:inline">Ver Pedidos</span>
+                <span className="sm:hidden">Pedidos</span>
               </Button>
             </Link>
             <Link href={`/dashboard/businesses/${businessId}/customers`}>
-              <Button variant="outline" className="w-full justify-start mt-2">
+              <Button variant="outline" className="w-full justify-start text-sm md:text-base mt-2">
                 <Users className="mr-2 h-4 w-4" />
-                Ver Clientes
+                <span className="hidden sm:inline">Ver Clientes</span>
+                <span className="sm:hidden">Clientes</span>
               </Button>
             </Link>
           </CardContent>
@@ -239,19 +245,21 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Configuración</CardTitle>
+            <CardTitle className="text-base md:text-lg">Configuración</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             <Link href={`/dashboard/businesses/${businessId}/notifications`}>
-              <Button variant="outline" className="w-full justify-start mt-2">
+              <Button variant="outline" className="w-full justify-start text-sm md:text-base mt-2">
                 <Mail className="mr-2 h-4 w-4" />
-                Configurar Notificaciones
+                <span className="hidden sm:inline">Configurar Notificaciones</span>
+                <span className="sm:hidden">Notificaciones</span>
               </Button>
             </Link>
             <Link href={`/dashboard/businesses/${businessId}/settings/smtp`}>
-              <Button variant="outline" className="w-full justify-start mt-2">
+              <Button variant="outline" className="w-full justify-start text-sm md:text-base mt-2">
                 <Settings className="mr-2 h-4 w-4" />
-                Configuración SMTP (Email)
+                <span className="hidden sm:inline">Configuración SMTP</span>
+                <span className="sm:hidden">SMTP</span>
               </Button>
             </Link>
           </CardContent>

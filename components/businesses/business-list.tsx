@@ -60,86 +60,99 @@ export function BusinessList({ businesses }: BusinessListProps) {
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {paginatedBusinesses.map((business) => (
-          <Card key={business.id} className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Building2 className="h-5 w-5 text-primary" />
+      {paginatedBusinesses.length === 0 ? (
+        <div className="text-center py-12">
+          <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <p className="text-muted-foreground">No hay negocios registrados</p>
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {paginatedBusinesses.map((business) => (
+              <Card key={business.id} className="hover:shadow-lg transition-shadow flex flex-col">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <Building2 className="h-5 w-5 text-primary" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <CardTitle className="text-lg truncate">{business.name}</CardTitle>
+                        <CardDescription className="text-xs">
+                          Creado <FormattedDate date={business.created_at} />
+                        </CardDescription>
+                      </div>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm" className="flex-shrink-0">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleViewDetails(business.id)}>
+                          <Eye className="mr-2 h-4 w-4" />
+                          Ver detalles
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setBusinessToEdit(business)}>
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setBusinessToDelete(business)}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Eliminar
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
-                  <div>
-                    <CardTitle className="text-lg">{business.name}</CardTitle>
-                    <CardDescription className="text-xs">
-                      Creado <FormattedDate date={business.created_at} />
-                    </CardDescription>
-                  </div>
-                </div>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm">
-                      <MoreVertical className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => handleViewDetails(business.id)}>
-                      <Eye className="mr-2 h-4 w-4" />
-                      Ver detalles
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setBusinessToEdit(business)}>
-                      <Pencil className="mr-2 h-4 w-4" />
-                      Editar
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => setBusinessToDelete(business)}
-                      className="text-red-600"
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Eliminar
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground line-clamp-2">
-                {business.description || 'Sin descripción'}
-              </p>
-            </CardContent>
-            <CardFooter className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1"
-                onClick={() => router.push(`/dashboard/businesses/${business.id}/products`)}
-              >
-                <Package className="mr-2 h-4 w-4" />
-                Productos
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1"
-                onClick={() => router.push(`/dashboard/businesses/${business.id}/forms`)}
-              >
-                <FileText className="mr-2 h-4 w-4" />
-                Formularios
-              </Button>
-            </CardFooter>
-          </Card>
-        ))}
-      </div>
+                </CardHeader>
+                <CardContent className="pb-3 flex-1">
+                  <p className="text-sm text-muted-foreground line-clamp-2">
+                    {business.description || 'Sin descripción'}
+                  </p>
+                </CardContent>
+                <CardFooter className="flex gap-2 flex-col sm:flex-row">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full sm:flex-1"
+                    onClick={() => router.push(`/dashboard/businesses/${business.id}/products`)}
+                  >
+                    <Package className="mr-2 h-4 w-4" />
+                    <span className="hidden sm:inline">Productos</span>
+                    <span className="sm:hidden">Prods</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full sm:flex-1"
+                    onClick={() => router.push(`/dashboard/businesses/${business.id}/forms`)}
+                  >
+                    <FileText className="mr-2 h-4 w-4" />
+                    <span className="hidden sm:inline">Formularios</span>
+                    <span className="sm:hidden">Forms</span>
+                  </Button>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
 
-      {businesses.length > 0 && (
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          pageSize={pageSize}
-          totalItems={businesses.length}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-        />
+          {businesses.length > pageSize && (
+            <div className="mt-8 flex justify-center">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                pageSize={pageSize}
+                totalItems={businesses.length}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+              />
+            </div>
+          )}
+        </>
       )}
 
       <DeleteBusinessDialog

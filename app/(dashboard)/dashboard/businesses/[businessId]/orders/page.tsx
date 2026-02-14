@@ -67,20 +67,20 @@ export default async function OrdersPage({ params, searchParams }: OrdersPagePro
     .order('name')
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" asChild>
+        <Button variant="ghost" size="sm" asChild className="text-xs sm:text-sm">
           <Link href="/dashboard/businesses">
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Volver
+            <span className="hidden sm:inline">Volver</span>
           </Link>
         </Button>
       </div>
 
-      <div>
-        <h1 className="text-3xl font-bold">{business.name} - Pedidos</h1>
-        <p className="text-muted-foreground">
-          Gestiona y da seguimiento a todos los pedidos
+      <div className="px-0 sm:px-0">
+        <h1 className="text-2xl sm:text-3xl font-bold break-words">{business.name} - Pedidos</h1>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">
+          Gestiona y da seguimiento a los pedidos
         </p>
       </div>
 
@@ -93,19 +93,19 @@ export default async function OrdersPage({ params, searchParams }: OrdersPagePro
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
               <ShoppingCart className="h-5 w-5" />
               No hay pedidos aún
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-xs sm:text-sm">
               Los pedidos aparecerán aquí cuando tus clientes completen un formulario
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">
+            <p className="text-xs sm:text-sm text-muted-foreground mb-4">
               Comparte el link de tu formulario para empezar a recibir pedidos.
             </p>
-            <Button asChild>
+            <Button asChild className="text-xs sm:text-sm">
               <Link href={`/dashboard/businesses/${businessId}/forms`}>
                 Ver Formularios
               </Link>

@@ -31,19 +31,21 @@ export default async function BusinessesPage() {
   const canCreateMore = maxBusinesses === 0 ? true : businessCount < maxBusinesses
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Negocios</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl sm:text-3xl font-bold">Negocios</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
             Gestiona tus negocios y sus productos
           </p>
         </div>
-        <CreateBusinessButton 
-          canCreate={canCreateMore}
-          currentCount={businessCount}
-          maxCount={maxBusinesses}
-        />
+        <div className="w-full sm:w-auto">
+          <CreateBusinessButton 
+            canCreate={canCreateMore}
+            currentCount={businessCount}
+            maxCount={maxBusinesses}
+          />
+        </div>
       </div>
 
       {businesses && businesses.length > 0 ? (

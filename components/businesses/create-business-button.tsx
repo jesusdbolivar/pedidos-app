@@ -95,9 +95,10 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button disabled={!canCreate}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nuevo Negocio
+        <Button disabled={!canCreate} className="w-full sm:w-auto gap-2">
+          <Plus className="h-4 w-4" />
+          <span className="hidden sm:inline">Nuevo Negocio</span>
+          <span className="sm:hidden">Crear</span>
         </Button>
       </DialogTrigger>
       <DialogContent>
