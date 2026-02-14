@@ -70,7 +70,7 @@ export default async function OrdersPage({ params, searchParams }: OrdersPagePro
     <div className="space-y-4 sm:space-y-6">
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="sm" asChild className="text-xs sm:text-sm">
-          <Link href="/dashboard/businesses">
+          <Link href={`/dashboard/businesses/${businessId}`}>
             <ArrowLeft className="h-4 w-4 mr-2" />
             <span className="hidden sm:inline">Volver</span>
           </Link>
