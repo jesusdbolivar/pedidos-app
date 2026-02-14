@@ -18,7 +18,7 @@ import { toast } from 'sonner'
 interface FormField {
   id: string
   section_name: string
-  field_type: 'text' | 'textarea' | 'email' | 'datetime-local' | 'file' | 'select'
+  field_type: 'text' | 'textarea'
   field_label: string
   field_name: string
   is_required: boolean
@@ -36,7 +36,7 @@ const fieldTypes = [
   { value: 'email', label: 'Email', icon: Mail },
   { value: 'datetime-local', label: 'Fecha y Hora', icon: Calendar },
   { value: 'file', label: 'Archivo', icon: FileUp },
-  { value: 'select', label: 'Selección', icon: Type },
+  // { value: 'select', label: 'Selección', icon: Type },
 ]
 
 function SortableField({ field, onEdit, onDelete }: { field: FormField; onEdit: (field: FormField) => void; onDelete: (id: string) => void }) {
@@ -168,21 +168,21 @@ export function FormFieldsBuilder({ fields, setFields }: FormFieldsBuilderProps)
     }
 
     // Validar restricciones
-    if (formData.field_type === 'datetime-local') {
-      const existingDatetime = fields.filter(f => f.field_type === 'datetime-local' && f.id !== editingField?.id)
-      if (existingDatetime.length > 0) {
-        toast.error('Solo puedes tener un campo de fecha y hora')
-        return
-      }
-    }
+    // if (formData.field_type === 'datetime-local') {
+    //   const existingDatetime = fields.filter(f => f.field_type === 'datetime-local' && f.id !== editingField?.id)
+    //   if (existingDatetime.length > 0) {
+    //     toast.error('Solo puedes tener un campo de fecha y hora')
+    //     return
+    //   }
+    // }
 
-    if (formData.field_type === 'file') {
-      const existingFile = fields.filter(f => f.field_type === 'file' && f.id !== editingField?.id)
-      if (existingFile.length > 0) {
-        toast.error('Solo puedes tener un campo de archivo')
-        return
-      }
-    }
+    // if (formData.field_type === 'file') {
+    //   const existingFile = fields.filter(f => f.field_type === 'file' && f.id !== editingField?.id)
+    //   if (existingFile.length > 0) {
+    //     toast.error('Solo puedes tener un campo de archivo')
+    //     return
+    //   }
+    // }
 
     // Validar nombre único
     const existingName = fields.filter(f => f.field_name === formData.field_name && f.id !== editingField?.id)
