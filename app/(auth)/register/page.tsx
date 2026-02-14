@@ -19,10 +19,12 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Mail } from 'lucide-react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 
 export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false)
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
   const router = useRouter()
 
   const {
@@ -38,14 +40,83 @@ export default function RegisterPage() {
 
     try {
       await signUp(data.email, data.password, data.name)
-      toast.success('¡Cuenta creada exitosamente!')
-      router.push('/dashboard')
-      router.refresh()
+      setRegisteredEmail(data.email)
+      toast.success('¡Cuenta creada! Revisa tu email para confirmar.')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Error al crear cuenta')
     } finally {
       setIsLoading(false)
     }
+  }
+
+  // Mostrar pantalla de confirmación de email
+  if (registeredEmail) {
+    const isDevelopment = process.env.NODE_ENV === 'development'
+    
+    return (
+      <Card>
+        <CardHeader className="space-y-1 text-center">
+          <div className="flex justify-center mb-4">
+            <div className="rounded-full bg-green-100 p-3">
+              <Mail className="h-8 w-8 text-green-600" />
+            </div>
+          </div>
+          <CardTitle className="text-2xl">¡Verifica tu email!</CardTitle>
+          <CardDescription>
+            Se ha enviado un email de confirmación a:
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="bg-muted p-3 rounded-md text-center font-semibold text-sm">
+            {registeredEmail}
+          </div>
+          
+          <Alert>
+            <AlertDescription>
+              {isDevelopment ? (
+                <>📧 <strong>Para desarrollo local:</strong> Los emails se capturan en el servidor de prueba. 
+                Haz clic en el botón a continuación para ver tu email.</>
+              ) : (
+                <>📧 Se ha enviado un email de confirmación. Por favor revisa tu bandeja de entrada 
+                (incluye la carpeta de spam) y haz clic en el enlace de confirmación.</>
+              )}
+            </AlertDescription>
+          </Alert>
+
+          <div className="space-y-2 pt-4">
+            <p className="text-sm text-muted-foreground">
+              {isDevelopment 
+                ? 'Los emails en desarrollo se envían automáticamente. Haz clic en el enlace de confirmación dentro para validar tu cuenta.'
+                : 'Una vez confirmes tu email, podrás acceder a tu cuenta completa.'}
+            </p>
+          </div>
+        </CardContent>
+        <CardFooter className="flex flex-col space-y-4">
+          {isDevelopment && (
+            <Button 
+              variant="default"
+              className="w-full"
+              onClick={() => window.open('http://127.0.0.1:54324', '_blank')}
+            >
+              Ver Email en Inbucket
+            </Button>
+          )}
+          <Button 
+            variant="outline" 
+            className="w-full"
+            onClick={() => router.push('/login')}
+          >
+            Ir al login
+          </Button>
+          <p className="text-sm text-center text-muted-foreground">
+            ¿Ya tienes cuenta?{' '}
+            <Link href="/login" className="text-primary hover:underline">
+              Inicia sesión aquí
+            </Link>
+          </p>
+        </CardFooter>
+      </Card>
+    )
   }
 
   return (
@@ -113,8 +184,14 @@ export default function RegisterPage() {
         </CardContent>
         <CardFooter className="flex flex-col space-y-4 mt-6">
           <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Crear Cuenta
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Creando cuenta...
+              </>
+            ) : (
+              'Crear Cuenta'
+            )}
           </Button>
           <p className="text-sm text-center text-muted-foreground">
             ¿Ya tienes cuenta?{' '}
