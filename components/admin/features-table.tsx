@@ -23,7 +23,7 @@ interface FeatureFlag {
   max_products_per_business: number
   max_forms_per_business: number
   max_orders_per_month: number | null
-  tenants: Tenant | null
+  tenants: Tenant | Tenant[] | null
 }
 
 interface TenantStats {
@@ -77,14 +77,15 @@ export function FeaturesTable({ featureFlags, stats }: FeaturesTableProps) {
           {paginatedFlags.length > 0 ? (
             paginatedFlags.map((flag) => {
               const tenantStats = stats?.find(s => s.tenant_id === flag.tenant_id)
+              const tenant = Array.isArray(flag.tenants) ? flag.tenants[0] : flag.tenants
               
               return (
                 <TableRow key={flag.tenant_id}>
                   <TableCell className="font-medium">
-                    {flag.tenants?.name || 'N/A'}
+                    {tenant?.name || 'N/A'}
                   </TableCell>
                   <TableCell>
-                    {flag.tenants?.email || 'N/A'}
+                    {tenant?.email || 'N/A'}
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant="secondary">

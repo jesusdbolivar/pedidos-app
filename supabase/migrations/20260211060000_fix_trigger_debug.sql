@@ -12,7 +12,7 @@ BEGIN
   
   -- Obtener los valores por defecto de system_settings
   SELECT value INTO default_settings
-  FROM system_settings
+  FROM public.system_settings
   WHERE key = 'default_feature_flags';
   
   -- Log para depuración
