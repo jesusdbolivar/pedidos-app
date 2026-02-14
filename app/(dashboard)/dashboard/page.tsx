@@ -13,8 +13,9 @@ export default async function DashboardPage() {
     .from('businesses')
     .select('*', { count: 'exact', head: true })
     .eq('tenant_id', user?.id)
+    .is('deleted_at', null)
 
-  // Products Count (across all businesses of tenant)
+  // Products Count (across all businesses of tenant, only active products)
   const { count: productCount } = await supabase
     .from('products')
     .select('*', { count: 'exact', head: true })
@@ -25,10 +26,13 @@ export default async function DashboardPage() {
           .from('businesses')
           .select('id')
           .eq('tenant_id', user?.id)
+          .is('deleted_at', null)
       ).data?.map((b) => b.id) || []
     )
+    .eq('is_active', true)
+    .is('deleted_at', null)
 
-  // Orders Count (This month)
+  // Orders Count (This month, excluding deleted orders)
   const startOfMonth = new Date()
   startOfMonth.setDate(1)
   startOfMonth.setHours(0, 0, 0, 0)
@@ -47,25 +51,29 @@ export default async function DashboardPage() {
               .from('businesses')
               .select('id')
               .eq('tenant_id', user?.id)
+              .is('deleted_at', null)
           ).data?.map(b => b.id) || [])
-          
+          .is('deleted_at', null)
        ).data?.map(f => f.id) || []
     )
     .gte('created_at', startOfMonth.toISOString())
+    .is('deleted_at', null)
 
-  // Customers Count (Total unique customers)
+  // Customers Count (Total unique customers, excluding deleted)
   const { count: customersCount } = await supabase
     .from('customers')
     .select('*', { count: 'exact', head: true })
-        .in(
+    .in(
       'business_id',
       (
         await supabase
           .from('businesses')
           .select('id')
           .eq('tenant_id', user?.id)
+          .is('deleted_at', null)
       ).data?.map((b) => b.id) || []
     )
+    .is('deleted_at', null)
 
   return (
     <div className="space-y-6">
