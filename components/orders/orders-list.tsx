@@ -153,10 +153,14 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           )
 
           return (
-            <Card key={order.id} className="hover:shadow-lg transition-shadow">
+            <Card 
+              key={order.id} 
+              className="hover:shadow-lg transition-shadow cursor-pointer hover:bg-gray-50/50"
+              onClick={() => setSelectedOrder(order)}
+            >
               <CardContent className="p-3 sm:p-6 relative">
                 {/* Menú en esquina superior derecha */}
-                <div className="absolute top-2 sm:top-4 right-2 sm:right-4">
+                <div className="absolute top-2 sm:top-4 right-2 sm:right-4" onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="sm" className="h-8 w-8 sm:h-9 sm:w-9 p-0">
@@ -164,18 +168,18 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setSelectedOrder(order)}>
+                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setSelectedOrder(order); }}>
                         <Eye className="mr-2 h-4 w-4" />
                         Ver Detalles
                       </DropdownMenuItem>
                       {order.payment_proof_url && (
-                        <DropdownMenuItem onClick={() => window.open(order.payment_proof_url, '_blank')}>
+                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); window.open(order.payment_proof_url, '_blank'); }}>
                           <ExternalLink className="mr-2 h-4 w-4" />
                           Ver Comprobante
                         </DropdownMenuItem>
                       )}
                       {order.gdrive_file_url && (
-                        <DropdownMenuItem onClick={() => window.open(order.gdrive_file_url, '_blank')}>
+                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); window.open(order.gdrive_file_url, '_blank'); }}>
                           <ExternalLink className="mr-2 h-4 w-4" />
                           Ver en Drive
                         </DropdownMenuItem>
@@ -190,7 +194,13 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                     {/* Número, Estado y Formulario */}
                     <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
                       <h3 className="text-lg sm:text-xl font-bold truncate">
-                        <Link href={`/track/${order.order_number}`} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                        <Link 
+                          href={`/track/${order.order_number}`} 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          className="hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           #{order.order_number}
                         </Link>
                       </h3>
@@ -265,7 +275,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                               size="icon"
                               className="h-8 w-8 sm:h-9 sm:w-9 text-green-600 bg-green-50 hover:bg-green-100 hover:text-green-700"
                               title={`WhatsApp: ${whatsapp}`}
-                              onClick={() => window.open(`https://wa.me/57${whatsapp.replace(/\D/g, '')}?text=${whatsappMessage}`, '_blank')}
+                              onClick={(e) => { e.stopPropagation(); window.open(`https://wa.me/57${whatsapp.replace(/\D/g, '')}?text=${whatsappMessage}`, '_blank'); }}
                             >
                               <MessageCircle className="h-4 w-4" />
                             </Button>
@@ -277,7 +287,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                               size="icon"
                               className="h-8 w-8 sm:h-9 sm:w-9 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700"
                               title="Ver comprobante"
-                              onClick={() => window.open(order.payment_proof_url || order.gdrive_file_url, '_blank')}
+                              onClick={(e) => { e.stopPropagation(); window.open(order.payment_proof_url || order.gdrive_file_url, '_blank'); }}
                             >
                               <FileText className="h-4 w-4" />
                             </Button>
@@ -285,21 +295,23 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                         </div>
 
                         {/* Select de estado */}
-                        <Select
-                          value={order.status}
-                          onValueChange={(value) => handleStatusChange(order.id, value)}
-                        >
-                          <SelectTrigger className="min-w-[100px] sm:w-[140px] h-8 sm:h-9 text-xs">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => (
-                              <SelectItem key={value} value={value}>
-                                {label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <Select
+                            value={order.status}
+                            onValueChange={(value) => handleStatusChange(order.id, value)}
+                          >
+                            <SelectTrigger className="min-w-[100px] sm:w-[140px] h-8 sm:h-9 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => (
+                                <SelectItem key={value} value={value}>
+                                  {label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
                     </div>
                   </div>
