@@ -70,6 +70,13 @@ export function ContactInfoSection({
   onDeliveryChange,
 }: ContactInfoSectionProps) {
   
+  // Función para convertir hora de 24h a 12h
+  const formatTime12h = (time24: string) => {
+    const [hour, min] = time24.split(':').map(Number)
+    const period = hour >= 12 ? 'PM' : 'AM'
+    const hour12 = hour % 12 || 12
+    return `${hour12}:${min.toString().padStart(2, '0')} ${period}`
+  }
   const [nombre, setNombre] = useState(initialData?.nombre || '')
   const [whatsapp, setWhatsapp] = useState(initialData?.whatsapp || '')
   const [direccion, setDireccion] = useState(initialData?.direccion || '')
@@ -445,8 +452,8 @@ export function ContactInfoSection({
                       form.delivery_time_slots && form.delivery_time_slots.length > 0
                         ? form.delivery_time_slots.map((slot, idx) => (
                             idx === form.delivery_time_slots!.length - 1
-                              ? `${slot.start}-${slot.end}`
-                              : `${slot.start}-${slot.end}, `
+                              ? `${formatTime12h(slot.start)}-${formatTime12h(slot.end)}`
+                              : `${formatTime12h(slot.start)}-${formatTime12h(slot.end)}, `
                           ))
                         : '7:00am-11:00am y 2:00pm-7:00pm'
                     }</li>
@@ -461,8 +468,8 @@ export function ContactInfoSection({
                     form.delivery_time_slots && form.delivery_time_slots.length > 0
                       ? form.delivery_time_slots.map((slot, idx) => (
                           idx === form.delivery_time_slots!.length - 1
-                            ? `${slot.start}-${slot.end}`
-                            : `${slot.start}-${slot.end}, `
+                            ? `${formatTime12h(slot.start)}-${formatTime12h(slot.end)}`
+                            : `${formatTime12h(slot.start)}-${formatTime12h(slot.end)}, `
                         ))
                       : '7:00am-11:00am y 2:00pm-7:00pm'
                   }.
