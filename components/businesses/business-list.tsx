@@ -69,7 +69,7 @@ export function BusinessList({ businesses }: BusinessListProps) {
         <>
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             {paginatedBusinesses.map((business) => (
-              <Card key={business.id} className="hover:shadow-lg transition-shadow flex flex-col">
+              <Card key={business.id} className="hover:shadow-lg transition-shadow flex flex-col cursor-pointer" onClick={() => handleViewDetails(business.id)}>
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0 flex-1">
@@ -84,7 +84,7 @@ export function BusinessList({ businesses }: BusinessListProps) {
                       </div>
                     </div>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
+                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                         <Button variant="ghost" size="sm" className="flex-shrink-0">
                           <MoreVertical className="h-4 w-4" />
                         </Button>
@@ -94,12 +94,12 @@ export function BusinessList({ businesses }: BusinessListProps) {
                           <Eye className="mr-2 h-4 w-4" />
                           Ver detalles
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setBusinessToEdit(business)}>
+                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setBusinessToEdit(business); }}>
                           <Pencil className="mr-2 h-4 w-4" />
                           Editar
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => setBusinessToDelete(business)}
+                          onClick={(e) => { e.stopPropagation(); setBusinessToDelete(business); }}
                           className="text-red-600"
                         >
                           <Trash2 className="mr-2 h-4 w-4" />
