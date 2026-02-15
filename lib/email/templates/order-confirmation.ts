@@ -248,13 +248,13 @@ export function generateOrderConfirmationEmail(data: OrderEmailData): string {
                 <p style="margin: 0 0 15px 0; color: #64748b; font-size: 14px; line-height: 1.5;">
                   Puedes seguir el estado de tu pedido en tiempo real haciendo clic en el siguiente botón:
                 </p>
-                <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/track/${order.order_number}" 
+                <a href="${process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://example.com'}/track/${order.order_number}" 
                    target="_blank"
                    style="display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-size: 16px; font-weight: 600; box-shadow: 0 4px 6px rgba(102, 126, 234, 0.3);">
                   Ver Estado del Pedido
                 </a>
                 <p style="margin: 15px 0 0 0; color: #94a3b8; font-size: 12px;">
-                  O copia este enlace: ${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/track/${order.order_number}
+                  O copia este enlace: ${process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://example.com'}/track/${order.order_number}
                 </p>
               </div>
             </td>

@@ -95,7 +95,7 @@ export async function sendTelegramNotification(data: NotificationData) {
     const messageTemplate = (data.whatsappMessageTemplate && data.whatsappMessageTemplate.trim()) || 
       'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?'
     
-    const trackingLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/track/${data.orderNumber}`
+    const trackingLink = `${process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://example.com'}/track/${data.orderNumber}`
     
     const whatsappMessage = messageTemplate
       .replace(/{customer_name}/g, data.customerName)
@@ -211,7 +211,7 @@ export async function sendGoogleChatNotification(data: NotificationData) {
     const messageTemplate = (data.whatsappMessageTemplate && data.whatsappMessageTemplate.trim()) || 
       'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?'
     
-    const trackingLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/track/${data.orderNumber}`
+    const trackingLink = `${process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://example.com'}/track/${data.orderNumber}`
     
     const whatsappMessage = messageTemplate
       .replace(/{customer_name}/g, data.customerName)
