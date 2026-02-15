@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,7 +40,7 @@ export default function SmtpConfigForm({
   // Schema dinámico: contraseña opcional si hay config existente
   const smtpSchema = z.object({
     smtp_host: z.string().min(1, 'El host es requerido'),
-    smtp_port: z.preprocess((val) => Number(val), z.number().int().min(1).max(65535, 'Puerto inválido')),
+    smtp_port: z.preprocess((val) => (typeof val === 'string' && val !== '' ? Number(val) : val), z.number().int().min(1).max(65535, 'Puerto inválido')),
     smtp_secure: z.boolean(),
     smtp_user: z.string().min(1, 'El usuario es requerido'),
     smtp_password: existingConfig 
@@ -53,7 +53,7 @@ export default function SmtpConfigForm({
   type SmtpFormData = z.infer<typeof smtpSchema>;
 
   const form = useForm<SmtpFormData>({
-    resolver: zodResolver(smtpSchema),
+    resolver: zodResolver(smtpSchema) as unknown as Resolver<SmtpFormData>,
     defaultValues: existingConfig ? {
       smtp_host: existingConfig.smtp_host,
       smtp_port: existingConfig.smtp_port,

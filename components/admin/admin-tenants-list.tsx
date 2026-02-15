@@ -61,7 +61,21 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-  const [formData, setFormData] = useState({
+  type FlagsFormData = {
+    status: 'active' | 'suspended' | 'inactive'
+    max_businesses: number
+    max_products_per_business: number
+    max_forms_per_business: number
+    max_orders_per_month: number
+    feature_custom_form_builder: boolean
+    feature_email_notifications: boolean
+    feature_telegram_notifications: boolean
+    feature_google_chat_notifications: boolean
+    feature_wholesale_forms: boolean
+    feature_multiple_businesses: boolean
+  }
+
+  const [formData, setFormData] = useState<FlagsFormData>({
     status: 'active',
     max_businesses: 3,
     max_products_per_business: 50,

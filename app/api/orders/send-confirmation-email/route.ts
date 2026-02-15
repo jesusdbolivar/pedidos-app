@@ -126,6 +126,7 @@ export async function POST(request: NextRequest) {
         order_number: order.order_number,
         total_amount: order.total_amount,
         delivery_date: order.delivery_date,
+        delivery_date_type: order.delivery_date_type || 'date',
       },
       customer: {
         nombre: order.form_data?.contact_nombre || order.customer.custom_data?.nombre || 'Cliente',
