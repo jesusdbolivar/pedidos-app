@@ -1,7 +1,8 @@
--- Crear bucket para productos
-INSERT INTO storage.buckets (id, name, public) VALUES ('products', 'products', true);
+-- Hacer la inserción idempotente para evitar fallar si el bucket ya existe
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('products', 'products', true)
+ON CONFLICT (id) DO NOTHING;
 
--- Política para permitir inserción pública (upload desde formularios)
 CREATE POLICY "Anyone can upload product images"
 ON storage.objects FOR INSERT
 WITH CHECK (bucket_id = 'products');
