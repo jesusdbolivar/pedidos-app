@@ -2,7 +2,7 @@
 -- TABLA: system_settings (Configuración global del sistema)
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.system_settings (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   key TEXT UNIQUE NOT NULL,
   value JSONB NOT NULL,
   description TEXT,

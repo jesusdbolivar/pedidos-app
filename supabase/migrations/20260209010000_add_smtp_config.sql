@@ -1,6 +1,6 @@
 -- Tabla para configuración SMTP por negocio
 CREATE TABLE smtp_configs (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   
   -- Configuración SMTP

@@ -11,7 +11,7 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- TABLA: tenants (Organizaciones/Usuarios principales)
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.tenants (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS public.tenants (
 -- TABLA: businesses (Negocios de cada tenant)
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.businesses (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   description TEXT,
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS public.businesses (
 -- TABLA: products (Productos por negocio)
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.products (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   description TEXT,
@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS public.products (
 CREATE TYPE form_type AS ENUM ('normal', 'wholesale');
 
 CREATE TABLE IF NOT EXISTS public.form_templates (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   type form_type DEFAULT 'normal' NOT NULL,
@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS public.form_templates (
 CREATE TYPE field_type AS ENUM ('text', 'textarea', 'email', 'datetime-local', 'file');
 
 CREATE TABLE IF NOT EXISTS public.form_fields (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   form_template_id UUID NOT NULL REFERENCES public.form_templates(id) ON DELETE CASCADE,
   section_name TEXT NOT NULL,
   field_type field_type NOT NULL,
@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS public.form_fields (
 -- TABLA: customers (Clientes de los usuarios)
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.customers (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
   email TEXT,
   phone TEXT,
@@ -110,7 +110,7 @@ CREATE TYPE order_status AS ENUM ('pending', 'confirmed', 'completed', 'cancelle
 CREATE TYPE order_type_enum AS ENUM ('normal', 'wholesale');
 
 CREATE TABLE IF NOT EXISTS public.orders (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   form_template_id UUID NOT NULL REFERENCES public.form_templates(id) ON DELETE RESTRICT,
   customer_id UUID NOT NULL REFERENCES public.customers(id) ON DELETE RESTRICT,
   order_number TEXT UNIQUE NOT NULL,
@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
 -- TABLA: order_items (Items de cada pedido)
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.order_items (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
   product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE RESTRICT,
   quantity INTEGER NOT NULL CHECK (quantity > 0),
@@ -141,7 +141,7 @@ CREATE TABLE IF NOT EXISTS public.order_items (
 -- TABLA: notification_settings (Configuración de notificaciones)
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.notification_settings (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id UUID UNIQUE NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   telegram_enabled BOOLEAN DEFAULT FALSE NOT NULL,
   telegram_bot_token TEXT,
@@ -157,7 +157,7 @@ CREATE TABLE IF NOT EXISTS public.notification_settings (
 -- TABLA: feature_flags (Administración de funcionalidades por tenant)
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.feature_flags (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id UUID UNIQUE NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   feature_email_notifications BOOLEAN DEFAULT TRUE NOT NULL,
   feature_telegram_notifications BOOLEAN DEFAULT TRUE NOT NULL,
@@ -177,7 +177,7 @@ CREATE TABLE IF NOT EXISTS public.feature_flags (
 -- TABLA: admin_users (Superadministradores)
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.admin_users (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID UNIQUE NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   is_super_admin BOOLEAN DEFAULT FALSE NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
