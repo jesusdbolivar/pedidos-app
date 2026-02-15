@@ -77,6 +77,12 @@ export async function POST(request: NextRequest) {
       observaciones: formData.observaciones,
       paymentProofUrl: order.payment_proof_url,
       whatsappMessageTemplate: order.form_template?.whatsapp_message_template,
+      contact: {
+        nombre: formData.contact?.nombre || formData.nombre_completo || formData.nombre || null,
+        whatsapp: formData.contact?.whatsapp || formData.whatsapp || formData.telefono || null,
+        direccion: formData.contact?.direccion || formData.direccion || null,
+        requiere_domicilio: formData.contact?.requiere_domicilio || formData.requiere_domicilio || false,
+      },
     }
 
     // Enviar notificaciones (Telegram, Google Chat, etc.)
