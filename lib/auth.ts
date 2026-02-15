@@ -55,13 +55,18 @@ export async function signIn(email: string, password: string) {
       .from('tenants')
       .select('status')
       .eq('id', data.user.id)
-      .single()
+      .maybeSingle()
 
     if (tenantError) {
-      // Si no encontramos tenant, puede ser un error grave o un usuario nuevo mal creado
-      // En este caso permitimos, o bloqueamos segun politica, pero asumiremos bloqueo por seguridad si falla lectura 
-      // y no es un usuario nuevo (que si se crea en registro).
-      console.error('Error verificando estado del usuario:', tenantError)
+      // Mejor detalle de logging para facilitar debug (puede venir como objeto vacío)
+      try {
+        console.error(
+          'Error verificando estado del usuario:',
+          JSON.stringify(tenantError, Object.getOwnPropertyNames(tenantError))
+        )
+      } catch (e) {
+        console.error('Error verificando estado del usuario (no serializable):', tenantError)
+      }
     }
 
     if (tenant && tenant.status !== 'active') {
