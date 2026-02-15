@@ -54,12 +54,22 @@ export async function sendTelegramNotification(data: NotificationData) {
     return { success: false, error: 'Notificaciones de Telegram no habilitadas en el plan' }
   }
 
-  // Obtener configuración de notificaciones
-  const { data: settings } = await supabaseAdmin
+  // Priorizar configuración por negocio; fallback a tenant
+  let { data: settings } = await supabaseAdmin
     .from('notification_settings')
-    .select('telegram_enabled, telegram_bot_token, telegram_chat_id')
-    .eq('tenant_id', business.tenant_id)
+    .select('telegram_enabled, telegram_bot_token, telegram_chat_id, business_id, tenant_id')
+    .eq('business_id', data.businessId)
     .single()
+
+  if (!settings) {
+    const res = await supabaseAdmin
+      .from('notification_settings')
+      .select('telegram_enabled, telegram_bot_token, telegram_chat_id, business_id, tenant_id')
+      .eq('tenant_id', business.tenant_id)
+      .single()
+
+    settings = res.data
+  }
 
   if (!settings?.telegram_enabled || !settings.telegram_bot_token || !settings.telegram_chat_id) {
     return { success: false, error: 'Telegram no configurado' }
@@ -169,11 +179,22 @@ export async function sendGoogleChatNotification(data: NotificationData) {
       return { success: false, error: 'Notificaciones de Google Chat no habilitadas en el plan' }
   }
 
-  const { data: settings } = await supabaseAdmin
+  // Priorizar configuración por negocio; fallback a tenant
+  let { data: settings } = await supabaseAdmin
     .from('notification_settings')
-    .select('google_chat_enabled, google_chat_webhook_url')
-    .eq('tenant_id', business.tenant_id)
+    .select('google_chat_enabled, google_chat_webhook_url, business_id, tenant_id')
+    .eq('business_id', data.businessId)
     .single()
+
+  if (!settings) {
+    const res = await supabaseAdmin
+      .from('notification_settings')
+      .select('google_chat_enabled, google_chat_webhook_url, business_id, tenant_id')
+      .eq('tenant_id', business.tenant_id)
+      .single()
+
+    settings = res.data
+  }
 
   if (!settings?.google_chat_enabled || !settings.google_chat_webhook_url) {
     return { success: false, error: 'Google Chat no configurado' }
@@ -283,11 +304,22 @@ export async function sendEmailNotification(data: NotificationData) {
     return { success: false, error: 'Negocio no encontrado' }
   }
 
-  const { data: settings } = await supabaseAdmin
+  // Priorizar configuración por negocio; fallback a tenant
+  let { data: settings } = await supabaseAdmin
     .from('notification_settings')
-    .select('email_enabled')
-    .eq('tenant_id', business.tenant_id)
+    .select('email_enabled, business_id, tenant_id')
+    .eq('business_id', data.businessId)
     .single()
+
+  if (!settings) {
+    const res = await supabaseAdmin
+      .from('notification_settings')
+      .select('email_enabled, business_id, tenant_id')
+      .eq('tenant_id', business.tenant_id)
+      .single()
+
+    settings = res.data
+  }
 
   if (!settings?.email_enabled) {
     return { success: false, error: 'Email no configurado' }

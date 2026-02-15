@@ -42,28 +42,36 @@ export default async function NotificationsPage({ params }: NotificationsPagePro
 
   if (!business) notFound()
 
-  // Obtener configuración de notificaciones (usa tenant_id, no business_id)
+  // Intentar cargar configuración específica por negocio; fallback a tenant
   let { data: settings } = await supabase
     .from('notification_settings')
     .select('*')
-    .eq('tenant_id', user.id)
+    .eq('business_id', businessId)
     .single()
 
-  // Si no existe, crear configuración por defecto
   if (!settings) {
-    const { data: newSettings, error } = await supabase
+    const { data: tenantSettings } = await supabase
       .from('notification_settings')
-      .insert({
-        tenant_id: user.id,
-        telegram_enabled: false,
-        google_chat_enabled: false,
-        email_enabled: false,
-      })
-      .select()
+      .select('*')
+      .eq('tenant_id', user.id)
       .single()
 
-    if (!error) {
+    // Si no hay settings a nivel tenant, crear defaults a nivel tenant
+    if (!tenantSettings) {
+      const { data: newSettings } = await supabase
+        .from('notification_settings')
+        .insert({
+          tenant_id: user.id,
+          telegram_enabled: false,
+          google_chat_enabled: false,
+          email_enabled: false,
+        })
+        .select()
+        .single()
+
       settings = newSettings
+    } else {
+      settings = tenantSettings
     }
   }
 

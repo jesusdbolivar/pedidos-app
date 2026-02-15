@@ -70,12 +70,23 @@ export function NotificationSettingsForm({
     setIsLoading(true)
 
     try {
-      const { error } = await supabase
+      // Intentar actualizar configuración específica del negocio
+      const { data: updated, error: updateError } = await supabase
         .from('notification_settings')
         .update(data)
-        .eq('tenant_id', userId)
+        .eq('business_id', businessId)
+        .select()
 
-      if (error) throw error
+      if (updateError) throw updateError
+
+      // Si no existe configuración por negocio, crearla (inserción)
+      if (!updated || (Array.isArray(updated) && updated.length === 0)) {
+        const { error: insertError } = await supabase
+          .from('notification_settings')
+          .insert({ ...data, business_id: businessId, tenant_id: userId })
+
+        if (insertError) throw insertError
+      }
 
       toast.success('Configuración guardada')
       router.refresh()
