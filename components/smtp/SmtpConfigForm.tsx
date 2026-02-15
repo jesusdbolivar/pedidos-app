@@ -40,7 +40,7 @@ export default function SmtpConfigForm({
   // Schema dinámico: contraseña opcional si hay config existente
   const smtpSchema = z.object({
     smtp_host: z.string().min(1, 'El host es requerido'),
-    smtp_port: z.number().int().min(1).max(65535, 'Puerto inválido'),
+    smtp_port: z.preprocess((val) => Number(val), z.number().int().min(1).max(65535, 'Puerto inválido')),
     smtp_secure: z.boolean(),
     smtp_user: z.string().min(1, 'El usuario es requerido'),
     smtp_password: existingConfig 

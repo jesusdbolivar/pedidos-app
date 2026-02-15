@@ -51,7 +51,7 @@ export default function RegisterPage() {
 
   // Mostrar pantalla de confirmación de email
   if (registeredEmail) {
-    const isDevelopment = process.env.NODE_ENV === 'development'
+    const isDevelopment = process.env.NEXT_PUBLIC_NODE_ENV === 'development'
     
     return (
       <Card>
@@ -130,11 +130,11 @@ export default function RegisterPage() {
       <form onSubmit={handleSubmit(onSubmit)}>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Nombre del negocio/emprendimiento</Label>
+            <Label htmlFor="name">Nombre del negociante o  emprendedor</Label>
             <Input
               id="name"
               type="text"
-              placeholder="Mi Empresa"
+              placeholder="Ej: Juan Pérez"
               {...register('name')}
               disabled={isLoading}
             />

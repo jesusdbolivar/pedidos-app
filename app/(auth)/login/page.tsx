@@ -27,6 +27,9 @@ export default function LoginPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const supabase = createClient()
+
+  console.log(process.env.NEXT_PUBLIC_NODE_ENV!);
+  
   
   useEffect(() => {
     const error = searchParams.get('error')
