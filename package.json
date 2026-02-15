@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
+    ,
+    "fix:use-search-params": "node scripts/replace-useSearchParams.js"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
