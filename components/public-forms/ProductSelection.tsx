@@ -4,7 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
-import { Package } from 'lucide-react'
+import { Package, Search, X } from 'lucide-react'
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 
 interface ProductSelectionProps {
   products: Product[]
@@ -23,6 +25,8 @@ export function ProductSelection({
   wholesaleMinQuantity,
   totalQuantity = 0,
 }: ProductSelectionProps) {
+  const [search, setSearch] = useState('')
+  const [showSearch, setShowSearch] = useState(false)
   const handleQuantityChange = (productId: string, value: string) => {
     const quantity = parseInt(value) || 0
     setSelectedProducts({
@@ -47,14 +51,44 @@ export function ProductSelection({
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle>Selecciona tus productos</CardTitle>
-          {formType === 'wholesale' && (
-            <Badge variant="secondary">Precios por Mayor</Badge>
-          )}
+          <div className="flex items-center gap-2">
+            {formType === 'wholesale' && (
+              <Badge variant="secondary">Precios por Mayor</Badge>
+            )}
+            <Button variant="ghost" size="sm" className="md:hidden" onClick={() => setShowSearch(s => !s)}>
+              {showSearch ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
+        <div className="mb-4">
+          <div className="hidden md:block">
+            <Input
+              placeholder="Buscar producto por nombre..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          {showSearch && (
+            <div className="md:hidden mt-2">
+              <Input
+                placeholder="Buscar producto por nombre..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          )}
+        </div>
+
+        {products.filter(p => p.name.toLowerCase().includes(search.toLowerCase())).length === 0 && search && (
+          <p className="text-sm text-muted-foreground mb-4">No se encontraron productos que coincidan con "{search}"</p>
+        )}
+
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => {
+          {products
+            .filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
+            .map((product) => {
             const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
             const quantity = selectedProducts[product.id] || 0
 
