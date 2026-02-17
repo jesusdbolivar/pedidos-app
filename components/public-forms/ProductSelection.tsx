@@ -30,12 +30,7 @@ export function ProductSelection({
   const [showSearch, setShowSearch] = useState(false)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null)
-  useEffect(() => {
-    // show search by default on desktop
-    try {
-      if (window.innerWidth >= 768) setShowSearch(true)
-    } catch (e) {}
-  }, [])
+  
   const handleQuantityChange = (productId: string, value: string) => {
     const quantity = parseInt(value) || 0
     setSelectedProducts({
