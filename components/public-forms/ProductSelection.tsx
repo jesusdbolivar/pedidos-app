@@ -88,7 +88,7 @@ export function ProductSelection({
           <p className="text-sm text-muted-foreground mb-4">No se encontraron productos que coincidan con "{search}"</p>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-3">
           {products
             .filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
             .map((product) => {
@@ -98,29 +98,29 @@ export function ProductSelection({
             return (
               <div
                 key={product.id}
-                className={`border rounded-lg p-4 transition-all ${
+                className={`border rounded-lg p-3 transition-all ${
                   quantity > 0 ? 'border-primary bg-primary/5 shadow-md' : 'border-border'
                 }`}
-              >
+                >
                 {product.image_url && (
                   <div className="cursor-pointer" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
                     <img
                       src={product.image_url}
                       alt={product.name}
-                      className="w-full h-40 object-cover rounded-lg mb-3"
+                      className="w-full h-28 md:h-40 object-cover rounded-lg mb-3"
                     />
                   </div>
                 )}
                 <div className="space-y-2">
-                  <h3 className="font-semibold text-lg">{product.name}</h3>
+                  <h3 className="font-semibold text-sm md:text-lg truncate">{product.name}</h3>
                   {product.description && (
-                    <p className="text-sm text-muted-foreground line-clamp-2">
+                    <p className="text-xs text-muted-foreground line-clamp-2">
                       {product.description}
                     </p>
                   )}
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-2xl font-bold text-primary">
+                      <p className="text-xl md:text-2xl font-bold text-primary">
                         ${price?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}
                       </p>
                       {formType === 'normal' && product.price_wholesale && product.price_wholesale < product.price_normal && (
@@ -135,7 +135,7 @@ export function ProductSelection({
                       placeholder="0"
                       value={quantity || ''}
                       onChange={(e) => handleQuantityChange(product.id, e.target.value)}
-                      className="w-20 text-center"
+                      className="w-16 text-center"
                     />
                   </div>
                   {quantity > 0 && (
