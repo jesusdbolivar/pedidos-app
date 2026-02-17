@@ -61,7 +61,7 @@ export default async function FormsPage({ params }: FormsPageProps) {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">{business.name}</h1>
+          <h1 className="text-3xl font-bold">Formularios de {business.name}</h1>
           <p className="text-muted-foreground">
             Formularios de pedidos personalizados
           </p>

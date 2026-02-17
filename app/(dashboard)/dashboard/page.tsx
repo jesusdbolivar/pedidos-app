@@ -1,6 +1,7 @@
 import { getUser, getTenant } from '@/lib/auth-server'
 import { createClient } from '@/lib/supabase/server'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import Link from 'next/link'
 import { Building2, Package, ShoppingCart, Users } from 'lucide-react'
 
 export default async function DashboardPage() {
@@ -85,6 +86,7 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Link href="/dashboard/businesses" className="block">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
@@ -99,7 +101,9 @@ export default async function DashboardPage() {
             </p>
           </CardContent>
         </Card>
+        </Link>
 
+        <Link href="/dashboard/businesses" className="block">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
@@ -114,7 +118,9 @@ export default async function DashboardPage() {
             </p>
           </CardContent>
         </Card>
+        </Link>
 
+        <Link href="/dashboard/businesses" className="block">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
@@ -129,7 +135,9 @@ export default async function DashboardPage() {
             </p>
           </CardContent>
         </Card>
+        </Link>
 
+        <Link href="/dashboard/businesses" className="block">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
@@ -144,6 +152,7 @@ export default async function DashboardPage() {
             </p>
           </CardContent>
         </Card>
+        </Link>
       </div>
 
       <Card>

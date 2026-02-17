@@ -119,7 +119,7 @@ export function BusinessList({ businesses }: BusinessListProps) {
                     variant="outline"
                     size="sm"
                     className="w-full sm:flex-1"
-                    onClick={() => router.push(`/dashboard/businesses/${business.id}/products`)}
+                    onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/businesses/${business.id}/products`) }}
                   >
                     <Package className="mr-2 h-4 w-4" />
                     <span className="hidden sm:inline">Productos</span>
@@ -129,7 +129,7 @@ export function BusinessList({ businesses }: BusinessListProps) {
                     variant="outline"
                     size="sm"
                     className="w-full sm:flex-1"
-                    onClick={() => router.push(`/dashboard/businesses/${business.id}/forms`)}
+                    onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/businesses/${business.id}/forms`) }}
                   >
                     <FileText className="mr-2 h-4 w-4" />
                     <span className="hidden sm:inline">Formularios</span>
