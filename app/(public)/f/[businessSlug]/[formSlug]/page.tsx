@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
+import createDOMPurify from 'dompurify'
+import { JSDOM } from 'jsdom'
 import { PublicOrderForm } from '@/components/public-forms/PublicOrderForm'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { AlertCircle } from 'lucide-react'
@@ -70,7 +72,31 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-2">{business.description}</h1>
-          <p className="text-xl text-muted-foreground">{form.description}</p>
+          {form.description && (
+            <div className="text-xl text-muted-foreground">
+              {(() => {
+                // Sanitize server-side using JSDOM + DOMPurify to allow only safe HTML
+                try {
+                  const window = new JSDOM('').window as any
+                  const DOMPurify = createDOMPurify(window)
+                  const clean = DOMPurify.sanitize(form.description as string, {
+                    ALLOWED_TAGS: ['p','br','strong','em','b','i','ul','ol','li','a','h2','h3','h4','code','pre'],
+                    ALLOWED_ATTR: ['href','target','rel']
+                  })
+                  return <div dangerouslySetInnerHTML={{ __html: clean }} />
+                } catch (e) {
+                  // Fallback: show plain text with line breaks
+                  return (
+                    <div>
+                      {(form.description as string).split(/\n\s*\n/).map((para: string, i: number) => (
+                        <p key={i} className="mb-4 whitespace-pre-line">{para}</p>
+                      ))}
+                    </div>
+                  )
+                }
+              })()}
+            </div>
+          )}
         </div>
 
         <PublicOrderForm
