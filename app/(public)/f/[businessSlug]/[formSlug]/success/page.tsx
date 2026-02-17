@@ -31,10 +31,12 @@ export default async function SuccessPage({ searchParams, params }: SuccessPageP
         </CardHeader>
         <CardContent className="space-y-6 text-center">
           {order && (
-            <div className="p-4 bg-green-50 rounded-lg border border-green-200">
-              <p className="text-sm text-muted-foreground mb-1">Número de Pedido</p>
-              <p className="text-2xl font-bold text-green-700">#{order}</p>
-            </div>
+            <Link href={`/track/${order}`} className="block">
+              <div className="p-4 bg-green-50 rounded-lg border border-green-200 hover:shadow-sm transition-shadow">
+                <p className="text-sm text-muted-foreground mb-1">Número de Pedido</p>
+                <p className="text-2xl font-bold text-green-700 cursor-pointer">#{order}</p>
+              </div>
+            </Link>
           )}
 
           <div className="space-y-2 text-left bg-slate-50 p-4 rounded-lg">
@@ -51,6 +53,14 @@ export default async function SuccessPage({ searchParams, params }: SuccessPageP
           </p>
 
           <div className="space-y-3">
+            {order && (
+              <Button asChild className="w-full" size="lg">
+                <Link href={`/track/${order}`}>
+                  Ver estado del pedido
+                </Link>
+              </Button>
+            )}
+
             <Button asChild className="w-full" size="lg">
               <Link href={`/f/${businessSlug}/${formSlug}`}>
                 Realizar Otro Pedido
