@@ -91,6 +91,51 @@ export function ContactInfoSection({
   const [email, setEmail] = useState<string>('')
   const [selectedFileName, setSelectedFileName] = useState<string>('')
 
+  // Restaurar estado desde initialData, desde el formulario (watch) o desde customer_data al montarse
+  useEffect(() => {
+    const watchedCustomer = watch ? watch('customer_data') : undefined
+    const data = initialData ?? watchedCustomer
+
+    // También revisar campos individuales observados (por ejemplo 'observaciones')
+    const observedObservaciones = watch ? watch('observaciones') : undefined
+
+    if (!data && !observedObservaciones) return
+
+    const nombreVal = data?.nombre || data?.customer_name
+    if (nombreVal) setNombre(nombreVal)
+
+    const whatsappVal = data?.whatsapp || data?.phone
+    if (whatsappVal) setWhatsapp(whatsappVal)
+
+    const direccionVal = data?.contact_direccion ?? data?.direccion
+    if (direccionVal) setDireccion(direccionVal)
+
+    if (typeof data?.requiere_domicilio === 'boolean') {
+      setRequiereDomicilio(data.requiere_domicilio)
+    } else if (data?.contact_requiere_domicilio) {
+      setRequiereDomicilio(data.contact_requiere_domicilio === 'Si')
+    }
+
+    if (data?.delivery_date) setDeliveryDate(data.delivery_date)
+
+    if (data?.contact_enviar_correo) {
+      setWantsEmail(data.contact_enviar_correo)
+      if (data.contact_email) setEmail(data.contact_email)
+    }
+
+    // Restaurar estado del panel adicional si hay observaciones o comprobante
+    if (observedObservaciones) {
+      setShowAdditional(true)
+      setShowObservaciones(true)
+    }
+
+    const proofName = data?.contact_payment_proof_name || data?.payment_proof_name || data?.payment_proof_filename
+    if (proofName) {
+      setShowAdditional(true)
+      setSelectedFileName(proofName)
+    }
+  }, [initialData, watch])
+
   // Calcular fecha mínima y próxima fecha válida
   useEffect(() => {
     if (form.delivery_date_type === 'date') {
