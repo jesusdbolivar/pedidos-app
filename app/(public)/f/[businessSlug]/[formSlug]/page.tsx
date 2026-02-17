@@ -1,5 +1,4 @@
 import { createClient } from '@/lib/supabase/server'
-import { notFound } from 'next/navigation'
 import createDOMPurify from 'dompurify'
 import { JSDOM } from 'jsdom'
 import { PublicOrderForm } from '@/components/public-forms/PublicOrderForm'
