@@ -54,6 +54,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
     resolver: zodResolver(formTemplateSchema),
     defaultValues: existingForm ? {
       name: existingForm.name,
+      description: existingForm.description,
       slug: existingForm.slug,
       type: existingForm.type,
       delivery_min_hours: existingForm.delivery_min_hours,
@@ -74,6 +75,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       show_payment_proof: true,
       is_active: true,
       whatsapp_message_template: 'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?',
+      description: '',
     },
   })
 
@@ -126,7 +128,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
 
   const onSubmit = async (data: FormTemplateFormData) => {
     // Los campos fijos siempre están presentes, los personalizados son opcionales
-    
+
     // Validar si puede crear formularios mayoristas
     if (data.type === 'wholesale') {
       const { data: { user } } = await supabase.auth.getUser()
@@ -170,11 +172,12 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
           setIsLoading(false)
           return
         }
-        
+
         const { error: formError } = await supabase
           .from('form_templates')
           .update({
             name: data.name,
+            description: data.description || null,
             type: data.type,
             slug: data.slug,
             delivery_min_hours: data.delivery_min_hours,
@@ -258,6 +261,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
           .insert({
             business_id: businessId,
             name: data.name,
+            description: data.description || null,
             type: data.type,
             slug: data.slug,
             delivery_min_hours: data.delivery_min_hours,
@@ -345,7 +349,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                 <CardDescription>Define las propiedades básicas del formulario</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="name">Nombre del Formulario *</Label>
                     <Input
@@ -391,6 +395,38 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                     </Select>
                   </div>
 
+                  <div className="space-y-2 col-span-3">
+                    <Label htmlFor="description">Descripción (opcional)</Label>
+                    <Textarea
+                      id="description"
+                      placeholder="Descripción breve del formulario para tus clientes"
+                      rows={3}
+                      {...register('description')}
+                    />
+                    {errors.description && (
+                      <p className="text-sm text-red-500">{errors.description.message}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="delivery_date_type">Tipo de Fecha de Entrega</Label>
+                    <Select
+                      value={watch('delivery_date_type')}
+                      onValueChange={(value: any) => setValue('delivery_date_type', value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="datetime">Fecha y Hora</SelectItem>
+                        <SelectItem value="date">Solo Fecha</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Elige si los clientes deben seleccionar fecha y hora, o solo la fecha de entrega.
+                    </p>
+                  </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="delivery_min_hours">Horas Mínimas de Anticipación *</Label>
                     <Input
@@ -403,68 +439,52 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                       <p className="text-sm text-red-500">{errors.delivery_min_hours.message}</p>
                     )}
                   </div>
-                </div>
-
-                {formType === 'wholesale' && (
+                  {formType === 'wholesale' && (
+                    <div className="space-y-2">
+                      <Label htmlFor="wholesale_min_total_quantity">Cantidad Mínima Total de Productos</Label>
+                      <Input
+                        id="wholesale_min_total_quantity"
+                        type="number"
+                        min="1"
+                        placeholder="10"
+                        {...register('wholesale_min_total_quantity')}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Cantidad mínima total que debe ordenar el cliente
+                      </p>
+                    </div>
+                  )}
                   <div className="space-y-2">
-                    <Label htmlFor="wholesale_min_total_quantity">Cantidad Mínima Total de Productos</Label>
-                    <Input
-                      id="wholesale_min_total_quantity"
-                      type="number"
-                      min="1"
-                      placeholder="10"
-                      {...register('wholesale_min_total_quantity')}
-                    />
+                    <Label htmlFor="delivery_price">Precio del Domicilio (Opcional)</Label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-muted-foreground">$</span>
+                      <Input
+                        id="delivery_price"
+                        type="number"
+                        min="0"
+                        step="100"
+                        placeholder="5000"
+                        {...register('delivery_price')}
+                      />
+                    </div>
+                    {(watch('delivery_price') as number) > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        Formato: ${Number(watch('delivery_price')).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                      </p>
+                    )}
                     <p className="text-xs text-muted-foreground">
-                      Cantidad mínima total que debe ordenar el cliente
+                      Si ofrece servicio de domicilio, ingrese el costo. Si no aplica, deje en 0.
                     </p>
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <Label htmlFor="delivery_price">Precio del Domicilio (Opcional)</Label>
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">$</span>
-                    <Input
-                      id="delivery_price"
-                      type="number"
-                      min="0"
-                      step="100"
-                      placeholder="5000"
-                      {...register('delivery_price')}
-                    />
-                  </div>
-                  {(watch('delivery_price') as number) > 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      Formato: ${Number(watch('delivery_price')).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                    </p>
-                  )}
-                  <p className="text-xs text-muted-foreground">
-                    Si ofrece servicio de domicilio, ingrese el costo. Si no aplica, deje en 0.
-                  </p>
-                  {errors.delivery_price && (
-                    <p className="text-sm text-red-500">{errors.delivery_price.message}</p>
-                  )}
+                    {errors.delivery_price && (
+                      <p className="text-sm text-red-500">{errors.delivery_price.message}</p>
+                    )}
+                  </div>                  
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="delivery_date_type">Tipo de Fecha de Entrega</Label>
-                  <Select
-                    value={watch('delivery_date_type')}
-                    onValueChange={(value: any) => setValue('delivery_date_type', value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="datetime">Fecha y Hora</SelectItem>
-                      <SelectItem value="date">Solo Fecha</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    Elige si los clientes deben seleccionar fecha y hora, o solo la fecha de entrega.
-                  </p>
-                </div>
+
+
+
+
 
                 <div className="space-y-2">
                   <Label htmlFor="whatsapp_message_template">Mensaje de WhatsApp</Label>
@@ -593,10 +613,9 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                         <span className="text-sm text-muted-foreground">
                           {isContactSectionOpen ? 'Ocultar' : 'Mostrar'}
                         </span>
-                        <ChevronDown 
-                          className={`h-5 w-5 text-blue-600 transition-transform duration-200 ${
-                            isContactSectionOpen ? 'transform rotate-180' : ''
-                          }`}
+                        <ChevronDown
+                          className={`h-5 w-5 text-blue-600 transition-transform duration-200 ${isContactSectionOpen ? 'transform rotate-180' : ''
+                            }`}
                         />
                       </div>
                     </div>
@@ -605,15 +624,15 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                 <CollapsibleContent>
                   <CardContent>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Esta sección es obligatoria y siempre aparece en todos los formularios. 
+                      Esta sección es obligatoria y siempre aparece en todos los formularios.
                       No puede editarse ni eliminarse.
                     </p>
 
                     {/* Mostrar campos bloqueados */}
                     <div className="space-y-4">
                       {DEFAULT_CONTACT_SECTION.fields.map((field) => (
-                        <LockedFieldPreview 
-                          key={field.id} 
+                        <LockedFieldPreview
+                          key={field.id}
                           field={field}
                         />
                       ))}
@@ -673,7 +692,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
           </Button>
           <Button type="submit" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Crear Formulario
+            {isEditing ? 'Actualizar Formulario' : 'Crear Formulario'}
           </Button>
         </div>
       </form>

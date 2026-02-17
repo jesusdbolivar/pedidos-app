@@ -70,7 +70,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-2">{business.description}</h1>
-          <p className="text-xl text-muted-foreground">{form.name}</p>
+          <p className="text-xl text-muted-foreground">{form.description}</p>
         </div>
 
         <PublicOrderForm
