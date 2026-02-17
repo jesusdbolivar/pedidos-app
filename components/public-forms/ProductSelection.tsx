@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
 import { Package, Search, X } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 
 interface ProductSelectionProps {
@@ -30,6 +30,12 @@ export function ProductSelection({
   const [showSearch, setShowSearch] = useState(false)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null)
+  useEffect(() => {
+    // show search by default on desktop
+    try {
+      if (window.innerWidth >= 768) setShowSearch(true)
+    } catch (e) {}
+  }, [])
   const handleQuantityChange = (productId: string, value: string) => {
     const quantity = parseInt(value) || 0
     setSelectedProducts({
@@ -58,7 +64,7 @@ export function ProductSelection({
             {formType === 'wholesale' && (
               <Badge variant="secondary">Precios por Mayor</Badge>
             )}
-            <Button variant="ghost" size="sm" className="md:hidden" onClick={() => setShowSearch(s => !s)}>
+            <Button variant="ghost" size="sm" onClick={() => setShowSearch(s => !s)}>
               {showSearch ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
             </Button>
           </div>
@@ -66,15 +72,8 @@ export function ProductSelection({
       </CardHeader>
       <CardContent>
         <div className="mb-4">
-          <div className="hidden md:block">
-            <Input
-              placeholder="Buscar producto por nombre..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
           {showSearch && (
-            <div className="md:hidden mt-2">
+            <div className="mt-2">
               <Input
                 placeholder="Buscar producto por nombre..."
                 value={search}
