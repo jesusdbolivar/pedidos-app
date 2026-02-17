@@ -507,7 +507,6 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                     <span className="text-lg font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Enviar Pedido'}</Button>
                     <Button variant="ghost" size="sm" onClick={() => setIsSummaryOpen(s => !s)}>
                       <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isSummaryOpen ? 'transform rotate-180' : ''}`} />
                     </Button>
