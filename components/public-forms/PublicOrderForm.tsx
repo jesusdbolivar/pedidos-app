@@ -409,48 +409,40 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
             totalQuantity={totalQuantity}
           />
 
-          <div className="sticky bottom-4 z-10 space-y-2">
-            <Button
-              type="button"
-              onClick={handleContinueToContact}
-              className="w-full shadow-xl"
-              size="lg"
-              disabled={totalQuantity === 0}
-            >
-              Continuar
-            </Button>
-
-            <Card className="shadow-xl border">
-              {isMounted && (
+          <div className="fixed inset-x-0 bottom-0 p-4 z-20">
+            <div className="max-w-4xl mx-auto">
+              <div className="flex flex-col items-end">
                 <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
-                  <CollapsibleTrigger className="w-full">
-                    <CardHeader className="cursor-pointer hover:bg-accent/50 transition-colors py-2 px-4">
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="text-sm">Resumen</CardTitle>
-                        <div className="flex items-center gap-2">
-                          <span className="text-base font-bold text-primary">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                          <ChevronDown
-                            className={`h-3 w-3 transition-transform duration-200 ${
-                              isSummaryOpen ? 'transform rotate-180' : ''
-                          }`}
-                        />
-                      </div>
-                    </div>
-                  </CardHeader>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
-                    <div className="flex justify-between">
-                      <span>Total de productos:</span>
-                      <span className="font-semibold">{totalQuantity}</span>
-                    </div>
-                    <div className="flex justify-between font-bold text-primary">
-                      <span>Subtotal:</span>
-                      <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                    </div>
-                  </CardContent>
-                </CollapsibleContent>
-              </Collapsible>              )}            </Card>
+                  <CollapsibleContent>
+                    <Card className="mb-2 shadow-xl border">
+                      <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
+                        <div className="flex justify-between">
+                          <span>Total de productos:</span>
+                          <span className="font-semibold">{totalQuantity}</span>
+                        </div>
+                        <div className="flex justify-between font-bold text-primary">
+                          <span>Subtotal:</span>
+                          <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </CollapsibleContent>
+                </Collapsible>
+
+                <div className="w-full bg-white border rounded-lg shadow-lg p-3 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm text-muted-foreground">Total</span>
+                    <span className="text-lg font-bold text-primary">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button type="button" onClick={handleContinueToContact} disabled={totalQuantity === 0}>Continuar</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setIsSummaryOpen(s => !s)}>
+                      <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isSummaryOpen ? 'transform rotate-180' : ''}`} />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </>
       )}
@@ -478,50 +470,52 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
             }}
           />
 
-          {/* Resumen del pedido sticky */}
-          <Card className="sticky bottom-4 z-10 shadow-xl border">
-            {isMounted && (
-            <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
-              <CollapsibleTrigger className="w-full">
-                <CardHeader className="cursor-pointer hover:bg-accent/50 transition-colors py-2 px-4">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm">Resumen</CardTitle>
-                    <div className="flex items-center gap-2">
-                      <span className="text-base font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                      <ChevronDown
-                        className={`h-3 w-3 transition-transform duration-200 ${
-                          isSummaryOpen ? 'transform rotate-180' : ''
-                        }`}
-                      />
-                    </div>
+          {/* Compact fixed summary bar */}
+          <div className="fixed inset-x-0 bottom-0 p-4 z-20">
+            <div className="max-w-4xl mx-auto">
+              <div className="flex flex-col items-end">
+                <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
+                  <CollapsibleContent>
+                    <Card className="mb-2 shadow-xl border">
+                      <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
+                        <div className="flex justify-between">
+                          <span>Total de productos:</span>
+                          <span className="font-semibold">{totalQuantity}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Subtotal:</span>
+                          <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                        </div>
+                        {needsDelivery && (
+                          <div className="flex justify-between">
+                            <span>Costo de domicilio:</span>
+                            <span>${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between font-bold text-primary border-t pt-2">
+                          <span>Total a pagar:</span>
+                          <span>${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </CollapsibleContent>
+                </Collapsible>
+
+                <div className="w-full bg-white border rounded-lg shadow-lg p-3 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm text-muted-foreground">Total</span>
+                    <span className="text-lg font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                   </div>
-                </CardHeader>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
-                  <div className="flex justify-between">
-                    <span>Total de productos:</span>
-                    <span className="font-semibold">{totalQuantity}</span>
+                  <div className="flex items-center gap-2">
+                    <Button type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Enviar Pedido'}</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setIsSummaryOpen(s => !s)}>
+                      <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isSummaryOpen ? 'transform rotate-180' : ''}`} />
+                    </Button>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Subtotal:</span>
-                    <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                  </div>
-                  {needsDelivery && (
-                    <div className="flex justify-between">
-                      <span>Costo de domicilio:</span>
-                      <span>${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between font-bold text-primary border-t pt-2">
-                    <span>Total a pagar:</span>
-                    <span>${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                  </div>
-                </CardContent>
-              </CollapsibleContent>
-            </Collapsible>
-            )}
-          </Card>
+                </div>
+              </div>
+            </div>
+          </div>
         </>
       )}
 
@@ -547,58 +541,50 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
             setPaymentProofFile={setPaymentProofFile}
           />
 
-          <div className="sticky bottom-4 z-10 space-y-2">
-            <Button
-              type="submit"
-              className="w-full shadow-xl"
-              size="lg"
-              disabled={isLoading}
-            >
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Enviar Pedido
-            </Button>
+          <div className="fixed inset-x-0 bottom-0 p-4 z-20">
+            <div className="max-w-4xl mx-auto">
+              <div className="flex flex-col items-end">
+                <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
+                  <CollapsibleContent>
+                    <Card className="mb-2 shadow-xl border">
+                      <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
+                        <div className="flex justify-between">
+                          <span>Total de productos:</span>
+                          <span className="font-semibold">{totalQuantity}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Subtotal:</span>
+                          <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                        </div>
+                        {needsDelivery && (
+                          <div className="flex justify-between">
+                            <span>Costo de domicilio:</span>
+                            <span>${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between font-bold text-primary border-t pt-2">
+                          <span>Total a pagar:</span>
+                          <span>${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </CollapsibleContent>
+                </Collapsible>
 
-            <Card className="shadow-xl border">
-              {isMounted && (
-              <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
-                <CollapsibleTrigger className="w-full">
-                  <CardHeader className="cursor-pointer hover:bg-accent/50 transition-colors py-2 px-4">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-sm">Resumen</CardTitle>
-                      <div className="flex items-center gap-2">
-                        <span className="text-base font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                        <ChevronDown
-                          className={`h-3 w-3 transition-transform duration-200 ${
-                            isSummaryOpen ? 'transform rotate-180' : ''
-                          }`}
-                        />
-                      </div>
-                    </div>
-                  </CardHeader>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
-                    <div className="flex justify-between">
-                      <span>Total de productos:</span>
-                      <span className="font-semibold">{totalQuantity}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Subtotal:</span>
-                      <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                    </div>
-                    {needsDelivery && (
-                      <div className="flex justify-between">
-                        <span>Costo de domicilio:</span>
-                        <span>${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between font-bold text-primary border-t pt-2">
-                      <span>Total a pagar:</span>
-                      <span>${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                    </div>
-                  </CardContent>
-                </CollapsibleContent>
-              </Collapsible>              )}            </Card>
+                <div className="w-full bg-white border rounded-lg shadow-lg p-3 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm text-muted-foreground">Total</span>
+                    <span className="text-lg font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Enviar Pedido'}</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setIsSummaryOpen(s => !s)}>
+                      <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isSummaryOpen ? 'transform rotate-180' : ''}`} />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </>
       )}
