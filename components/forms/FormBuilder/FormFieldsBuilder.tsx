@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
-import { Plus, GripVertical, Trash2, Type, Mail, Calendar, FileUp, AlignLeft } from 'lucide-react'
+import { Plus, GripVertical, Trash2, Type, AlignLeft } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface FormField {
@@ -33,10 +33,6 @@ interface FormFieldsBuilderProps {
 const fieldTypes = [
   { value: 'text', label: 'Texto Corto', icon: Type },
   { value: 'textarea', label: 'Texto Largo', icon: AlignLeft },
-  { value: 'email', label: 'Email', icon: Mail },
-  { value: 'datetime-local', label: 'Fecha y Hora', icon: Calendar },
-  { value: 'file', label: 'Archivo', icon: FileUp },
-  // { value: 'select', label: 'Selección', icon: Type },
 ]
 
 function SortableField({ field, onEdit, onDelete }: { field: FormField; onEdit: (field: FormField) => void; onDelete: (id: string) => void }) {
@@ -235,10 +231,10 @@ export function FormFieldsBuilder({ fields, setFields }: FormFieldsBuilderProps)
 
   return (
     <Card>
-      <CardHeader>
+        <CardHeader>
         <CardTitle>Constructor de Campos</CardTitle>
         <CardDescription>
-          Arrastra para reordenar. Solo 1 campo de fecha y 1 de archivo permitidos.
+          Arrastra para reordenar.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -273,7 +269,7 @@ export function FormFieldsBuilder({ fields, setFields }: FormFieldsBuilderProps)
 
         {fields.length === 0 && (
           <div className="text-center py-8 text-muted-foreground">
-            <FileUp className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <Plus className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p>No hay campos aún</p>
             <p className="text-sm">Haz clic en "Agregar Campo" para empezar</p>
           </div>
