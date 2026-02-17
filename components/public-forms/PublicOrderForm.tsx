@@ -9,7 +9,7 @@ import type { FormTemplate, FormField, Product } from '@/types/database'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Loader2, ChevronDown } from 'lucide-react'
+import { Loader2, ChevronDown, ChevronUp, ShoppingBag } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { ProductSelection } from './ProductSelection'
@@ -395,198 +395,188 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
     setCurrentStep('contact')
   }
 
+  // Componente mejorado para el resumen móvil
+  const MobileSummaryBar = () => (
+    <div className="fixed inset-x-0 bottom-0 z-50 pb-safe">
+      {/* Backdrop con gradient para mejor contraste */}
+      <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-background via-background/95 to-transparent pointer-events-none" />
+      
+      <div className="relative px-2 sm:px-3 pb-1 sm:pb-2 pt-1">
+        <div className="max-w-lg mx-auto sm:max-w-3xl">
+          {/* Resumen expandible */}
+          <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
+              <CollapsibleContent>
+              <Card className="mb-1 shadow-sm border bg-card/95 backdrop-blur-sm">
+                <CardContent className="p-2 sm:p-3 space-y-1 text-sm">
+                  <div className="flex items-center gap-2 text-muted-foreground mb-3 pb-2 border-b">
+                    <ShoppingBag className="h-4 w-4" />
+                    <span className="text-sm font-medium">Resumen del pedido</span>
+                  </div>
+                  
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Productos</span>
+                    <span className="font-semibold">{totalQuantity} {totalQuantity === 1 ? 'producto' : 'productos'}</span>
+                  </div>
+                  
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Subtotal</span>
+                    <span className="font-semibold">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                  </div>
+                  
+                  {needsDelivery && (
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">Domicilio</span>
+                      <span className="font-semibold">${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                    </div>
+                  )}
+                  
+                  <div className="flex justify-between items-center pt-2 mt-2 border-t-2 border-primary/20">
+                    <span className="text-base font-semibold">Total</span>
+                    <span className="text-xl font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </CollapsibleContent>
+          </Collapsible>
+
+          {/* Barra de acción principal */}
+          <Card className="shadow-sm border bg-card/95 backdrop-blur-sm">
+            <CardContent className="px-2 py-1 sm:px-3 sm:py-1">
+              <div className="flex items-center justify-between gap-1">
+                <div className="w-8" />
+
+                {/* Total centrado con cantidad debajo */}
+                <div className="flex-1 flex flex-col justify-center items-center">
+                  <button
+                    type="button"
+                    onClick={() => setIsSummaryOpen(!isSummaryOpen)}
+                    className="flex flex-col items-center gap-0.5 touch-manipulation active:scale-95"
+                  >
+                    <div className="flex items-center gap-1">
+                      <span className="text-sm sm:text-base font-bold text-primary truncate leading-tight">
+                        ${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                      </span>
+                      {isSummaryOpen ? (
+                        <ChevronDown className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                      ) : (
+                        <ChevronUp className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                      )}
+                    </div>
+                    <span className="text-[11px] text-muted-foreground leading-none">
+                      {totalQuantity} {totalQuantity === 1 ? 'producto' : 'productos'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Botón de acción según el paso */}
+                {currentStep === 'products' && (
+                  <Button
+                    type="button"
+                    onClick={handleContinueToContact}
+                    disabled={totalQuantity === 0}
+                    size="lg"
+                    className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-6 touch-manipulation flex-shrink-0 text-sm sm:text-base font-semibold"
+                  >
+                    Continuar
+                  </Button>
+                )}
+
+                {currentStep === 'customer' && (
+                  <Button
+                    type="submit"
+                    disabled={isLoading}
+                    size="lg"
+                    className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-6 touch-manipulation flex-shrink-0 text-sm sm:text-base font-semibold"
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                        Enviando...
+                      </>
+                    ) : (
+                      'Enviar Pedido'
+                    )}
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      {/* Paso 1: Selección de productos */}
-      {currentStep === 'products' && (
-        <>
-          <ProductSelection
-            products={products}
-            selectedProducts={selectedProducts}
-            setSelectedProducts={setSelectedProducts}
-            formType={form.type}
-            wholesaleMinQuantity={form.wholesale_min_total_quantity}
-            totalQuantity={totalQuantity}
-          />
+    <>
+      {/* Agregar padding bottom para evitar que el contenido quede detrás de la barra fija */}
+      <div className="pb-32 sm:pb-36">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {/* Paso 1: Selección de productos */}
+          {currentStep === 'products' && (
+            <ProductSelection
+              products={products}
+              selectedProducts={selectedProducts}
+              setSelectedProducts={setSelectedProducts}
+              formType={form.type}
+              wholesaleMinQuantity={form.wholesale_min_total_quantity}
+              totalQuantity={totalQuantity}
+            />
+          )}
 
-          <div className="fixed inset-x-0 bottom-0 p-4 z-20">
-            <div className="max-w-4xl mx-auto">
-              <div className="flex flex-col items-end">
-                <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
-                  <CollapsibleContent>
-                    <Card className="mb-2 shadow-xl border">
-                      <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
-                        <div className="flex justify-between">
-                          <span>Total de productos:</span>
-                          <span className="font-semibold">{totalQuantity}</span>
-                        </div>
-                        <div className="flex justify-between font-bold text-primary">
-                          <span>Subtotal:</span>
-                          <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </CollapsibleContent>
-                </Collapsible>
+          {/* Paso 2: Información de contacto */}
+          {currentStep === 'contact' && (
+            <>
+              <ContactInfoSection
+                deliveryPrice={form.delivery_price || 0}
+                form={form}
+                onComplete={handleContactInfoComplete}
+                onBack={handleBackToProducts}
+                initialData={contactInfo || undefined}
+                hasCustomFields={customFields.length > 0}
+                isSubmitting={isLoading}
+                onSubmitDirect={() => handleSubmit(onSubmit)()}
+                showPaymentProof={form.show_payment_proof}
+                setPaymentProofFile={setPaymentProofFile}
+                register={register}
+                setValue={setValue as any}
+                watch={watch as any}
+                onDeliveryChange={(needsDelivery, cost) => {
+                  setNeedsDelivery(needsDelivery)
+                  setDeliveryCost(cost)
+                }}
+              />
+            </>
+          )}
 
-                <div className="w-full bg-white border rounded-lg shadow-lg p-3 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm text-muted-foreground">Total</span>
-                    <span className="text-lg font-bold text-primary">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button type="button" onClick={handleContinueToContact} disabled={totalQuantity === 0}>Continuar</Button>
-                    <Button variant="ghost" size="sm" onClick={() => setIsSummaryOpen(s => !s)}>
-                      <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isSummaryOpen ? 'transform rotate-180' : ''}`} />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
+          {/* Paso 3: Datos del cliente y envío */}
+          {currentStep === 'customer' && (
+            <>
+              <Button
+                type="button"
+                onClick={handleBackToContact}
+                variant="outline"
+                size="lg"
+                className="mb-4 min-h-[44px] touch-manipulation"
+              >
+                ← Volver a información de contacto
+              </Button>
 
-      {/* Paso 2: Información de contacto */}
-      {currentStep === 'contact' && (
-        <>
-          <ContactInfoSection
-            deliveryPrice={form.delivery_price || 0}
-            form={form}
-            onComplete={handleContactInfoComplete}
-            onBack={handleBackToProducts}
-            initialData={contactInfo || undefined}
-            hasCustomFields={customFields.length > 0}
-            isSubmitting={isLoading}
-            onSubmitDirect={() => handleSubmit(onSubmit)()}
-            showPaymentProof={form.show_payment_proof}
-            setPaymentProofFile={setPaymentProofFile}
-            register={register}
-            setValue={setValue as any}
-            watch={watch as any}
-            onDeliveryChange={(needsDelivery, cost) => {
-              setNeedsDelivery(needsDelivery)
-              setDeliveryCost(cost)
-            }}
-          />
+              <CustomerDataForm
+                fields={customFields}
+                register={register}
+                errors={errors}
+                setValue={setValue}
+                watch={watch}
+                form={form}
+                setPaymentProofFile={setPaymentProofFile}
+              />
+            </>
+          )}
+        </form>
+      </div>
 
-          {/* Compact fixed summary bar */}
-          <div className="fixed inset-x-0 bottom-0 p-4 z-20">
-            <div className="max-w-4xl mx-auto">
-              <div className="flex flex-col items-end">
-                <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
-                  <CollapsibleContent>
-                    <Card className="mb-2 shadow-xl border">
-                      <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
-                        <div className="flex justify-between">
-                          <span>Total de productos:</span>
-                          <span className="font-semibold">{totalQuantity}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Subtotal:</span>
-                          <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                        </div>
-                        {needsDelivery && (
-                          <div className="flex justify-between">
-                            <span>Costo de domicilio:</span>
-                            <span>${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                          </div>
-                        )}
-                        <div className="flex justify-between font-bold text-primary border-t pt-2">
-                          <span>Total a pagar:</span>
-                          <span>${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </CollapsibleContent>
-                </Collapsible>
-
-                <div className="w-full bg-white border rounded-lg shadow-lg p-3 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm text-muted-foreground">Total</span>
-                    <span className="text-lg font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="sm" onClick={() => setIsSummaryOpen(s => !s)}>
-                      <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isSummaryOpen ? 'transform rotate-180' : ''}`} />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* Paso 3: Datos del cliente y envío */}
-      {currentStep === 'customer' && (
-        <>
-          <Button
-            type="button"
-            onClick={handleBackToContact}
-            variant="outline"
-            className="mb-4"
-          >
-            ← Volver a información de contacto
-          </Button>
-
-          <CustomerDataForm
-            fields={customFields}
-            register={register}
-            errors={errors}
-            setValue={setValue}
-            watch={watch}
-            form={form}
-            setPaymentProofFile={setPaymentProofFile}
-          />
-
-          <div className="fixed inset-x-0 bottom-0 p-4 z-20">
-            <div className="max-w-4xl mx-auto">
-              <div className="flex flex-col items-end">
-                <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
-                  <CollapsibleContent>
-                    <Card className="mb-2 shadow-xl border">
-                      <CardContent className="space-y-1 pt-0 pb-2 px-4 text-xs">
-                        <div className="flex justify-between">
-                          <span>Total de productos:</span>
-                          <span className="font-semibold">{totalQuantity}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Subtotal:</span>
-                          <span>${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                        </div>
-                        {needsDelivery && (
-                          <div className="flex justify-between">
-                            <span>Costo de domicilio:</span>
-                            <span>${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                          </div>
-                        )}
-                        <div className="flex justify-between font-bold text-primary border-t pt-2">
-                          <span>Total a pagar:</span>
-                          <span>${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </CollapsibleContent>
-                </Collapsible>
-
-                <div className="w-full bg-white border rounded-lg shadow-lg p-3 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm text-muted-foreground">Total</span>
-                    <span className="text-lg font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Enviar Pedido'}</Button>
-                    <Button variant="ghost" size="sm" onClick={() => setIsSummaryOpen(s => !s)}>
-                      <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isSummaryOpen ? 'transform rotate-180' : ''}`} />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-    </form>
+      {/* Barra de resumen móvil mejorada */}
+      <MobileSummaryBar />
+    </>
   )
 }
