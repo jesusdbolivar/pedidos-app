@@ -77,78 +77,108 @@ export function ContactInfoSection({
     const hour12 = hour % 12 || 12
     return `${hour12}:${min.toString().padStart(2, '0')} ${period}`
   }
-  const [nombre, setNombre] = useState(initialData?.nombre || '')
-  const [whatsapp, setWhatsapp] = useState(initialData?.whatsapp || '')
-  const [direccion, setDireccion] = useState(initialData?.direccion || '')
-  const [requiereDomicilio, setRequiereDomicilio] = useState<boolean | null>(initialData?.requiere_domicilio ?? null)
-  const [deliveryDate, setDeliveryDate] = useState(initialData?.delivery_date || '')
+
+  // CAMBIO CLAVE: Inicializar estados desde watch() primero, luego desde initialData
+  const watchedData = watch ? watch('customer_data') : undefined
+  const watchedObservaciones = watch ? watch('observaciones') : undefined
+  
+  const [nombre, setNombre] = useState(watchedData?.nombre || initialData?.nombre || '')
+  const [whatsapp, setWhatsapp] = useState(watchedData?.whatsapp || watchedData?.phone || initialData?.whatsapp || '')
+  const [direccion, setDireccion] = useState(watchedData?.contact_direccion || watchedData?.direccion || initialData?.direccion || '')
+  const [requiereDomicilio, setRequiereDomicilio] = useState<boolean | null>(() => {
+    if (watchedData?.contact_requiere_domicilio !== undefined) {
+      return watchedData.contact_requiere_domicilio === 'Si'
+    }
+    if (typeof initialData?.requiere_domicilio === 'boolean') {
+      return initialData.requiere_domicilio
+    }
+    return null
+  })
+  const [deliveryDate, setDeliveryDate] = useState(watchedData?.delivery_date || initialData?.delivery_date || '')
+  const [wantsEmail, setWantsEmail] = useState<string>(watchedData?.contact_enviar_correo || 'No')
+  const [email, setEmail] = useState<string>(watchedData?.contact_email || '')
+  
   const [minDateTimeString, setMinDateTimeString] = useState('')
-  const [showAdditional, setShowAdditional] = useState(false)
-  const [showObservaciones, setShowObservaciones] = useState(false)
+  const [showAdditional, setShowAdditional] = useState(() => {
+    return !!(watchedObservaciones || watchedData?.contact_payment_proof_name)
+  })
+  const [showObservaciones, setShowObservaciones] = useState(() => !!watchedObservaciones)
   const [nextValidDateTime, setNextValidDateTime] = useState<string>('')
   const [showDateWarning, setShowDateWarning] = useState(false)
-  const [wantsEmail, setWantsEmail] = useState<string>('No')
-  const [email, setEmail] = useState<string>('')
-  const [selectedFileName, setSelectedFileName] = useState<string>('')
+  const [selectedFileName, setSelectedFileName] = useState<string>(
+    watchedData?.contact_payment_proof_name || 
+    watchedData?.payment_proof_name || 
+    watchedData?.payment_proof_filename || 
+    ''
+  )
 
-  // Restaurar estado desde initialData, desde el formulario (watch) o desde customer_data al montarse
+  // Sincronizar estados locales con los valores del formulario cuando cambien
   useEffect(() => {
     const watchedCustomer = watch ? watch('customer_data') : undefined
-    const data = initialData ?? watchedCustomer
+    if (!watchedCustomer) return
 
-    // También revisar campos individuales observados (por ejemplo 'observaciones')
-    const observedObservaciones = watch ? watch('observaciones') : undefined
-
-    if (!data && !observedObservaciones) return
-
-    const nombreVal = data?.nombre || data?.customer_name
-    if (nombreVal) setNombre(nombreVal)
-
-    const whatsappVal = data?.whatsapp || data?.phone
-    if (whatsappVal) setWhatsapp(whatsappVal)
-
-    const direccionVal = data?.contact_direccion ?? data?.direccion
-    if (direccionVal) setDireccion(direccionVal)
-
-    if (typeof data?.requiere_domicilio === 'boolean') {
-      setRequiereDomicilio(data.requiere_domicilio)
-    } else if (data?.contact_requiere_domicilio) {
-      setRequiereDomicilio(data.contact_requiere_domicilio === 'Si')
+    // Actualizar todos los estados si hay datos en watch
+    if (watchedCustomer.nombre && watchedCustomer.nombre !== nombre) {
+      setNombre(watchedCustomer.nombre)
+    }
+    
+    const phoneValue = watchedCustomer.whatsapp || watchedCustomer.phone
+    if (phoneValue && phoneValue !== whatsapp) {
+      setWhatsapp(phoneValue)
+    }
+    
+    const addressValue = watchedCustomer.contact_direccion || watchedCustomer.direccion
+    if (addressValue && addressValue !== direccion) {
+      setDireccion(addressValue)
     }
 
-    if (data?.delivery_date) setDeliveryDate(data.delivery_date)
-
-    if (data?.contact_enviar_correo) {
-      setWantsEmail(data.contact_enviar_correo)
-      if (data.contact_email) setEmail(data.contact_email)
+    if (watchedCustomer.contact_requiere_domicilio !== undefined) {
+      const needsDelivery = watchedCustomer.contact_requiere_domicilio === 'Si'
+      if (needsDelivery !== requiereDomicilio) {
+        setRequiereDomicilio(needsDelivery)
+      }
     }
 
-    // Restaurar estado del panel adicional si hay observaciones o comprobante
-    if (observedObservaciones) {
-      setShowAdditional(true)
-      setShowObservaciones(true)
+    if (watchedCustomer.delivery_date && watchedCustomer.delivery_date !== deliveryDate) {
+      setDeliveryDate(watchedCustomer.delivery_date)
     }
 
-    const proofName = data?.contact_payment_proof_name || data?.payment_proof_name || data?.payment_proof_filename
-    if (proofName) {
-      setShowAdditional(true)
+    if (watchedCustomer.contact_enviar_correo && watchedCustomer.contact_enviar_correo !== wantsEmail) {
+      setWantsEmail(watchedCustomer.contact_enviar_correo)
+    }
+
+    if (watchedCustomer.contact_email && watchedCustomer.contact_email !== email) {
+      setEmail(watchedCustomer.contact_email)
+    }
+
+    const proofName = watchedCustomer.contact_payment_proof_name || 
+                     watchedCustomer.payment_proof_name || 
+                     watchedCustomer.payment_proof_filename
+    if (proofName && proofName !== selectedFileName) {
       setSelectedFileName(proofName)
+      setShowAdditional(true)
     }
-  }, [initialData, watch])
+  }, [watch?.('customer_data')])
+
+  // Sincronizar observaciones
+  useEffect(() => {
+    const obs = watch ? watch('observaciones') : undefined
+    if (obs && !showObservaciones) {
+      setShowObservaciones(true)
+      setShowAdditional(true)
+    }
+  }, [watch?.('observaciones')])
 
   // Calcular fecha mínima y próxima fecha válida
   useEffect(() => {
     if (form.delivery_date_type === 'date') {
-      // Para solo fecha, la fecha mínima es hoy
       const today = new Date()
       setMinDateTimeString(format(today, "yyyy-MM-dd"))
     } else {
-      // Para fecha y hora, usar horas mínimas de anticipación
       const minDateTime = addHours(new Date(), form.delivery_min_hours)
       setMinDateTimeString(format(minDateTime, "yyyy-MM-dd'T'HH:mm"))
     }
     
-    // Calcular y mostrar la próxima fecha/hora válida
     if (form.delivery_date_type === 'date') {
       const today = new Date()
       const nextValid = format(today, "dd/MM/yyyy", { locale: es })
@@ -167,20 +197,16 @@ export function ContactInfoSection({
     const selectedDateTime = new Date(deliveryDate)
     const minDateTime = addHours(new Date(), form.delivery_min_hours)
     
-    // Validar anticipación y horario
     if (form.delivery_date_type === 'date') {
-      // Para solo fecha, validar solo que sea hoy o en el futuro
       const selectedDate = new Date(deliveryDate + 'T00:00')
       const today = new Date()
       today.setHours(0, 0, 0, 0)
       setShowDateWarning(selectedDate < today)
       setNextValidDateTime(`A partir del ${format(today, "dd/MM/yyyy", { locale: es })}`)
     } else {
-      // Calcular fecha SUGERIDA ajustada a horario hábil
       let suggested = new Date(minDateTime)
       let suggestedMins = suggested.getHours() * 60 + suggested.getMinutes()
 
-      // Usar los horarios configurados o los valores por defecto
       const timeSlots = form.delivery_time_slots && form.delivery_time_slots.length > 0
         ? form.delivery_time_slots
         : [
@@ -188,22 +214,18 @@ export function ContactInfoSection({
             { start: '14:00', end: '19:00', label: 'Tarde' }
           ]
 
-      // Convertir slots a rangos de minutos
       const timeRanges = timeSlots.map(slot => {
         const [startHour, startMin] = slot.start.split(':').map(Number)
         const [endHour, endMin] = slot.end.split(':').map(Number)
         const endMinutes = endHour * 60 + endMin
         return {
           start: startHour * 60 + startMin,
-          // Si el horario de fin es 00:00, significa medianoche (1440 minutos = 24:00)
           end: endMinutes === 0 ? 1440 : endMinutes,
         }
       })
 
-      // Ordenar los rangos por hora de inicio
       const sortedRanges = [...timeRanges].sort((a, b) => a.start - b.start)
 
-      // Encontrar el siguiente slot disponible
       let foundSlot = false
       for (const range of sortedRanges) {
         if (suggestedMins < range.start) {
@@ -222,7 +244,6 @@ export function ContactInfoSection({
         suggested.setHours(Math.floor(firstSlot.start / 60), firstSlot.start % 60, 0, 0)
       }
 
-      // Para fecha y hora, validar fecha, hora y horario
       const hour = selectedDateTime.getHours()
       const minutes = selectedDateTime.getMinutes()
       const timeInMinutes = hour * 60 + minutes
@@ -230,8 +251,6 @@ export function ContactInfoSection({
         timeInMinutes >= range.start && timeInMinutes <= range.end
       )
 
-      // Si delivery_min_hours es 0, solo validar que esté en horario hábil
-      // Si es mayor a 0, validar tanto anticipación como horario
       if (form.delivery_min_hours === 0) {
         setShowDateWarning(!matchingRange)
       } else {
@@ -245,6 +264,22 @@ export function ContactInfoSection({
       setNextValidDateTime(format(suggested, "EEEE d 'de' MMMM 'de' yyyy 'a las' h:mm a", { locale: es }))
     }
   }, [deliveryDate, form.delivery_time_slots, form.delivery_min_hours, form.delivery_date_type])
+
+  // NUEVO: Sincronizar cambios locales con setValue inmediatamente
+  useEffect(() => {
+    const currentData = watch ? watch('customer_data') || {} : {}
+    setValue('customer_data', {
+      ...currentData,
+      nombre,
+      phone: whatsapp,
+      whatsapp,
+      contact_direccion: direccion,
+      contact_requiere_domicilio: requiereDomicilio !== null ? (requiereDomicilio ? 'Si' : 'No') : undefined,
+      delivery_date: deliveryDate,
+      contact_enviar_correo: wantsEmail,
+      contact_email: wantsEmail === 'Si' ? email : '',
+    })
+  }, [nombre, whatsapp, direccion, requiereDomicilio, deliveryDate, wantsEmail, email])
   
   // Validación WhatsApp
   function validateWhatsApp(value: string): string | undefined {
@@ -288,7 +323,6 @@ export function ContactInfoSection({
       return
     }
 
-    // Validar email si desea recibirlo
     if (wantsEmail === 'Si') {
       if (!email.trim()) {
         toast.error('El correo electrónico es requerido si deseas recibir resumen')
@@ -301,37 +335,20 @@ export function ContactInfoSection({
       }
     }
 
-    // Siempre guardar los datos de contacto en customer_data
-    const currentData = watch ? watch('customer_data') || {} : {}
-    setValue('customer_data', {
-      ...currentData,
-      nombre,
-      phone: whatsapp,
-      whatsapp,
-      contact_direccion: direccion,
-      contact_requiere_domicilio: requiereDomicilio ? 'Si' : 'No',
-      contact_enviar_correo: wantsEmail,
-      contact_email: wantsEmail === 'Si' ? email : '',
-    })
-
-    // Llamar al callback con la información
+    // Los datos ya están en customer_data por el useEffect, solo llamar al callback
     onComplete({
       nombre,
       whatsapp,
       direccion: requiereDomicilio ? direccion : '',
       requiere_domicilio: requiereDomicilio,
       delivery_date: deliveryDate,
-      delivery_time_slot: '', // Campo vacío para mantener compatibilidad
+      delivery_time_slot: '',
     })
     
-    // Si no hay campos personalizados, enviar el formulario directamente
-    if (!hasCustomFields) {
-      // Llamar submit después de un pequeño delay para asegurar que setValue se complete
-      if (onSubmitDirect) {
-        setTimeout(() => {
-          onSubmitDirect()
-        }, 100)
-      }
+    if (!hasCustomFields && onSubmitDirect) {
+      setTimeout(() => {
+        onSubmitDirect()
+      }, 100)
     }
   }
 
@@ -417,7 +434,6 @@ export function ContactInfoSection({
               onValueChange={(value) => {
                 const needsDelivery = value === 'Si'
                 setRequiereDomicilio(needsDelivery)
-                // Notificar al padre inmediatamente
                 if (onDeliveryChange) {
                   onDeliveryChange(needsDelivery, needsDelivery ? deliveryPrice : 0)
                 }
@@ -445,7 +461,6 @@ export function ContactInfoSection({
           <h3 className="text-lg font-semibold mb-4">Resumen por Correo (Opcional)</h3>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* ¿Desea recibir correo? */}
             <div className="space-y-2">
               <Label htmlFor="contact_enviar_correo" className="text-base font-semibold">
                 ¿Desea recibir resumen por correo?
@@ -455,7 +470,7 @@ export function ContactInfoSection({
                 onValueChange={(value) => {
                   setWantsEmail(value)
                   if (value === 'No') {
-                    setEmail('') // Limpiar email si dice que no
+                    setEmail('')
                   }
                 }}
               >
@@ -469,7 +484,6 @@ export function ContactInfoSection({
               </Select>
             </div>
 
-            {/* Email condicional */}
             {wantsEmail === 'Si' && (
               <div className="space-y-2">
                 <Label htmlFor="contact_email" className="text-base font-semibold">
@@ -602,7 +616,7 @@ export function ContactInfoSection({
                 </div>
               )}
 
-              {/* Comprobante de pago - Condicional */}
+              {/* Comprobante de pago */}
               {showPaymentProof && (
                 <div className="space-y-2">
                   <Label htmlFor="comprobante" className="text-base font-semibold">
@@ -620,7 +634,6 @@ export function ContactInfoSection({
                       onChange={async (e) => {
                         const file = e.target.files?.[0]
                         if (file) {
-                          // Validar archivo
                           const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf']
                           if (!allowedTypes.includes(file.type)) {
                             toast.error('Solo se permiten imágenes (PNG, JPG, WEBP) o PDF')
@@ -630,7 +643,7 @@ export function ContactInfoSection({
                             return
                           }
 
-                          const maxSize = 10 * 1024 * 1024 // 10MB
+                          const maxSize = 10 * 1024 * 1024
                           if (file.size > maxSize) {
                             toast.error('El archivo no puede superar los 10MB')
                             e.target.value = ''
@@ -639,7 +652,6 @@ export function ContactInfoSection({
                             return
                           }
 
-                          // Comprimir solo si es imagen (no PDF)
                           if (file.type.startsWith('image/')) {
                             try {
                               toast.loading('Comprimiendo imagen...')
@@ -654,15 +666,28 @@ export function ContactInfoSection({
                               
                               setPaymentProofFile(compressedFile)
                               setSelectedFileName(compressedFile.name)
+                              
+                              // NUEVO: Guardar el nombre del archivo en customer_data
+                              const currentData = watch ? watch('customer_data') || {} : {}
+                              setValue('customer_data', {
+                                ...currentData,
+                                contact_payment_proof_name: compressedFile.name
+                              })
                             } catch (error) {
                               toast.dismiss()
                               toast.error('Error al comprimir la imagen')
                               console.error(error)
                             }
                           } else {
-                            // PDF: no comprimir
                             setPaymentProofFile(file)
                             setSelectedFileName(file.name)
+                            
+                            // NUEVO: Guardar el nombre del archivo en customer_data
+                            const currentData = watch ? watch('customer_data') || {} : {}
+                            setValue('customer_data', {
+                              ...currentData,
+                              contact_payment_proof_name: file.name
+                            })
                           }
                         }
                       }}
@@ -679,6 +704,12 @@ export function ContactInfoSection({
                           }
                           setPaymentProofFile(null)
                           setSelectedFileName('')
+                          
+                          // NUEVO: Limpiar el nombre del archivo en customer_data
+                          const currentData = watch ? watch('customer_data') || {} : {}
+                          const { contact_payment_proof_name, ...rest } = currentData
+                          setValue('customer_data', rest)
+                          
                           toast.success('Archivo eliminado')
                         }}
                         title="Eliminar archivo"
