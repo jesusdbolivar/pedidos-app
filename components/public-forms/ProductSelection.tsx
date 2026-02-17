@@ -2,6 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
 import { Package, Search, X } from 'lucide-react'
@@ -27,6 +28,8 @@ export function ProductSelection({
 }: ProductSelectionProps) {
   const [search, setSearch] = useState('')
   const [showSearch, setShowSearch] = useState(false)
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false)
+  const [previewProduct, setPreviewProduct] = useState<Product | null>(null)
   const handleQuantityChange = (productId: string, value: string) => {
     const quantity = parseInt(value) || 0
     setSelectedProducts({
@@ -100,11 +103,13 @@ export function ProductSelection({
                 }`}
               >
                 {product.image_url && (
-                  <img
-                    src={product.image_url}
-                    alt={product.name}
-                    className="w-full h-40 object-cover rounded-lg mb-3"
-                  />
+                  <div className="cursor-pointer" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
+                    <img
+                      src={product.image_url}
+                      alt={product.name}
+                      className="w-full h-40 object-cover rounded-lg mb-3"
+                    />
+                  </div>
                 )}
                 <div className="space-y-2">
                   <h3 className="font-semibold text-lg">{product.name}</h3>
@@ -159,6 +164,24 @@ export function ProductSelection({
             </p>
           </div>
         )}
+        <Dialog open={isPreviewOpen} onOpenChange={(open) => { setIsPreviewOpen(open); if (!open) setPreviewProduct(null) }}>
+          <DialogContent className="max-w-3xl">
+            <DialogHeader>
+              <DialogTitle>{previewProduct?.name}</DialogTitle>
+              <DialogDescription />
+            </DialogHeader>
+
+            <div className="space-y-4">
+              {previewProduct?.image_url && (
+                <img src={previewProduct.image_url} alt={previewProduct.name} className="w-full h-80 object-cover rounded-md" />
+              )}
+              <p className="text-sm text-muted-foreground">{previewProduct?.description || 'Sin descripción'}</p>
+              <div className="text-lg font-bold">
+                ${((formType === 'wholesale' ? previewProduct?.price_wholesale : previewProduct?.price_normal) ?? 0).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   )
