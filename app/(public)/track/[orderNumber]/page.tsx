@@ -91,6 +91,14 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
               )}
             </div>
           )}
+
+          <div className="mt-4 flex justify-center">
+            <Link href="/track">
+              <Button variant="outline" className="text-sm">
+                Buscar otro pedido
+              </Button>
+            </Link>
+          </div>
         </div>
 
         <Card>
