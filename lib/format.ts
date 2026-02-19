@@ -1,0 +1,21 @@
+/**
+ * Formatea un número como moneda COP (Peso Colombiano)
+ */
+export function formatCOP(value: number): string {
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+
+/**
+ * Formatea un número con separadores de miles
+ */
+export function formatNumber(value: number): string {
+  return new Intl.NumberFormat('es-CO', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value)
+}

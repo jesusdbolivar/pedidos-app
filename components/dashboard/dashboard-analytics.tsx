@@ -1,0 +1,277 @@
+'use client'
+
+import { useEffect, useState, useCallback } from 'react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { DashboardFilters, type DashboardFilters as DashboardFiltersType } from '@/components/dashboard/dashboard-filters'
+import {
+  RevenueByBusinessChart,
+  RevenueByFormChart,
+  RevenueByProductChart,
+  RevenueOverTimeChart,
+  OrdersByStatusChart,
+} from '@/components/dashboard/analytics-charts'
+import { TrendingUp, ShoppingCart, Users, DollarSign } from 'lucide-react'
+import type { Business } from '@/types/database'
+import { formatCOP, formatNumber } from '@/lib/format'
+
+interface AnalyticsData {
+  summary: {
+    totalRevenue: number
+    totalOrders: number
+    totalCustomers: number
+    averageOrderValue: number
+  }
+  revenueByBusiness: any[]
+  revenueByForm: any[]
+  revenueByProduct: any[]
+  ordersByStatus: any[]
+  revenueOverTime: any[]
+}
+
+interface DashboardAnalyticsProps {
+  initialBusinesses: Business[]
+}
+
+export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProps) {
+  const [filters, setFilters] = useState<DashboardFiltersType>({
+    businessId: null,
+    statuses: [],
+    fromDate: null,
+    toDate: null,
+  })
+
+  const [data, setData] = useState<AnalyticsData>({
+    summary: {
+      totalRevenue: 0,
+      totalOrders: 0,
+      totalCustomers: 0,
+      averageOrderValue: 0,
+    },
+    revenueByBusiness: [],
+    revenueByForm: [],
+    revenueByProduct: [],
+    ordersByStatus: [],
+    revenueOverTime: [],
+  })
+
+  const [loading, setLoading] = useState(true)
+
+  const fetchAnalytics = useCallback(async () => {
+    try {
+      setLoading(true)
+      const params = new URLSearchParams()
+
+      if (filters.businessId) {
+        params.append('businessId', filters.businessId)
+      }
+
+      filters.statuses.forEach((status) => {
+        params.append('statuses', status)
+      })
+
+      if (filters.fromDate) {
+        params.append('fromDate', filters.fromDate)
+      }
+
+      if (filters.toDate) {
+        params.append('toDate', filters.toDate)
+      }
+
+      const response = await fetch(`/api/dashboard/analytics?${params.toString()}`)
+      if (response.ok) {
+        const result = await response.json()
+        setData(result)
+      }
+    } catch (error) {
+      console.error('Failed to fetch analytics:', error)
+    } finally {
+      setLoading(false)
+    }
+  }, [filters])
+
+  useEffect(() => {
+    fetchAnalytics()
+  }, [fetchAnalytics])
+
+  const handleFiltersChange = (newFilters: DashboardFiltersType) => {
+    setFilters(newFilters)
+  }
+
+  return (
+    <div className="space-y-6" suppressHydrationWarning>
+      <div>
+        <h1 className="text-3xl font-bold">Dashboard Avanzado</h1>
+        <p className="text-muted-foreground">
+          Análisis detallado de ingresos, órdenes y desempeño
+        </p>
+      </div>
+
+      {/* Filters */}
+      <DashboardFilters
+        businesses={initialBusinesses}
+        onFiltersChange={handleFiltersChange}
+      />
+
+      {/* KPI Cards */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <KPICard
+          title="Ingresos Totales"
+          value={formatCOP(data.summary.totalRevenue)}
+          icon={<DollarSign className="h-4 w-4" />}
+          loading={loading}
+        />
+        <KPICard
+          title="Total Órdenes"
+          value={formatNumber(data.summary.totalOrders)}
+          icon={<ShoppingCart className="h-4 w-4" />}
+          loading={loading}
+        />
+        <KPICard
+          title="Total Clientes"
+          value={formatNumber(data.summary.totalCustomers)}
+          icon={<Users className="h-4 w-4" />}
+          loading={loading}
+        />
+        <KPICard
+          title="Orden Promedio"
+          value={formatCOP(data.summary.averageOrderValue)}
+          icon={<TrendingUp className="h-4 w-4" />}
+          loading={loading}
+        />
+      </div>
+
+      {/* Charts Grid */}
+      <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-4" suppressHydrationWarning>
+        {/* Revenue Over Time - Full Width */}
+        <div className="col-span-1 md:col-span-2 lg:col-span-4">
+          <RevenueOverTimeChart
+            data={data.revenueOverTime}
+            loading={loading}
+          />
+        </div>
+
+        {/* Revenue by Business - 2 cols desktop */}
+        <div className="col-span-1 md:col-span-1 lg:col-span-2">
+          <RevenueByBusinessChart
+            data={data.revenueByBusiness}
+            loading={loading}
+          />
+        </div>
+
+        {/* Revenue by Form - 2 cols desktop */}
+        <div className="col-span-1 md:col-span-1 lg:col-span-2">
+          <RevenueByFormChart
+            data={data.revenueByForm}
+            loading={loading}
+          />
+        </div>
+
+        {/* Revenue by Product - 2 cols desktop */}
+        <div className="col-span-1 md:col-span-1 lg:col-span-2">
+          <RevenueByProductChart
+            data={data.revenueByProduct}
+            loading={loading}
+          />
+        </div>
+
+        {/* Orders by Status - 2 cols desktop */}
+        <div className="col-span-1 md:col-span-1 lg:col-span-2">
+          <OrdersByStatusChart
+            data={data.ordersByStatus}
+            loading={loading}
+          />
+        </div>
+      </div>
+
+      {/* Data Summary Tables */}
+      <div className="grid gap-6 grid-cols-1 md:grid-cols-2" suppressHydrationWarning>
+        {/* Revenue Summary by Form */}
+        {data.revenueByForm.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Resumen por Formulario</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b">
+                    <tr>
+                      <th className="text-left py-2 px-2 font-semibold">Formulario</th>
+                      <th className="text-right py-2 px-2 font-semibold">Ingresos</th>
+                      <th className="text-right py-2 px-2 font-semibold">Órdenes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.revenueByForm.map((form, index) => (
+                      <tr key={index} className="border-b hover:bg-muted/50">
+                        <td className="py-2 px-2 truncate">{form.name}</td>
+                        <td className="text-right py-2 px-2">{formatCOP(form.revenue)}</td>
+                        <td className="text-right py-2 px-2">{form.orders}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Product Summary */}
+        {data.revenueByProduct.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Resumen por Producto</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b">
+                    <tr>
+                      <th className="text-left py-2 px-2 font-semibold">Producto</th>
+                      <th className="text-right py-2 px-2 font-semibold">Ingresos</th>
+                      <th className="text-right py-2 px-2 font-semibold">Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.revenueByProduct.map((product, index) => (
+                      <tr key={index} className="border-b hover:bg-muted/50">
+                        <td className="py-2 px-2 truncate">{product.name}</td>
+                        <td className="text-right py-2 px-2">{formatCOP(product.revenue)}</td>
+                        <td className="text-right py-2 px-2">{product.quantity}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  )
+}
+
+interface KPICardProps {
+  title: string
+  value: string | number
+  icon: React.ReactNode
+  loading?: boolean
+}
+
+function KPICard({ title, value, icon, loading }: KPICardProps) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        <div className="text-muted-foreground">{icon}</div>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="h-8 bg-gray-200 rounded animate-pulse w-1/2 mb-2" />
+        ) : (
+          <div className="text-2xl font-bold">{value}</div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

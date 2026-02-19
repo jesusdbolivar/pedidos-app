@@ -1,0 +1,233 @@
+import { getUser, getTenant } from '@/lib/auth-server'
+import { createClient } from '@/lib/supabase/server'
+import { NextRequest, NextResponse } from 'next/server'
+
+export async function GET(request: NextRequest) {
+  try {
+    const user = await getUser()
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    const supabase = await createClient()
+    
+    // Get query parameters for filters
+    const searchParams = request.nextUrl.searchParams
+    const businessId = searchParams.get('businessId')
+    const statuses = searchParams.getAll('statuses')
+    const fromDate = searchParams.get('fromDate')
+    const toDate = searchParams.get('toDate')
+
+    // Get user's businesses
+    let businessQuery = supabase
+      .from('businesses')
+      .select('id, name')
+      .eq('tenant_id', user.id)
+      .is('deleted_at', null)
+
+    const { data: businesses } = await businessQuery
+
+    if (!businesses || businesses.length === 0) {
+      return NextResponse.json({
+        businesses: [],
+        summary: {
+          totalRevenue: 0,
+          totalOrders: 0,
+          totalCustomers: 0,
+          averageOrderValue: 0,
+        },
+        revenueByBusiness: [],
+        revenueByForm: [],
+        revenueByProduct: [],
+        ordersByStatus: [],
+        revenueOverTime: [],
+      })
+    }
+
+    const businessIds = businesses.map((b) => b.id)
+
+    // Filter by business if specified
+    let filteredBusinessIds = businessIds
+    if (businessId && businessIds.includes(businessId)) {
+      filteredBusinessIds = [businessId]
+    }
+
+    // Build date filters
+    const dateFilters: any = {
+      from: fromDate ? new Date(fromDate) : new Date(new Date().getFullYear(), 0, 1),
+      to: toDate ? new Date(toDate) : new Date(),
+    }
+
+    // Get form templates for the filtered businesses
+    const { data: formTemplates } = await supabase
+      .from('form_templates')
+      .select('id, name, business_id')
+      .in('business_id', filteredBusinessIds)
+      .is('deleted_at', null)
+
+    const formIds = formTemplates?.map((f) => f.id) || []
+
+    // Build orders query
+    let ordersQuery = supabase
+      .from('orders')
+      .select(
+        `
+        id,
+        form_template_id,
+        customer_id,
+        total_amount,
+        status,
+        order_type,
+        created_at,
+        form_templates(name, business_id),
+        order_items(product_id, quantity, unit_price, subtotal),
+        customers(business_id)
+      `,
+        { count: 'exact' }
+      )
+      .in('form_template_id', formIds.length > 0 ? formIds : [''])
+      .gte('created_at', dateFilters.from.toISOString())
+      .lte('created_at', dateFilters.to.toISOString())
+      .is('deleted_at', null)
+
+    // Apply status filter if specified
+    if (statuses && statuses.length > 0) {
+      ordersQuery = ordersQuery.in('status', statuses)
+    }
+
+    const { data: orders, count: ordersCount } = await ordersQuery
+
+    // Get unique customers
+    let customersQuery = supabase
+      .from('customers')
+      .select('id', { count: 'exact', head: true })
+      .in('business_id', filteredBusinessIds)
+      .is('deleted_at', null)
+
+    const { count: customersCount } = await customersQuery
+
+    // Calculate metrics
+    const totalRevenue = orders?.reduce((sum, order) => sum + (order.total_amount || 0), 0) || 0
+    const totalOrders = ordersCount || 0
+    const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0
+
+    // Revenue by Business
+    const revenueByBusiness = businesses
+      .filter((b) => filteredBusinessIds.includes(b.id))
+      .map((business) => {
+        const businessOrders = orders?.filter(
+          (o) => (o.form_templates as any)?.business_id === business.id
+        ) || []
+        const revenue = businessOrders.reduce((sum, order) => sum + (order.total_amount || 0), 0)
+        return {
+          name: business.name,
+          revenue: Math.round(revenue * 100) / 100,
+          orders: businessOrders.length,
+        }
+      })
+      .filter((item) => item.revenue > 0 || item.orders > 0)
+
+    // Revenue by Form
+    const formMap = new Map(formTemplates?.map((f) => [f.id, { name: f.name, businessId: f.business_id }]) || [])
+    const revenueByForm = Array.from(
+      orders?.reduce((map, order) => {
+        const formId = order.form_template_id
+        const formName = formMap.get(formId)?.name || 'Unknown'
+        const current = map.get(formId) || { name: formName, revenue: 0, orders: 0 }
+        current.revenue += order.total_amount || 0
+        current.orders += 1
+        map.set(formId, current)
+        return map
+      }, new Map<string, any>()) || new Map()
+    )
+      .map(([_, data]) => ({
+        name: data.name,
+        revenue: Math.round(data.revenue * 100) / 100,
+        orders: data.orders,
+      }))
+      .sort((a, b) => b.revenue - a.revenue)
+
+    // Revenue by Product
+    const productRevenue = new Map<string, any>()
+    orders?.forEach((order) => {
+      const items = order.order_items as any[]
+      items?.forEach((item) => {
+        const current = productRevenue.get(item.product_id) || {
+          productId: item.product_id,
+          revenue: 0,
+          quantity: 0,
+        }
+        current.revenue += item.subtotal || 0
+        current.quantity += item.quantity || 0
+        productRevenue.set(item.product_id, current)
+      })
+    })
+
+    // Get product names
+    const { data: products } = await supabase
+      .from('products')
+      .select('id, name')
+      .in('id', Array.from(productRevenue.keys()))
+
+    const productMap = new Map(products?.map((p) => [p.id, p.name]) || [])
+
+    const revenueByProduct = Array.from(productRevenue.values())
+      .map((item) => ({
+        name: productMap.get(item.productId) || 'Unknown',
+        revenue: Math.round(item.revenue * 100) / 100,
+        quantity: item.quantity,
+      }))
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 10) // Top 10 products
+
+    // Orders by Status
+    const orderStatuses: string[] = [
+      'pending',
+      'confirmed',
+      'preparing',
+      'ready',
+      'delivered',
+      'completed',
+      'cancelled',
+    ]
+    
+    const ordersByStatus = orderStatuses.map((status) => ({
+      status,
+      count: orders?.filter((o) => o.status === status).length || 0,
+    }))
+
+    // Revenue over time (daily aggregation)
+    const revenueByDay = new Map<string, any>()
+    orders?.forEach((order) => {
+      const date = new Date(order.created_at).toISOString().split('T')[0]
+      const current = revenueByDay.get(date) || { date, revenue: 0, orders: 0 }
+      current.revenue += order.total_amount || 0
+      current.orders += 1
+      revenueByDay.set(date, current)
+    })
+
+    const revenueOverTime = Array.from(revenueByDay.values())
+      .map((item) => ({
+        date: item.date,
+        revenue: Math.round(item.revenue * 100) / 100,
+        orders: item.orders,
+      }))
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+
+    return NextResponse.json({
+      businesses: businesses.filter((b) => filteredBusinessIds.includes(b.id)),
+      summary: {
+        totalRevenue: Math.round(totalRevenue * 100) / 100,
+        totalOrders,
+        totalCustomers: customersCount || 0,
+        averageOrderValue: Math.round(avgOrderValue * 100) / 100,
+      },
+      revenueByBusiness,
+      revenueByForm,
+      revenueByProduct,
+      ordersByStatus,
+      revenueOverTime,
+    })
+  } catch (error) {
+    console.error('Analytics error:', error)
+    return NextResponse.json({ error: 'Failed to fetch analytics' }, { status: 500 })
+  }
+}
