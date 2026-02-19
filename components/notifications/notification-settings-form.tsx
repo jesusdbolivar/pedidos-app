@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -46,6 +46,38 @@ export function NotificationSettingsForm({
       email_enabled: initialSettings?.email_enabled || false,
     },
   })
+
+  const [isPushEnabling, setIsPushEnabling] = useState(false)
+  const [isPushEnabledLocal, setIsPushEnabledLocal] = useState(false)
+  const [isPushEnabledServer, setIsPushEnabledServer] = useState(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') return
+
+    // Verificar si ya hay una suscripción activa en el Service Worker
+    navigator.serviceWorker.getRegistration().then(async (reg) => {
+      try {
+        let hasLocal = false
+        if (reg) {
+          const sub = await reg.pushManager.getSubscription()
+          hasLocal = !!sub && Notification.permission === 'granted'
+        }
+        setIsPushEnabledLocal(hasLocal)
+
+        // Consultar al servidor si hay suscripciones para este business
+        try {
+          const resp = await fetch(`/api/notifications/has-subscription?businessId=${encodeURIComponent(businessId)}`)
+          const json = await resp.json()
+          setIsPushEnabledServer(!!json.hasSubscription)
+        } catch (e) {
+          console.error('Error checking server subscription:', e)
+        }
+      } catch (e) {
+        console.error('Error comprobando suscripción push:', e)
+      }
+    })
+  }, [])
 
   // Determine which tab to show by default
   const defaultTab = features.feature_telegram_notifications 
@@ -118,6 +150,132 @@ export function NotificationSettingsForm({
       toast.error('Error al enviar notificación de prueba')
     } finally {
       setIsTesting(null)
+    }
+  }
+
+  const urlBase64ToUint8Array = (base64String: string) => {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
+    const rawData = window.atob(base64)
+    const outputArray = new Uint8Array(rawData.length)
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i)
+    }
+    return outputArray
+  }
+
+  const enablePush = async () => {
+    setIsPushEnabling(true)
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        toast.error('Push no soportado en este navegador')
+        return
+      }
+
+      // Si ya está habilitado tanto local como en servidor, hacemos un unsubscribe
+      if (isPushEnabledLocal && isPushEnabledServer) {
+        const readyReg = await navigator.serviceWorker.ready
+        const subscription = await readyReg.pushManager.getSubscription()
+        if (subscription) {
+          const endpoint = subscription.endpoint
+          const unsubbed = await subscription.unsubscribe()
+          if (!unsubbed) {
+            console.error('No se pudo desuscribir localmente')
+            toast.error('Error al deshabilitar push localmente')
+            return
+          }
+
+          // Informar al servidor para borrar la suscripción
+          const resp = await fetch('/api/notifications/unsubscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint }),
+          })
+
+          let respJson: any = null
+          try {
+            respJson = await resp.json()
+          } catch (err) {
+            const text = await resp.text().catch(() => '')
+            console.error('Unsubscribe response not JSON:', resp.status, text)
+          }
+
+          if (resp.ok && respJson && respJson.success) {
+            toast.success('Suscripción push eliminada')
+            setIsPushEnabledLocal(false)
+            setIsPushEnabledServer(false)
+          } else {
+            console.error('Unsubscribe failed:', resp.status, respJson)
+            toast.error('Error al deshabilitar suscripción push en servidor')
+          }
+        } else {
+          // No había suscripción local, sincronizar estado con el servidor
+          setIsPushEnabledLocal(false)
+          setIsPushEnabledServer(false)
+        }
+
+        return
+      }
+
+      // Pedir permiso si aún no se ha concedido
+      if (Notification.permission === 'default') {
+        const p = await Notification.requestPermission()
+        if (p !== 'granted') {
+          toast.error('Permiso de notificaciones denegado')
+          return
+        }
+      }
+
+      const res = await fetch('/api/notifications/vapid')
+      const json = await res.json()
+      if (!json.publicKey) {
+        toast.error('Clave VAPID no disponible en el servidor')
+        return
+      }
+
+      // Registrar service worker y esperar a que esté activo
+      await navigator.serviceWorker.register('/sw.js')
+      const readyReg = await navigator.serviceWorker.ready
+
+      // Revisar si ya existe suscripción localmente
+      let subscription = await readyReg.pushManager.getSubscription()
+      if (!subscription) {
+        subscription = await readyReg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(json.publicKey),
+        })
+      }
+
+      // Enviar suscripción al servidor
+      const subToSend = subscription && typeof (subscription as any).toJSON === 'function' ? (subscription as any).toJSON() : subscription
+      const save = await fetch('/api/notifications/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ businessId, subscription: subToSend }),
+      })
+
+      let saveJson: any = null
+      try {
+        saveJson = await save.json()
+      } catch (err) {
+        const text = await save.text().catch(() => '')
+        console.error('Subscribe response not JSON:', save.status, text)
+      }
+
+      if (save.ok && saveJson && saveJson.success) {
+        toast.success('Suscripción push guardada')
+        setIsPushEnabledLocal(true)
+        setIsPushEnabledServer(true)
+      } else {
+        console.error('Subscribe response:', save.status, saveJson)
+        toast.error('Error guardando suscripción push')
+        // Si el servidor devolvió que no pudo guardar, podríamos eliminar la suscripción local
+      }
+    } catch (e) {
+      console.error('Error al habilitar/gestionar push:', e)
+      toast.error('Error al habilitar push')
+    } finally {
+      setIsPushEnabling(false)
     }
   }
 
@@ -254,11 +412,47 @@ export function NotificationSettingsForm({
         )}
       </Tabs>
 
-      <div className="flex justify-end gap-4 mt-6">
-        <Button type="submit" disabled={isLoading}>
-          {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Guardar Configuración
-        </Button>
+      <div className="space-y-4 mt-6">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Notificaciones Push</CardTitle>
+                <CardDescription>Recibe notificaciones en el navegador incluso cuando estás fuera de la pestaña.</CardDescription>
+              </div>
+              <div>
+                <Button
+                  type="button"
+                  variant={isPushEnabledLocal && isPushEnabledServer ? 'secondary' : 'default'}
+                  onClick={enablePush}
+                  disabled={isPushEnabling}
+                  >
+                    {isPushEnabling ? 'Habilitando...' : (isPushEnabledLocal && isPushEnabledServer) ? 'Push habilitado' : (isPushEnabledLocal && !isPushEnabledServer) ? 'Sincronizar Push' : 'Habilitar Push'}
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => testNotification('push')}
+                disabled={!isPushEnabledServer}
+              >
+                Enviar prueba Push
+              </Button>
+              <p className="text-sm text-muted-foreground">Para probar, habilita Push y usa este botón.</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-end gap-4">
+          <Button type="submit" disabled={isLoading}>
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Guardar Configuración
+          </Button>
+        </div>
       </div>
     </form>
   )

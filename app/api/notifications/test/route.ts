@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { sendTelegramNotification, sendGoogleChatNotification, sendEmailNotification } from '@/lib/notifications'
+import { sendTelegramNotification, sendGoogleChatNotification, sendEmailNotification, sendWebPushNotification } from '@/lib/notifications'
 
 export async function POST(request: NextRequest) {
   try {
@@ -45,6 +45,8 @@ export async function POST(request: NextRequest) {
       result = await sendGoogleChatNotification(testData)
     } else if (type === 'email') {
       result = await sendEmailNotification(testData)
+    } else if (type === 'push') {
+      result = await sendWebPushNotification(testData)
     } else {
       return NextResponse.json({ error: 'Tipo de notificación inválido' }, { status: 400 })
     }

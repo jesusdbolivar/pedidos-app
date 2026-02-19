@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import webpush from 'web-push'
 
 interface NotificationData {
   businessId: string
@@ -30,6 +31,55 @@ const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
+
+// Configurar VAPID si está disponible
+if (process.env.WEB_PUSH_VAPID_PUBLIC && process.env.WEB_PUSH_VAPID_PRIVATE) {
+  try {
+    webpush.setVapidDetails(
+      process.env.WEB_PUSH_VAPID_SUBJECT || 'mailto:admin@example.com',
+      process.env.WEB_PUSH_VAPID_PUBLIC,
+      process.env.WEB_PUSH_VAPID_PRIVATE
+    )
+  } catch (e) {
+    console.error('Error configurando VAPID:', e)
+  }
+}
+
+export async function sendWebPushNotification(data: NotificationData) {
+  // Leer suscripciones para el business
+  try {
+    const { data: subs } = await supabaseAdmin
+      .from('web_push_subscriptions')
+      .select('*')
+      .eq('business_id', data.businessId)
+
+    if (!subs || subs.length === 0) return { success: false, error: 'No subscriptions' }
+
+    const payload = {
+      title: `Nuevo pedido #${data.orderNumber}`,
+      body: `${data.customerName} • ${data.products.map(p => `${p.quantity}x ${p.name}`).join(', ')} • $${data.totalAmount.toLocaleString('es-CO')}`,
+      data: { orderNumber: data.orderNumber, url: `${process.env.NEXT_PUBLIC_APP_URL || '/'}/track/${data.orderNumber}` },
+    }
+
+    const results = await Promise.all(subs.map((s: any) => {
+      let keys = s.keys
+      // keys might be stored as string in some setups
+      if (typeof keys === 'string') {
+        try { keys = JSON.parse(keys) } catch (e) { keys = keys }
+      }
+      const subscription = {
+        endpoint: s.endpoint,
+        keys,
+      }
+      return webpush.sendNotification(subscription, JSON.stringify(payload)).catch((err) => ({ error: err?.message || err }))
+    }))
+
+    return { success: true, results }
+  } catch (e) {
+    console.error('Error enviando web push:', e)
+    return { success: false, error: e instanceof Error ? e.message : 'Error' }
+  }
+}
 
 export async function sendTelegramNotification(data: NotificationData) {
   // Obtener el tenant_id desde el business_id usando admin client
@@ -337,11 +387,13 @@ export async function sendAllNotifications(data: NotificationData) {
     sendTelegramNotification(data),
     sendGoogleChatNotification(data),
     sendEmailNotification(data),
+    sendWebPushNotification(data),
   ])
 
   return {
     telegram: results[0].status === 'fulfilled' ? results[0].value : { success: false, error: 'Error' },
     googleChat: results[1].status === 'fulfilled' ? results[1].value : { success: false, error: 'Error' },
     email: results[2].status === 'fulfilled' ? results[2].value : { success: false, error: 'Error' },
+    webPush: results[3].status === 'fulfilled' ? results[3].value : { success: false, error: 'Error' },
   }
 }
