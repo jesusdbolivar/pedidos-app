@@ -117,6 +117,9 @@ export interface Product {
   wholesale_min_quantity: number | null
   wholesale_min_quantity_specific: number | null
   is_active: boolean
+  // Opcional: lista de IDs de formularios donde este producto debe mostrarse.
+  // Si es null o vacío, el producto se mostrará en todos los formularios.
+  form_template_ids?: string[] | null
   created_at: string
   updated_at: string
 }

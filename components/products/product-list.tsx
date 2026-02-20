@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import type { Product } from '@/types/database'
 import {
   Card,
@@ -20,6 +20,8 @@ import { MoreVertical, Pencil, Trash2, Package, Grid3x3, List } from 'lucide-rea
 import { DeleteProductDialog } from './delete-product-dialog'
 import { EditProductDialog } from './edit-product-dialog'
 import { Pagination } from '@/components/ui/pagination'
+import { createClient } from '@/lib/supabase/client'
+import type { FormTemplate } from '@/types/database'
 
 interface ProductListProps {
   products: Product[]
@@ -32,6 +34,25 @@ export function ProductList({ products, businessId }: ProductListProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
+  const [formsMap, setFormsMap] = useState<Record<string, string>>({})
+  const supabase = createClient()
+
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const { data } = await supabase
+          .from('form_templates')
+          .select('id, name')
+          .eq('business_id', businessId)
+          .order('name')
+        const map: Record<string, string> = {}
+        ;(data || []).forEach((f: { id: any; name: any }) => { map[f.id] = f.name })
+        setFormsMap(map)
+      } catch (e) {
+        console.error('Error fetching forms for product list', e)
+      }
+    })()
+  }, [businessId])
 
   console.log('[ProductList] Products:', products.map(p => ({ id: p.id, name: p.name, image_url: p.image_url })))
 
@@ -100,9 +121,19 @@ export function ProductList({ products, businessId }: ProductListProps) {
               <div className="flex items-start justify-between mb-2">
                 <div className="flex-1">
                   <h3 className="font-semibold text-lg">{product.name}</h3>
-                  {!product.is_active && (
-                    <Badge variant="secondary" className="mt-1">Inactivo</Badge>
-                  )}
+                  <div className="mt-1 flex gap-2 items-center">
+                    {!product.is_active && (
+                      <Badge variant="secondary">Inactivo</Badge>
+                    )}
+                    {product.form_template_ids && product.form_template_ids.length > 0 && (
+                      <Badge variant="outline">
+                        {(() => {
+                          const names = product.form_template_ids.map(id => formsMap[id] || id)
+                          return names.slice(0, 2).join(', ') + (names.length > 2 ? '...' : '')
+                        })()}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

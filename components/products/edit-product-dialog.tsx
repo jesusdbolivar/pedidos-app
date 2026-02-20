@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import type { FormTemplate } from '@/types/database'
 import { useRouter } from 'next/navigation'
 import type { Product } from '@/types/database'
 import { Button } from '@/components/ui/button'
@@ -35,6 +36,8 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
   const [isLoading, setIsLoading] = useState(false)
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [forms, setForms] = useState<FormTemplate[]>([])
+  const [selectedFormIds, setSelectedFormIds] = useState<string[]>([])
   const router = useRouter()
   const supabase = createClient()
 
@@ -62,10 +65,26 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
       })
       setImagePreview(product.image_url)
       setImageFile(null)
+      setSelectedFormIds(product.form_template_ids || [])
+      // Cargar formularios del negocio
+      ;(async () => {
+        try {
+          const { data } = await supabase
+            .from('form_templates')
+            .select('id, name')
+            .eq('business_id', businessId)
+            .order('name')
+          setForms(data || [])
+        } catch (e) {
+          console.error('Error fetching forms', e)
+        }
+      })()
     } else if (!open) {
       // Limpiar estado al cerrar el dialog
       setImageFile(null)
       setImagePreview(null)
+      setSelectedFormIds([])
+      setForms([])
     }
   }, [product, open, reset])
 
@@ -161,6 +180,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
           wholesale_min_quantity_specific: data.wholesale_min_quantity_specific || null,
           is_active: data.is_active,
           image_url: imageUrl,
+          form_template_ids: selectedFormIds.length > 0 ? selectedFormIds : null,
         })
         .eq('id', product.id)
 
@@ -324,6 +344,31 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
                   disabled={isLoading}
                 />
                 <Label htmlFor="edit-is_active">Producto activo</Label>
+              </div>
+            </div>
+          </div>
+          <div className="px-4 pb-4">
+            <div className="space-y-2">
+              <Label>Mostrar en formularios</Label>
+              <p className="text-xs text-muted-foreground">Seleccione en qué formularios debe aparecer este producto. Dejar vacío para mostrar en todos.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 max-h-40 overflow-y-auto">
+                {forms.length === 0 && (
+                  <div className="text-sm text-muted-foreground">No hay formularios disponibles</div>
+                )}
+                {forms.map((f) => (
+                  <label key={f.id} className="inline-flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={selectedFormIds.includes(f.id)}
+                      onChange={(e) => {
+                        if (e.target.checked) setSelectedFormIds((s) => Array.from(new Set([...s, f.id])))
+                        else setSelectedFormIds((s) => s.filter(id => id !== f.id))
+                      }}
+                      disabled={isLoading}
+                    />
+                    <span>{f.name}</span>
+                  </label>
+                ))}
               </div>
             </div>
           </div>

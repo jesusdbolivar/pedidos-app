@@ -60,6 +60,13 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
     .eq('is_active', true)
     .order('name')
 
+  // Filtrar productos que estén asociados sólo a formularios específicos
+  const filteredProducts = (products || []).filter((p: any) => {
+    // Si no existe la propiedad form_template_ids o está vacía, mostrar en todos
+    if (!p.form_template_ids || (Array.isArray(p.form_template_ids) && p.form_template_ids.length === 0)) return true
+    return (p.form_template_ids as string[]).includes(form.id)
+  })
+
   // Combinar datos para pasar al componente
   const formWithBusiness = {
     ...form,
@@ -101,7 +108,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
         <PublicOrderForm
           form={formWithBusiness}
           fields={fields || []}
-          products={products || []}
+          products={filteredProducts || []}
         />
       </div>
     </div>
