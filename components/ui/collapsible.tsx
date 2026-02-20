@@ -32,6 +32,7 @@ function CollapsibleContent({
     <CollapsiblePrimitive.CollapsibleContent
       data-slot="collapsible-content"
       id={props.id ?? normalized}
+      suppressHydrationWarning
       {...props}
     />
   )

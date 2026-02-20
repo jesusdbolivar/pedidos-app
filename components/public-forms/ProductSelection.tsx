@@ -169,7 +169,7 @@ export function ProductSelection({
               {previewProduct?.image_url && (
                 <img src={previewProduct.image_url} alt={previewProduct.name} className="w-full h-80 object-cover rounded-md" />
               )}
-              <p className="text-sm text-muted-foreground">{previewProduct?.description || 'Sin descripción'}</p>
+              <p className="text-sm text-muted-foreground whitespace-pre-line">{previewProduct?.description || 'Sin descripción'}</p>
               <div className="text-lg font-bold">
                 ${((formType === 'wholesale' ? previewProduct?.price_wholesale : previewProduct?.price_normal) ?? 0).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
               </div>
