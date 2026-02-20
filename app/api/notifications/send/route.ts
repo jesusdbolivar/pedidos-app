@@ -12,6 +12,16 @@ function decryptPassword(encrypted: string): string {
   return Buffer.from(encrypted, 'base64').toString('utf-8');
 }
 
+// Normalizar valores de formulario a booleano
+function parseBooleanFormValue(value: any): boolean {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') {
+    const v = value.trim().toLowerCase()
+    return v === 'si' || v === 'sí' || v === 'true' || v === '1' || v === 'yes'
+  }
+  return false
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { orderId } = await request.json()
@@ -78,10 +88,34 @@ export async function POST(request: NextRequest) {
       paymentProofUrl: order.payment_proof_url,
       whatsappMessageTemplate: order.form_template?.whatsapp_message_template,
       contact: {
-        nombre: formData.contact?.nombre || formData.nombre_completo || formData.nombre || null,
-        whatsapp: formData.contact?.whatsapp || formData.whatsapp || formData.telefono || null,
-        direccion: formData.contact?.direccion || formData.direccion || null,
-        requiere_domicilio: formData.contact?.requiere_domicilio || formData.requiere_domicilio || false,
+        nombre:
+          formData.contact?.nombre ||
+          formData.contact_nombre ||
+          formData.nombre_completo ||
+          formData.nombre ||
+          null,
+        whatsapp:
+          formData.contact?.whatsapp ||
+          formData.contact_whatsapp ||
+          formData.whatsapp ||
+          formData.telefono ||
+          null,
+        direccion:
+          formData.contact?.direccion ||
+          formData.contact_direccion ||
+          formData.direccion ||
+          null,
+        email:
+          formData.contact_email ||
+          formData.contact?.email ||
+          formData.email ||
+          formData.correo ||
+          null,
+        requiere_domicilio: parseBooleanFormValue(
+          formData.contact?.requiere_domicilio ??
+          formData.contact_requiere_domicilio ??
+          formData.requiere_domicilio
+        ),
       },
     }
 
@@ -90,8 +124,11 @@ export async function POST(request: NextRequest) {
 
     // Enviar email al cliente si corresponde
     let emailResult = { success: false, message: 'No enviado' }
-    const customerEmail = formData.contact?.email || formData.email || formData.correo || null
-    const wantsEmail = formData.contact?.enviar_correo === 'Si' || formData.enviar_correo === 'Si'
+    const customerEmail = formData.contact?.email || formData.contact_email || formData.email || formData.correo || null
+    const wantsEmail =
+      formData.contact?.enviar_correo === 'Si' ||
+      formData.enviar_correo === 'Si' ||
+      !!customerEmail
 
     if (customerEmail && wantsEmail) {
       try {

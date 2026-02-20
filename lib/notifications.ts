@@ -15,6 +15,7 @@ interface NotificationData {
     whatsapp: string
     direccion: string
     requiere_domicilio: boolean
+    email?: string | null
   }
   costs?: {
     subtotal: number
@@ -166,7 +167,8 @@ export async function sendTelegramNotification(data: NotificationData) {
 
 👤 *Cliente:* ${data.customerName}
 ${data.contact ? `📱 ${whatsappLink || `*WhatsApp:* ${data.contact.whatsapp}`}
-📍 *Dirección:* ${data.contact.direccion}
+${data.contact.email ? `✉️ *Email:* ${data.contact.email}
+` : ''}📍 *Dirección:* ${data.contact.direccion}
 ` : ''}📅 *Fecha de entrega:* ${data.deliveryDate}
 🚚 *Domicilio:* ${domicilio}
 ${data.observaciones ? `📝 *Observaciones:* ${data.observaciones}` : ''}
@@ -287,7 +289,8 @@ export async function sendGoogleChatNotification(data: NotificationData) {
 <br>
 👤 <b>Cliente:</b> ${data.customerName}<br>
 ${data.contact ? `📱 <b>WhatsApp:</b> ${whatsappHtml || data.contact.whatsapp}<br>
-📍 <b>Dirección:</b> ${data.contact.direccion}<br>
+${data.contact.email ? `📧 <b>Email:</b> ${data.contact.email}<br>
+` : ''}📍 <b>Dirección:</b> ${data.contact.direccion}<br>
 ` : ''}📅 <b>Fecha de entrega:</b> ${data.deliveryDate}<br>
 🚚 <b>Domicilio:</b> ${domicilio}<br>
 ${data.observaciones ? `📝 <b>Observaciones:</b> ${data.observaciones}<br>` : ''}
