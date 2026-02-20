@@ -202,13 +202,13 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
         const filePath = `payment-proofs/${form.business_id}/${fileName}`
 
         const { error: uploadError } = await supabase.storage
-          .from('products')
+          .from('payment-proofs')
           .upload(filePath, paymentProofFile)
 
         if (uploadError) throw uploadError
 
         const { data: { publicUrl } } = supabase.storage
-          .from('products')
+          .from('payment-proofs')
           .getPublicUrl(filePath)
 
         paymentProofUrl = publicUrl
