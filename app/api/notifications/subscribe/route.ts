@@ -14,14 +14,18 @@ export async function POST(request: NextRequest) {
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     )
 
-    // Insert subscription; table 'web_push_subscriptions' should exist with columns:
-    // id (uuid), business_id (text), endpoint (text), keys (json), created_at
+    // Upsert subscription: if the same endpoint already exists (e.g. previous user/device),
+    // update the record instead of returning an error. This avoids conflicts when the
+    // browser's PushSubscription (same endpoint) is reused across different app accounts.
     const { error } = await supabase
       .from('web_push_subscriptions')
-      .insert({ business_id: businessId, endpoint: subscription.endpoint, keys: subscription.keys })
+      .upsert(
+        { business_id: businessId, endpoint: subscription.endpoint, keys: subscription.keys },
+        { onConflict: 'endpoint' }
+      )
 
     if (error) {
-      console.error('Error saving subscription:', error)
+      console.error('Error saving/updating subscription:', error)
       return NextResponse.json({ error: 'Error saving subscription' }, { status: 500 })
     }
 
