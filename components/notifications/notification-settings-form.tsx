@@ -129,7 +129,7 @@ export function NotificationSettingsForm({
     }
   }
 
-  const testNotification = async (type: 'telegram' | 'gchat' | 'email') => {
+  const testNotification = async (type: 'telegram' | 'gchat' | 'email' | 'push') => {
     setIsTesting(type)
 
     try {

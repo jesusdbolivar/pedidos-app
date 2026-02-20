@@ -71,10 +71,10 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
         try {
           const { data } = await supabase
             .from('form_templates')
-            .select('id, name')
+            .select('*')
             .eq('business_id', businessId)
             .order('name')
-          setForms(data || [])
+          setForms((data as any) || [])
         } catch (e) {
           console.error('Error fetching forms', e)
         }

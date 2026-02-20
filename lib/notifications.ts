@@ -71,7 +71,7 @@ export async function sendWebPushNotification(data: NotificationData) {
         endpoint: s.endpoint,
         keys,
       }
-      return webpush.sendNotification(subscription, JSON.stringify(payload)).catch((err) => ({ error: err?.message || err }))
+      return webpush.sendNotification(subscription, JSON.stringify(payload)).catch((err: any) => ({ error: err?.message || err }))
     }))
 
     return { success: true, results }
