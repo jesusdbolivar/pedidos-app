@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Order } from '@/types/database'
 import { Card, CardContent } from '@/components/ui/card'
@@ -19,7 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreVertical, Eye, Calendar, Clock, DollarSign, Package, ExternalLink, FileText, Truck, MessageCircle, ShoppingCart } from 'lucide-react'
+import { MoreVertical, Eye, Calendar, Clock, DollarSign, Package, ExternalLink, FileText, Truck, MessageCircle, ShoppingCart, RefreshCw } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
@@ -43,8 +43,14 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
+  const [orderList, setOrderList] = useState<any[]>(orders)
+  const [isRefreshing, setIsRefreshing] = useState(false)
   const router = useRouter()
   const supabase = createClient()
+
+  useEffect(() => {
+    setOrderList(orders)
+  }, [orders])
 
   const handleStatusChange = async (orderId: string, newStatus: string) => {
     try {
@@ -52,17 +58,40 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
         .from('orders')
         .update({ status: newStatus as OrderStatus })
         .eq('id', orderId)
-
       if (error) throw error
 
+      // Actualizar la lista local para evitar recarga de página
+      setOrderList((prev) => prev.map((o) => o.id === orderId ? { ...o, status: newStatus } : o))
       toast.success('Estado actualizado')
-      router.refresh()
     } catch (error) {
       toast.error('Error al actualizar estado')
     }
   }
 
-  const filteredOrders = orders.filter((order) => {
+  const fetchOrders = async () => {
+    try {
+      setIsRefreshing(true)
+      const { data, error } = await supabase
+        .from('orders')
+        .select(`
+          *,
+          form_template:form_templates(id, name, whatsapp_message_template),
+          items:order_items(*, product:products(name, image_url))
+        `)
+        .eq('form_template.business_id', businessId)
+        .order('created_at', { ascending: false })
+
+      if (error) throw error
+      setOrderList(data || [])
+    } catch (e) {
+      console.error('Error fetching orders:', e)
+      toast.error('Error al obtener pedidos')
+    } finally {
+      setIsRefreshing(false)
+    }
+  }
+
+  const filteredOrders = orderList.filter((order) => {
     if (filterForm !== 'all' && order.form_template_id !== filterForm) return false
     if (filterStatus !== 'all' && order.status !== filterStatus) return false
     return true
@@ -124,6 +153,15 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
         </div>
       ) : (
         <>
+          <div className="flex items-center justify-between mb-3">
+            <div />
+            <div>
+              <Button onClick={fetchOrders} size="sm" className="mr-2">
+                <RefreshCw className="mr-2 h-4 w-4" />
+                {isRefreshing ? 'Actualizando...' : 'Actualizar listado'}
+              </Button>
+            </div>
+          </div>
           <div className="space-y-4">
             {paginatedOrders.map((order) => {
           const totalItems = order.items.reduce((sum: number, item: any) => sum + item.quantity, 0)
@@ -209,7 +247,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                           {ORDER_STATUS_LABELS[status] || status}
                         </Badge>
                         <Badge variant="outline" className="text-xs sm:text-sm truncate">
-                          {order.form_template.name}
+                          {order.form_template?.name || 'Sin formulario'}
                         </Badge>
                       </div>
                     </div>
@@ -322,7 +360,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
         })}
           </div>
 
-          {orders.length > pageSize && (
+          {orderList.length > pageSize && (
             <div className="mt-6 sm:mt-8 flex justify-center">
               <Pagination
                 currentPage={currentPage}
