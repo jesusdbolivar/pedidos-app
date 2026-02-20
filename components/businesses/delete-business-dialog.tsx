@@ -40,6 +40,8 @@ export function DeleteBusinessDialog({ business, open, onOpenChange }: DeleteBus
 
       toast.success('Negocio eliminado exitosamente')
       onOpenChange(false)
+      // Notificar al sidebar que los negocios cambiaron
+      window.dispatchEvent(new CustomEvent('businesses:changed'))
       router.refresh()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Error al eliminar negocio')

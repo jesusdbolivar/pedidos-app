@@ -84,6 +84,12 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
       toast.success('Negocio creado exitosamente')
       setOpen(false)
       reset()
+      // Notificar a otros componentes (ej. sidebar) que la lista de negocios cambió
+      try {
+        window.dispatchEvent(new CustomEvent('businesses:changed'))
+      } catch (e) {
+        // no-op en entornos sin window
+      }
       router.refresh()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Error al crear negocio')

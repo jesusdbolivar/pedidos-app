@@ -104,6 +104,13 @@ export function DashboardNav() {
     }
   }, [isSuperAdmin, loading])
 
+  // Escuchar cambios globales en negocios (creación/actualización) para recargar sidebar
+  useEffect(() => {
+    const handler = () => loadBusinesses()
+    window.addEventListener('businesses:changed', handler as any)
+    return () => window.removeEventListener('businesses:changed', handler as any)
+  }, [])
+
   // Auto-expandir negocios si estamos en una ruta de negocio
   useEffect(() => {
     if (pathname.startsWith('/dashboard/businesses/') && pathname !== '/dashboard/businesses') {
