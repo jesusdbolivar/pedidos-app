@@ -94,6 +94,9 @@ export default function LoginPage() {
             {errors.password && (
               <p className="text-sm text-red-500">{errors.password.message}</p>
             )}
+            <p className="text-sm mt-2">
+              <Link href="/forgot-password" className="text-primary hover:underline">Olvidé mi contraseña</Link>
+            </p>
           </div>
         </CardContent>
         <CardFooter className="flex flex-col space-y-4 mt-6">
