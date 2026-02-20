@@ -4,9 +4,11 @@ import { createClient } from '@supabase/supabase-js'
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
+    // Check tenant-level subscription (global per user). Accept businessId for backward compat
+    const tenantId = searchParams.get('tenantId')
     const businessId = searchParams.get('businessId')
-    if (!businessId) {
-      return NextResponse.json({ error: 'businessId query param required' }, { status: 400 })
+    if (!tenantId && !businessId) {
+      return NextResponse.json({ error: 'tenantId or businessId query param required' }, { status: 400 })
     }
 
     const supabase = createClient(
@@ -14,11 +16,18 @@ export async function GET(request: NextRequest) {
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     )
 
-    const { data, error } = await supabase
+    const query = supabase
       .from('web_push_subscriptions')
       .select('id')
-      .eq('business_id', businessId)
       .limit(1)
+
+    if (tenantId) {
+      query.eq('tenant_id', tenantId)
+    } else {
+      query.eq('business_id', businessId)
+    }
+
+    const { data, error } = await query
 
     if (error) {
       console.error('Error checking subscriptions:', error)

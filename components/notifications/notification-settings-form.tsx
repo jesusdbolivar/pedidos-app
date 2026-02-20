@@ -67,7 +67,8 @@ export function NotificationSettingsForm({
 
         // Consultar al servidor si hay suscripciones para este business
         try {
-          const resp = await fetch(`/api/notifications/has-subscription?businessId=${encodeURIComponent(businessId)}`)
+          // Check subscription at tenant level (global)
+          const resp = await fetch(`/api/notifications/has-subscription?tenantId=${encodeURIComponent(userId)}`)
           const json = await resp.json()
           setIsPushEnabledServer(!!json.hasSubscription)
         } catch (e) {
@@ -251,7 +252,7 @@ export function NotificationSettingsForm({
       const save = await fetch('/api/notifications/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessId, subscription: subToSend }),
+        body: JSON.stringify({ tenantId: userId, businessId, subscription: subToSend }),
       })
 
       let saveJson: any = null

@@ -4,9 +4,10 @@ import { createClient } from '@supabase/supabase-js'
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { businessId, subscription } = body
-    if (!businessId || !subscription) {
-      return NextResponse.json({ error: 'businessId and subscription required' }, { status: 400 })
+    // Prefer tenantId (global per user/tenant). businessId is accepted for backward compat
+    const { businessId, tenantId, subscription } = body
+    if ((!tenantId && !businessId) || !subscription) {
+      return NextResponse.json({ error: 'tenantId (or businessId) and subscription required' }, { status: 400 })
     }
 
     const supabase = createClient(
@@ -17,12 +18,17 @@ export async function POST(request: NextRequest) {
     // Upsert subscription: if the same endpoint already exists (e.g. previous user/device),
     // update the record instead of returning an error. This avoids conflicts when the
     // browser's PushSubscription (same endpoint) is reused across different app accounts.
+    // Store subscription scoped to tenant (global for the user's tenant). Keep business_id if provided.
+    const payload: any = {
+      endpoint: subscription.endpoint,
+      keys: subscription.keys,
+    }
+    if (tenantId) payload.tenant_id = tenantId
+    if (businessId) payload.business_id = businessId
+
     const { error } = await supabase
       .from('web_push_subscriptions')
-      .upsert(
-        { business_id: businessId, endpoint: subscription.endpoint, keys: subscription.keys },
-        { onConflict: 'endpoint' }
-      )
+      .upsert(payload, { onConflict: 'endpoint' })
 
     if (error) {
       console.error('Error saving/updating subscription:', error)

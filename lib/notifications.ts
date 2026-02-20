@@ -49,17 +49,27 @@ if (process.env.WEB_PUSH_VAPID_PUBLIC && process.env.WEB_PUSH_VAPID_PRIVATE) {
 export async function sendWebPushNotification(data: NotificationData) {
   // Leer suscripciones para el business
   try {
+    // Obtener información del negocio (nombre y tenant_id)
+    const { data: business } = await supabaseAdmin
+      .from('businesses')
+      .select('id, name, tenant_id')
+      .eq('id', data.businessId)
+      .single()
+
+    if (!business) return { success: false, error: 'Negocio no encontrado' }
+
+    // Leer suscripciones a nivel tenant (global para usuarios del tenant)
     const { data: subs } = await supabaseAdmin
       .from('web_push_subscriptions')
       .select('*')
-      .eq('business_id', data.businessId)
+      .eq('tenant_id', business.tenant_id)
 
     if (!subs || subs.length === 0) return { success: false, error: 'No subscriptions' }
 
     const payload = {
-      title: `Nuevo pedido #${data.orderNumber}`,
+      title: `Nuevo pedido en ${business.name} #${data.orderNumber}`,
       body: `${data.customerName} • ${data.products.map(p => `${p.quantity}x ${p.name}`).join(', ')} • $${data.totalAmount.toLocaleString('es-CO')}`,
-      data: { orderNumber: data.orderNumber, url: `${process.env.NEXT_PUBLIC_APP_URL || '/'}/track/${data.orderNumber}` },
+      data: { orderNumber: data.orderNumber, url: `${process.env.NEXT_PUBLIC_APP_URL || '/'}/track/${data.orderNumber}`, businessName: business.name },
     }
 
     const results = await Promise.all(subs.map((s: any) => {
