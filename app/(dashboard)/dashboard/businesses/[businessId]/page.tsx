@@ -114,8 +114,13 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6 md:mb-8">
         <div className="flex flex-col md:flex-row md:items-center gap-4">
-          <div className="h-12 w-12 md:h-16 md:w-16 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <Building2 className="h-6 w-6 md:h-8 md:w-8 text-primary" />
+          <div className="h-12 w-12 md:h-16 md:w-16 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+            {business.image_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={business.image_url} alt={business.name} className="h-full w-full object-cover" />
+            ) : (
+              <Building2 className="h-6 w-6 md:h-8 md:w-8 text-primary" />
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl md:text-3xl font-bold break-words">{business.name}</h1>

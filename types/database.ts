@@ -102,6 +102,7 @@ export interface Business {
   slug: string
   contact_email: string | null
   contact_phone: string | null
+  image_url?: string | null
   created_at: string
   updated_at: string
 }
