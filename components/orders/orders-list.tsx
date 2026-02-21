@@ -71,6 +71,12 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
   const fetchOrders = async () => {
     try {
       setIsRefreshing(true)
+      const formIds = (forms || []).map((f) => f.id)
+      if (formIds.length === 0) {
+        setOrderList([])
+        return
+      }
+
       const { data, error } = await supabase
         .from('orders')
         .select(`
@@ -78,7 +84,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           form_template:form_templates(id, name, whatsapp_message_template),
           items:order_items(*, product:products(name, image_url))
         `)
-        .eq('form_template.business_id', businessId)
+        .in('form_template_id', formIds)
         .order('created_at', { ascending: false })
 
       if (error) throw error

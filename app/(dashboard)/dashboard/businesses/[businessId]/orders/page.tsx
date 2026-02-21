@@ -36,35 +36,42 @@ export default async function OrdersPage({ params, searchParams }: OrdersPagePro
   if (!business) redirect('/dashboard/businesses')
 
   // Construir query de pedidos
-  let query = supabase
-    .from('orders')
-    .select(`
-      *,
-      form_template:form_templates!inner(id, name, type, business_id, whatsapp_message_template),
-      items:order_items(
-        *,
-        product:products(name, image_url)
-      )
-    `)
-    .eq('form_template.business_id', businessId)
-    .order('created_at', { ascending: false })
-
-  if (formId) {
-    query = query.eq('form_template_id', formId)
-  }
-
-  if (status) {
-    query = query.eq('status', status)
-  }
-
-  const { data: orders } = await query
-
-  // Obtener formularios del negocio para filtros
+  // Obtener formularios del negocio para filtros (primero)
   const { data: forms } = await supabase
     .from('form_templates')
     .select('id, name')
     .eq('business_id', businessId)
     .order('name')
+
+  // Construir query de pedidos usando los IDs de los formularios del negocio
+  const formIds = (forms || []).map((f: any) => f.id)
+  let orders: any[] = []
+
+  if (formIds.length > 0) {
+    let query = supabase
+      .from('orders')
+      .select(`
+        *,
+        form_template:form_templates!inner(id, name, type, business_id, whatsapp_message_template),
+        items:order_items(
+          *,
+          product:products(name, image_url)
+        )
+      `)
+      .in('form_template_id', formIds)
+      .order('created_at', { ascending: false })
+
+    if (formId) {
+      query = query.eq('form_template_id', formId)
+    }
+
+    if (status) {
+      query = query.eq('status', status)
+    }
+
+    const { data } = await query
+    orders = data || []
+  }
 
   return (
     <div className="space-y-4 sm:space-y-6">
