@@ -322,6 +322,15 @@ export function DashboardNav() {
             Configuración
           </Link>
 
+          <Button
+            variant="ghost"
+            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800 w-full justify-start"
+            onClick={handleLogout}
+          >
+            <LogOut className="h-5 w-5 mr-2" />
+            Cerrar Sesión
+          </Button>
+
           {isSuperAdmin && !loading && (
             <>
               <Separator className="my-4" />
@@ -356,16 +365,8 @@ export function DashboardNav() {
           )}
         </nav>
 
-        <div className="border-t p-4">
-          <Button
-            variant="ghost"
-            className="w-full justify-start"
-            onClick={handleLogout}
-          >
-            <LogOut className="mr-2 h-5 w-5" />
-            Cerrar Sesión
-          </Button>
-        </div>
+        {/* logout button moved into nav below configuration */}
+        
       </div>
     </aside>
     </>
