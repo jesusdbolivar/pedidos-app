@@ -167,7 +167,13 @@ export function ProductSelection({
 
             <div className="space-y-4">
               {previewProduct?.image_url && (
-                <img src={previewProduct.image_url} alt={previewProduct.name} className="w-full h-80 object-cover rounded-md" />
+                <div className="flex justify-center">
+                  <img
+                    src={previewProduct.image_url}
+                    alt={previewProduct.name}
+                    className="w-full max-w-full h-auto max-h-[70vh] object-contain rounded-md"
+                  />
+                </div>
               )}
               <p className="text-sm text-muted-foreground whitespace-pre-line">{previewProduct?.description || 'Sin descripción'}</p>
               <div className="text-lg font-bold">
