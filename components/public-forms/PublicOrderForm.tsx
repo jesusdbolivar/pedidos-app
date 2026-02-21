@@ -9,7 +9,7 @@ import type { FormTemplate, FormField, Product } from '@/types/database'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Loader2, ChevronDown, ChevronUp, ShoppingBag } from 'lucide-react'
+import { Loader2, ChevronDown, ChevronUp, ShoppingBag, ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { ProductSelection } from './ProductSelection'
@@ -32,6 +32,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
   const [paymentProofFile, setPaymentProofFile] = useState<File | null>(null)
   const [currentStep, setCurrentStep] = useState<'products' | 'contact' | 'customer'>('products')
   const [isSummaryOpen, setIsSummaryOpen] = useState(false)
+  const [isDesktopOpen, setIsDesktopOpen] = useState(true)
   
   // Filtrar solo campos personalizados (no bloqueados)
   const customFields = fields.filter(f => !f.is_locked)
@@ -81,6 +82,47 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
     const totalPrice = subtotal + (needsDelivery ? deliveryCost : 0)
 
     return { totalQuantity, subtotal, totalPrice }
+  }
+
+  // Componente que renderiza la lista de productos seleccionados con nombre, cantidad y precio
+  const OrderSummary = () => {
+    const items = Object.entries(selectedProducts)
+      .filter(([_, qty]) => qty > 0)
+      .map(([productId, qty]) => {
+        const product = products.find(p => p.id === productId)
+        if (!product) return null
+        const unitPrice = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
+        return {
+          id: productId,
+          name: (product.name || 'Producto'),
+          quantity: qty,
+          unitPrice: unitPrice || 0,
+          lineTotal: (unitPrice || 0) * qty,
+        }
+      })
+
+    if (items.length === 0) {
+      return <div className="text-sm text-muted-foreground">No hay productos seleccionados</div>
+    }
+
+    return (
+      <div className="space-y-2">
+        {items.map((it) => (
+          it && (
+            <div key={it.id} className="flex items-center justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <div className="font-medium text-sm truncate">{it.name}</div>
+                <div className="text-xs text-muted-foreground">Cantidad: {it.quantity}</div>
+              </div>
+              <div className="text-right">
+                <div className="font-semibold text-sm">${it.lineTotal.toLocaleString('es-CO', { minimumFractionDigits: 0 })}</div>
+                <div className="text-xs text-muted-foreground">${it.unitPrice.toLocaleString('es-CO', { minimumFractionDigits: 0 })} c/u</div>
+              </div>
+            </div>
+          )
+        ))}
+      </div>
+    )
   }
 
   const onSubmit = async (data: OrderFormData) => {
@@ -406,41 +448,42 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
           {/* Resumen expandible */}
           <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
               <CollapsibleContent>
-              <Card className="mb-1 shadow-sm border bg-card/95 backdrop-blur-sm">
-                <CardContent className="p-2 sm:p-3 space-y-1 text-sm">
-                  <div className="flex items-center gap-2 text-muted-foreground mb-3 pb-2 border-b">
-                    <ShoppingBag className="h-4 w-4" />
-                    <span className="text-sm font-medium">Resumen del pedido</span>
-                  </div>
-                  
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">Productos</span>
-                    <span className="font-semibold">{totalQuantity} {totalQuantity === 1 ? 'producto' : 'productos'}</span>
-                  </div>
-                  
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">Subtotal</span>
-                    <span className="font-semibold">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                  </div>
-                  
-                  {needsDelivery && (
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">Domicilio</span>
-                      <span className="font-semibold">${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                    </div>
-                  )}
-                  {needsDelivery && (
-                    <div className="text-xs text-muted-foreground mt-1 italic">
-                      Precio base. El costo final puede variar según la zona de entrega, horario u otras condiciones.
-                    </div>
-                  )}
-                  
-                  <div className="flex justify-between items-center pt-2 mt-2 border-t-2 border-primary/20">
-                    <span className="text-base font-semibold">Total</span>
-                    <span className="text-xl font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                  </div>
-                </CardContent>
-              </Card>
+                  <Card className="mb-1 shadow-sm border bg-card/95 backdrop-blur-sm">
+                    <CardContent className="p-2 sm:p-3 space-y-2 text-sm">
+                      <div className="flex items-center gap-2 text-muted-foreground mb-2 pb-2 border-b">
+                        <ShoppingBag className="h-4 w-4" />
+                        <span className="text-sm font-medium">Resumen del pedido</span>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="max-h-56 md:max-h-80 overflow-y-auto pr-2">
+                          <OrderSummary />
+                        </div>
+                      </div>
+
+                      <div className="flex justify-between items-center text-sm pt-2">
+                        <span className="text-muted-foreground">Subtotal</span>
+                        <span className="font-semibold">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                      </div>
+
+                      {needsDelivery && (
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-muted-foreground">Domicilio</span>
+                          <span className="font-semibold">${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                        </div>
+                      )}
+                      {needsDelivery && (
+                        <div className="text-xs text-muted-foreground mt-1 italic">
+                          Precio base. El costo final puede variar según la zona de entrega, horario u otras condiciones.
+                        </div>
+                      )}
+
+                      <div className="flex justify-between items-center pt-2 mt-2 border-t-2 border-primary/20">
+                        <span className="text-base font-semibold">Total</span>
+                        <span className="text-xl font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
             </CollapsibleContent>
           </Collapsible>
 
@@ -579,6 +622,58 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
           )}
         </form>
       </div>
+
+      {/* Resumen para escritorio: aparece en pantallas md+ como tarjeta fija (ocultable) */}
+      <div
+        className={`hidden md:block fixed top-24 right-6 w-96 z-40 transform transition-transform duration-300 ease-in-out ${isDesktopOpen ? 'translate-x-0' : 'translate-x-[calc(100%+1.5rem)]'}`}
+      >
+        <Card className="shadow-sm border bg-card/95">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm flex items-center gap-2"><ShoppingBag className="h-4 w-4" />Resumen</CardTitle>
+              <button
+                type="button"
+                aria-label={isDesktopOpen ? 'Ocultar resumen' : 'Mostrar resumen'}
+                onClick={() => setIsDesktopOpen(!isDesktopOpen)}
+                className="ml-2 p-2 rounded-md hover:bg-muted/60"
+              >
+                {isDesktopOpen ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+              </button>
+            </div>
+          </CardHeader>
+          <CardContent className="p-3 space-y-3 text-sm">
+            <div className="max-h-80 overflow-y-auto pr-2">
+              <OrderSummary />
+            </div>
+            <div className="flex justify-between items-center text-sm pt-1 border-t pt-2">
+              <span className="text-muted-foreground">Subtotal</span>
+              <span className="font-semibold">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+            </div>
+            {needsDelivery && (
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground">Domicilio</span>
+                <span className="font-semibold">${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+              </div>
+            )}
+            <div className="flex justify-between items-center pt-3 border-t-2 border-primary/20">
+              <span className="text-base font-semibold">Total</span>
+              <span className="text-xl font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tab para abrir resumen cuando está oculto (visible en md+) */}
+      {!isDesktopOpen && (
+        <button
+          type="button"
+          onClick={() => setIsDesktopOpen(true)}
+          className="hidden md:flex fixed right-0 top-1/3 z-50 h-12 w-8 items-center justify-center rounded-l-md bg-card/95 border-l border border-border hover:bg-card"
+          aria-label="Mostrar resumen del pedido"
+        >
+          <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+        </button>
+      )}
 
       {/* Barra de resumen móvil mejorada */}
       <MobileSummaryBar />
