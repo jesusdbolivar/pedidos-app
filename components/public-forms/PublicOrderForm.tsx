@@ -429,6 +429,11 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                       <span className="font-semibold">${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                     </div>
                   )}
+                  {needsDelivery && (
+                    <div className="text-xs text-muted-foreground mt-1 italic">
+                      Precio base. El costo final puede variar según la zona de entrega, horario u otras condiciones.
+                    </div>
+                  )}
                   
                   <div className="flex justify-between items-center pt-2 mt-2 border-t-2 border-primary/20">
                     <span className="text-base font-semibold">Total</span>

@@ -84,6 +84,7 @@ export function ContactInfoSection({
   
   const [nombre, setNombre] = useState(watchedData?.nombre || initialData?.nombre || '')
   const [whatsapp, setWhatsapp] = useState(watchedData?.whatsapp || watchedData?.phone || initialData?.whatsapp || '')
+  const [whatsappError, setWhatsappError] = useState<string | undefined>(undefined)
   const [direccion, setDireccion] = useState(watchedData?.contact_direccion || watchedData?.direccion || initialData?.direccion || '')
   const [requiereDomicilio, setRequiereDomicilio] = useState<boolean | null>(() => {
     if (watchedData?.contact_requiere_domicilio !== undefined) {
@@ -398,11 +399,22 @@ export function ContactInfoSection({
               onChange={(e) => {
                 const value = e.target.value.replace(/\D/g, '')
                 setWhatsapp(value)
+                const err = validateWhatsApp(value)
+                setWhatsappError(err)
+                try {
+                  setValue && setValue('customer_data.whatsapp', value)
+                  setValue && setValue('customer_data.phone', value)
+                } catch (e) {
+                  // ignore if nested setValue isn't supported
+                }
               }}
             />
             <p className="text-xs text-muted-foreground">
               Debe empezar con 3 y tener 10 dígitos
             </p>
+            {whatsappError && (
+              <p className="text-xs text-red-600 mt-1" aria-live="polite">{whatsappError}</p>
+            )}
           </div>
 
           {/* Dirección */}
@@ -452,6 +464,9 @@ export function ContactInfoSection({
                 El servicio de domicilio no tiene costo adicional
               </p>
             )}
+            <p className="text-xs text-muted-foreground mt-1 italic">
+              Precio base. El costo final puede variar según la zona de entrega, horario u otras condiciones.
+            </p>
           </div>
 
         </div>

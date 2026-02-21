@@ -58,7 +58,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
     .select('*')
     .eq('business_id', business.id)
     .eq('is_active', true)
-    .order('order_index', { ascending: true, nulls: 'last' })
+    .order('order_index', { ascending: true })
     .order('name')
 
   // Filtrar productos que estén asociados sólo a formularios específicos
