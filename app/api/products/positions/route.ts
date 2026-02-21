@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
       .select('product_id,order_index')
       .eq('business_id', business_id)
       .eq('form_template_id', form_template_id)
-      .order('order_index', { ascending: true, nulls: 'last' })
+      .order('order_index', { ascending: true, nullsFirst: false })
 
     if (fetchErr) {
       console.error('Error fetching existing positions before upsert', fetchErr)
