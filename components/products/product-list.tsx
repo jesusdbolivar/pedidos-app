@@ -66,12 +66,12 @@ export function ProductList({ products, businessId }: ProductListProps) {
 
   console.log('[ProductList] Products:', products.map(p => ({ id: p.id, name: p.name, image_url: p.image_url })))
 
-  // Calcular paginación
-  const totalPages = Math.ceil(products.length / pageSize)
+  // Calcular paginación usando el estado local que se actualiza tras cambios
+  const totalPages = Math.ceil(localProducts.length / pageSize)
   const paginatedProducts = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize
     return localProducts.slice(startIndex, startIndex + pageSize)
-  }, [products, currentPage, pageSize])
+  }, [localProducts, currentPage, pageSize])
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page)
