@@ -2,7 +2,6 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ProfileSettings } from '@/components/settings/profile-settings'
-import { NotificationSettings } from '@/components/settings/notification-settings'
 
 export default async function SettingsPage() {
   const supabase = await createClient()
@@ -31,15 +30,10 @@ export default async function SettingsPage() {
       <Tabs defaultValue="profile" className="w-full">
         <TabsList>
           <TabsTrigger value="profile">Perfil</TabsTrigger>
-          <TabsTrigger value="notifications">Notificaciones</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="mt-6">
           <ProfileSettings user={user} tenant={tenant} />
-        </TabsContent>
-
-        <TabsContent value="notifications" className="mt-6">
-          <NotificationSettings userId={user.id} />
         </TabsContent>
       </Tabs>
     </div>

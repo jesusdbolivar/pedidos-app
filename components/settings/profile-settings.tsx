@@ -76,7 +76,7 @@ export function ProfileSettings({ user, tenant }: ProfileSettingsProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="name">Nombre de la Empresa</Label>
+            <Label htmlFor="name">Nombre del empresario/emprendedor</Label>
             <Input
               id="name"
               type="text"
