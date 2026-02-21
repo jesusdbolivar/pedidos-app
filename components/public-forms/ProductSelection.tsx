@@ -138,32 +138,58 @@ export function ProductSelection({
                       {product.description}
                     </p>
                   )}
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xl md:text-2xl font-bold text-primary">
-                        ${price?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}
-                      </p>
-                      {formType === 'normal' && product.price_wholesale && product.price_wholesale < product.price_normal && (
-                        <p className="text-sm text-muted-foreground">
-                          Por mayor: ${product.price_wholesale.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                  <div className="w-full">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                      <div className="mb-2 text-center sm:text-left sm:mb-0">
+                        <p className="text-xl md:text-2xl font-bold text-primary">
+                          ${price?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}
                         </p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button variant="ghost" size="sm" onClick={() => decrementQuantity(product.id)}>
-                        <Minus className="h-4 w-4" />
-                      </Button>
-                      <Input
-                        type="number"
-                        min="0"
-                        placeholder="0"
-                        value={quantity || ''}
-                        onChange={(e) => handleQuantityChange(product.id, e.target.value)}
-                        className="w-16 text-center"
-                      />
-                      <Button variant="ghost" size="sm" onClick={() => incrementQuantity(product.id)}>
-                        <Plus className="h-4 w-4" />
-                      </Button>
+                        {formType === 'normal' && product.price_wholesale && product.price_wholesale < product.price_normal && (
+                          <p className="text-sm text-muted-foreground">
+                            Por mayor: ${product.price_wholesale.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center">
+                        <div className="hidden sm:flex items-center gap-2">
+                          <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
+                            <Minus className="h-4 w-4" />
+                          </Button>
+                          <Input
+                            type="number"
+                            min="0"
+                            placeholder="0"
+                            value={quantity || ''}
+                            onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                            className="w-16 text-center border-0 bg-transparent focus:outline-none focus:ring-0"
+                            aria-label={`Cantidad de ${product.name}`}
+                          />
+                          <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
+
+                        <div className="flex flex-col items-center sm:hidden gap-2 w-full">
+                          <Input
+                            type="number"
+                            min="0"
+                            placeholder="0"
+                            value={quantity || ''}
+                            onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                            className="w-full max-w-[120px] text-center mx-auto border-0 bg-transparent focus:outline-none focus:ring-0"
+                            aria-label={`Cantidad de ${product.name}`}
+                          />
+                          <div className="flex gap-2 justify-center w-full">
+                            <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
+                              <Minus className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
                   {quantity > 0 && (
