@@ -10,7 +10,7 @@ import {
   RevenueOverTimeChart,
   OrdersByStatusChart,
 } from '@/components/dashboard/analytics-charts'
-import { TrendingUp, ShoppingCart, DollarSign } from 'lucide-react'
+import { TrendingUp, ShoppingCart, DollarSign, Truck } from 'lucide-react'
 import type { Business } from '@/types/database'
 import { formatCOP, formatNumber } from '@/lib/format'
 
@@ -125,7 +125,7 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
         <KPICard
           title="Domicilios (monto)"
           value={formatCOP(data.summary.totalDeliveryRevenue || 0)}
-          icon={<ShoppingCart className="h-4 w-4" />}
+          icon={<Truck className="h-4 w-4" />}
           loading={loading}
         />
         <KPICard
