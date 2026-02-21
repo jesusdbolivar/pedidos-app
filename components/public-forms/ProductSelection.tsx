@@ -59,7 +59,17 @@ export function ProductSelection({
             {formType === 'wholesale' && (
               <Badge variant="secondary">Precios por Mayor</Badge>
             )}
-            <Button variant="ghost" size="sm" onClick={() => setShowSearch(s => !s)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setShowSearch((s) => {
+                  const next = !s
+                  if (!next) setSearch('')
+                  return next
+                })
+              }}
+            >
               {showSearch ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
             </Button>
           </div>
