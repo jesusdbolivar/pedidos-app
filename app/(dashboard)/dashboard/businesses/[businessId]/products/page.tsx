@@ -37,7 +37,7 @@ export default async function ProductsPage({ params }: ProductsPageProps) {
     .select('*')
     .eq('business_id', businessId)
     // Ordenar por order_index (menor primero), los NULLs al final, luego por nombre
-    .order('order_index', { ascending: true, nulls: 'last' })
+    .order('order_index', { ascending: true, nullsFirst: false })
     .order('name')
 
   // Obtener feature flags
