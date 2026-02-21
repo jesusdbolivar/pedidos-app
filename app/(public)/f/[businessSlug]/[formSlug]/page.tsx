@@ -101,34 +101,59 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 px-4">
       <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold mb-2">{form.name}</h1>
-          {form.description && (
-            <div className="text-xl text-muted-foreground">
-              {(() => {
-                // Sanitize server-side using JSDOM + DOMPurify to allow only safe HTML
-                try {
-                  const window = new JSDOM('').window as any
-                  const DOMPurify = createDOMPurify(window)
-                  const clean = DOMPurify.sanitize(form.description as string, {
-                    ALLOWED_TAGS: ['p','br','strong','em','b','i','ul','ol','li','a','h2','h3','h4','code','pre'],
-                    ALLOWED_ATTR: ['href','target','rel']
-                  })
-                  return <div dangerouslySetInnerHTML={{ __html: clean }} />
-                } catch (e) {
-                  // Fallback: show plain text with line breaks
-                  return (
-                    <div>
-                      {(form.description as string).split(/\n\s*\n/).map((para: string, i: number) => (
-                        <p key={i} className="mb-4 whitespace-pre-line">{para}</p>
-                      ))}
+        <div className="text-center mb-6">
+          <div className="w-full bg-white shadow-sm rounded-xl p-4 sm:p-6 border border-gray-100">
+            <div className="flex items-center gap-4 justify-center">
+              {business.image_url && (
+                <div className="flex-shrink-0">
+                  <div className="relative">
+                    <div className="rounded-full p-0.5 bg-white shadow-sm">
+                      <div className="h-30 w-30 rounded-full overflow-hidden bg-gray-100 border border-gray-200">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={business.image_url} alt={business.name} className="h-full w-full object-cover" />
+                      </div>
                     </div>
-                  )
-                }
-              })()}
+                  </div>
+                </div>
+              )}
+              <div className="min-w-0 text-center">
+                {/* business name now styled like previous form title */}
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-gray-900 leading-tight -mt-1">
+                  {business.name}
+                </h1>
+                {/* form name highlighted but smaller */}
+                <h2 className="text-xl sm:text-2xl font-semibold text-primary mt-1">
+                  {form.name}
+                </h2>
+                {form.description && (
+                  <div className="mt-3 text-sm text-muted-foreground text-left">
+                    {(() => {
+                      try {
+                        const window = new JSDOM('').window as any
+                        const DOMPurify = createDOMPurify(window)
+                        const clean = DOMPurify.sanitize(form.description as string, {
+                          ALLOWED_TAGS: ['p','br','strong','em','b','i','ul','ol','li','a','h2','h3','h4','code','pre'],
+                          ALLOWED_ATTR: ['href','target','rel']
+                        })
+                        return <div dangerouslySetInnerHTML={{ __html: clean }} />
+                      } catch (e) {
+                        return (
+                          <div>
+                            {(form.description as string).split(/\n\s*\n/).map((para: string, i: number) => (
+                              <p key={i} className="mb-2 whitespace-pre-line text-sm text-muted-foreground">{para}</p>
+                            ))}
+                          </div>
+                        )
+                      }
+                    })()}
+                  </div>
+                )}
+              </div>
             </div>
-          )}
+          </div>
         </div>
+
+        <hr className="my-8 border-t border-gray-300" />
 
         <PublicOrderForm
           form={formWithBusiness}
