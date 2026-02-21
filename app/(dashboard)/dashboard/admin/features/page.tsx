@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/card'
 import { DefaultSettingsForm } from '@/components/admin/default-settings-form'
 import { FeaturesTable } from '@/components/admin/features-table'
+import DonationSettings from '@/components/admin/donation-settings'
 
 export default async function FeaturesPage() {
   const supabase = await createClient()
@@ -97,6 +98,10 @@ export default async function FeaturesPage() {
 
       <div className='mt-6'>
         <DefaultSettingsForm initialSettings={defaultSettings} />
+      </div>
+
+      <div className='mt-6'>
+        <DonationSettings />
       </div>
     </div>
   )
