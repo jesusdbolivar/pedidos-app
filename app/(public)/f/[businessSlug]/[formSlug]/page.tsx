@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import createDOMPurify from 'dompurify'
 import { JSDOM } from 'jsdom'
 import { PublicOrderForm } from '@/components/public-forms/PublicOrderForm'
@@ -68,6 +68,30 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
     return (p.form_template_ids as string[]).includes(form.id)
   })
 
+  // 5. Obtener posiciones por formulario (server-side, usando service role)
+  const service = createServiceClient()
+  const { data: positions } = await service
+    .from('product_form_positions')
+    .select('product_id,order_index')
+    .eq('business_id', business.id)
+    .eq('form_template_id', form.id)
+
+  // Si hay posiciones, aplicar override al ordering local
+  let finalProducts = filteredProducts
+  if (positions && Array.isArray(positions) && positions.length > 0) {
+    const map: Record<string, number> = {}
+    positions.forEach((p: any) => { map[p.product_id] = p.order_index })
+    finalProducts = [...filteredProducts]
+    finalProducts.sort((a: any, b: any) => {
+      const ai = map[a.id] ?? a.order_index
+      const bi = map[b.id] ?? b.order_index
+      if (ai === null || ai === undefined) return 1
+      if (bi === null || bi === undefined) return -1
+      if (ai !== bi) return ai - bi
+      return a.name.localeCompare(b.name)
+    })
+  }
+
   // Combinar datos para pasar al componente
   const formWithBusiness = {
     ...form,
@@ -109,7 +133,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
         <PublicOrderForm
           form={formWithBusiness}
           fields={fields || []}
-          products={filteredProducts || []}
+          products={finalProducts || []}
         />
       </div>
     </div>

@@ -37,6 +37,9 @@ export function ProductList({ products, businessId }: ProductListProps) {
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [formsMap, setFormsMap] = useState<Record<string, string>>({})
+  const [formsList, setFormsList] = useState<{ id: string; name: string }[]>([])
+  const [selectedFormId, setSelectedFormId] = useState<string | null>(null)
+  const [positionsMap, setPositionsMap] = useState<Record<string, number | null>>({})
   const supabase = createClient()
   const router = useRouter()
 
@@ -44,8 +47,25 @@ export function ProductList({ products, businessId }: ProductListProps) {
   const [loadingIds, setLoadingIds] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
-    setLocalProducts(products || [])
-  }, [products])
+    if (!products) return
+
+    if (!selectedFormId) {
+      setLocalProducts(products || [])
+      return
+    }
+
+    // Cuando hay un formulario seleccionado, aplicar el ordering por formulario
+    const updated = [...products]
+    updated.sort((a, b) => {
+      const ai = positionsMap[a.id] ?? a.order_index
+      const bi = positionsMap[b.id] ?? b.order_index
+      if (ai === null || ai === undefined) return 1
+      if (bi === null || bi === undefined) return -1
+      if (ai !== bi) return ai - bi
+      return a.name.localeCompare(b.name)
+    })
+    setLocalProducts(updated)
+  }, [products, selectedFormId, positionsMap])
 
   useEffect(() => {
     ;(async () => {
@@ -56,22 +76,81 @@ export function ProductList({ products, businessId }: ProductListProps) {
           .eq('business_id', businessId)
           .order('name')
         const map: Record<string, string> = {}
-        ;(data || []).forEach((f: { id: any; name: any }) => { map[f.id] = f.name })
+        const list: { id: string; name: string }[] = []
+        ;(data || []).forEach((f: { id: any; name: any }) => {
+          map[f.id] = f.name
+          list.push({ id: f.id, name: f.name })
+        })
         setFormsMap(map)
+        setFormsList(list)
       } catch (e) {
         console.error('Error fetching forms for product list', e)
       }
     })()
   }, [businessId])
 
+  // Fetch positions for selected form
+  useEffect(() => {
+    if (!selectedFormId) {
+      // Reset positions map and restore ordering to global order_index when no form selected
+      setPositionsMap({})
+      const restored = [...(products || [])]
+      restored.sort((a, b) => {
+        const ai = a.order_index
+        const bi = b.order_index
+        if (ai === null || ai === undefined) return 1
+        if (bi === null || bi === undefined) return -1
+        if (ai !== bi) return ai - bi
+        return a.name.localeCompare(b.name)
+      })
+      setLocalProducts(restored)
+      return
+    }
+
+    ;(async () => {
+      try {
+        const { data, error } = await supabase
+          .from('product_form_positions')
+          .select('product_id, order_index')
+          .eq('business_id', businessId)
+          .eq('form_template_id', selectedFormId)
+
+        if (error) throw error
+
+        const map: Record<string, number | null> = {}
+        ;(data || []).forEach((r: any) => { map[r.product_id] = r.order_index })
+        setPositionsMap(map)
+
+        // Apply ordering locally based on positions for this form
+        const updated = [...localProducts]
+        updated.sort((a, b) => {
+          const ai = map[a.id] ?? a.order_index
+          const bi = map[b.id] ?? b.order_index
+          if (ai === null || ai === undefined) return 1
+          if (bi === null || bi === undefined) return -1
+          if (ai !== bi) return ai - bi
+          return a.name.localeCompare(b.name)
+        })
+        setLocalProducts(updated)
+      } catch (err) {
+        console.error('Error fetching positions for form', err)
+      }
+    })()
+  }, [selectedFormId, businessId])
+
   console.log('[ProductList] Products:', products.map(p => ({ id: p.id, name: p.name, image_url: p.image_url })))
 
   // Calcular paginación usando el estado local que se actualiza tras cambios
-  const totalPages = Math.ceil(localProducts.length / pageSize)
+  const filteredProducts = useMemo(() => {
+    if (!selectedFormId) return localProducts
+    return localProducts.filter(p => !p.form_template_ids || p.form_template_ids.length === 0 || p.form_template_ids.includes(selectedFormId))
+  }, [localProducts, selectedFormId])
+
+  const totalPages = Math.ceil(filteredProducts.length / pageSize)
   const paginatedProducts = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize
-    return localProducts.slice(startIndex, startIndex + pageSize)
-  }, [localProducts, currentPage, pageSize])
+    return filteredProducts.slice(startIndex, startIndex + pageSize)
+  }, [filteredProducts, currentPage, pageSize])
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page)
@@ -90,29 +169,73 @@ export function ProductList({ products, businessId }: ProductListProps) {
     setLoadingIds((s) => ({ ...s, [productId]: true }))
 
     try {
-      const current = product.order_index ?? 0
+      // Determine current index (form-specific override if selected)
+      const current = (selectedFormId ? positionsMap[productId] ?? product.order_index : product.order_index) ?? 0
       const newIndex = Math.max(0, current + delta)
 
-      const { error } = await supabase
-        .from('products')
-        .update({ order_index: newIndex })
-        .eq('id', productId)
+      if (selectedFormId) {
+        // Upsert into product_form_positions via API route to enforce ownership/server logic
+        const res = await fetch('/api/products/positions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ business_id: businessId, product_id: productId, form_template_id: selectedFormId, order_index: newIndex })
+        })
 
-      if (error) throw error
+        const json = await res.json()
+        if (!res.ok) throw new Error(json?.error || 'Error saving position')
 
-      // Update local state and keep ordering: order_index asc (nulls last), then name
-      const updated = localProducts.map(p => p.id === productId ? { ...p, order_index: newIndex } : p)
-      updated.sort((a, b) => {
-        const ai = a.order_index
-        const bi = b.order_index
-        if (ai === null || ai === undefined) return 1
-        if (bi === null || bi === undefined) return -1
-        if (ai !== bi) return ai - bi
-        return a.name.localeCompare(b.name)
-      })
-      setLocalProducts(updated)
+        // If API returned full positions list, build map and reorder locally
+        if (json?.positions && Array.isArray(json.positions)) {
+          const map: Record<string, number> = {}
+          json.positions.forEach((p: any) => { map[p.product_id] = p.order_index })
+          setPositionsMap(map)
 
-      // Refresh server data in background
+          const updated = [...localProducts]
+          updated.sort((a, b) => {
+            const ai = map[a.id] ?? a.order_index
+            const bi = map[b.id] ?? b.order_index
+            if (ai === null || ai === undefined) return 1
+            if (bi === null || bi === undefined) return -1
+            if (ai !== bi) return ai - bi
+            return a.name.localeCompare(b.name)
+          })
+          setLocalProducts(updated)
+        } else {
+          const updatedMap = { ...positionsMap, [productId]: newIndex }
+          setPositionsMap(updatedMap)
+
+          const updated = localProducts.map(p => p.id === productId ? { ...p } : p)
+          updated.sort((a, b) => {
+            const ai = updatedMap[a.id] ?? a.order_index
+            const bi = updatedMap[b.id] ?? b.order_index
+            if (ai === null || ai === undefined) return 1
+            if (bi === null || bi === undefined) return -1
+            if (ai !== bi) return ai - bi
+            return a.name.localeCompare(b.name)
+          })
+          setLocalProducts(updated)
+        }
+      } else {
+        const { error } = await supabase
+          .from('products')
+          .update({ order_index: newIndex })
+          .eq('id', productId)
+
+        if (error) throw error
+
+        // Update local state and keep ordering: order_index asc (nulls last), then name
+        const updated = localProducts.map(p => p.id === productId ? { ...p, order_index: newIndex } : p)
+        updated.sort((a, b) => {
+          const ai = a.order_index
+          const bi = b.order_index
+          if (ai === null || ai === undefined) return 1
+          if (bi === null || bi === undefined) return -1
+          if (ai !== bi) return ai - bi
+          return a.name.localeCompare(b.name)
+        })
+        setLocalProducts(updated)
+      }
+
       router.refresh()
       toast.success('Posición actualizada')
     } catch (err) {
@@ -125,8 +248,22 @@ export function ProductList({ products, businessId }: ProductListProps) {
 
   return (
     <>
-      {/* Toggle View Mode */}
-      <div className="flex justify-end mb-4">
+      {/* Filter by form + Toggle View Mode */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <label className="text-sm text-muted-foreground">Formulario:</label>
+          <select
+            value={selectedFormId ?? ''}
+            onChange={(e) => setSelectedFormId(e.target.value || null)}
+            className="border rounded px-2 py-1 text-sm"
+          >
+            <option value="">Todos</option>
+            {formsList.map(f => (
+              <option key={f.id} value={f.id}>{f.name}</option>
+            ))}
+          </select>
+        </div>
+
         <div className="inline-flex rounded-md shadow-sm" role="group">
           <Button
             variant={viewMode === 'grid' ? 'default' : 'outline'}
@@ -172,8 +309,8 @@ export function ProductList({ products, businessId }: ProductListProps) {
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold text-lg">{product.name}</h3>
-                    {product.order_index !== undefined && product.order_index !== null && (
-                      <Badge variant="secondary">Pos: {product.order_index}</Badge>
+                    {((selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index) !== undefined) && ((selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index) !== null) && (
+                      <Badge variant="secondary">Pos: {selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index}</Badge>
                     )}
                     <div className="ml-2 inline-flex items-center gap-1">
                       <Button
@@ -288,8 +425,8 @@ export function ProductList({ products, businessId }: ProductListProps) {
                     <div className="flex-1">
                         <div className="flex items-center gap-2">
                           <h3 className="font-semibold text-lg">{product.name}</h3>
-                          {product.order_index !== undefined && product.order_index !== null && (
-                            <Badge variant="secondary" className="mt-0.5">Pos: {product.order_index}</Badge>
+                          {((selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index) !== undefined) && ((selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index) !== null) && (
+                            <Badge variant="secondary" className="mt-0.5">Pos: {selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index}</Badge>
                           )}
                           <div className="ml-2 inline-flex items-center gap-1">
                             <Button

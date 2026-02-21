@@ -68,6 +68,11 @@ export interface Database {
         Insert: Omit<AdminUser, 'id' | 'created_at'>
         Update: Partial<Omit<AdminUser, 'id' | 'created_at'>>
       }
+      product_form_positions: {
+        Row: ProductFormPosition
+        Insert: Omit<ProductFormPosition, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<ProductFormPosition, 'id' | 'created_at'>>
+      }
     }
   }
 }
@@ -122,6 +127,16 @@ export interface Product {
   // Si es null o vacío, el producto se mostrará en todos los formularios.
   form_template_ids?: string[] | null
   order_index?: number | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ProductFormPosition {
+  id: string
+  business_id: string
+  product_id: string
+  form_template_id: string
+  order_index: number | null
   created_at: string
   updated_at: string
 }
