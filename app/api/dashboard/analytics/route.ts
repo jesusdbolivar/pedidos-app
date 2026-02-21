@@ -71,6 +71,7 @@ export async function GET(request: NextRequest) {
       .select(
         `
         id,
+        form_data,
         form_template_id,
         customer_id,
         total_amount,
@@ -108,6 +109,60 @@ export async function GET(request: NextRequest) {
     const totalRevenue = orders?.reduce((sum, order) => sum + (order.total_amount || 0), 0) || 0
     const totalOrders = ordersCount || 0
     const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0
+
+    // Domicilio metrics: detectar pedidos que solicitan domicilio
+    const isDeliveryRequested = (obj: any): boolean => {
+      if (!obj) return false
+
+      // If it's a direct boolean/number/string value
+      if (typeof obj === 'boolean') return obj === true
+      if (typeof obj === 'number') return obj === 1
+      if (typeof obj === 'string') {
+        const v = obj.trim().toLowerCase()
+        return v === 'si' || v === 'sí' || v === 'true' || v === '1' || v === 'yes'
+      }
+
+      // If it's an object or array, search recursively for keys or values indicating delivery
+      if (Array.isArray(obj)) {
+        return obj.some((item) => isDeliveryRequested(item))
+      }
+
+      if (typeof obj === 'object') {
+        for (const key of Object.keys(obj)) {
+          const lowerKey = key.toLowerCase()
+          // keys commonly used in forms
+          if (lowerKey.includes('domicilio') || lowerKey.includes('requiere') || lowerKey.includes('delivery')) {
+            if (isDeliveryRequested(obj[key])) return true
+          }
+          // also check nested
+          if (isDeliveryRequested(obj[key])) return true
+        }
+      }
+
+      return false
+    }
+
+    let totalDeliveryRevenue = 0
+    let totalDeliveryOrders = 0
+    orders?.forEach((order) => {
+      const data = order.form_data || {}
+      const requiresDelivery = isDeliveryRequested(data)
+      if (requiresDelivery) {
+        // Prefer the explicit delivery cost stored in form_data.costs.delivery_cost
+        const deliveryCost = data?.costs && typeof data.costs.delivery_cost !== 'undefined'
+          ? Number(data.costs.delivery_cost || 0)
+          : null
+
+        if (deliveryCost !== null) {
+          totalDeliveryRevenue += deliveryCost
+        } else {
+          // Fallback: include entire order amount only if delivery cost not provided
+          totalDeliveryRevenue += order.total_amount || 0
+        }
+
+        totalDeliveryOrders += 1
+      }
+    })
 
     // Revenue by Business
     const revenueByBusiness = businesses
@@ -217,6 +272,9 @@ export async function GET(request: NextRequest) {
       summary: {
         totalRevenue: Math.round(totalRevenue * 100) / 100,
         totalOrders,
+        // Domicilio summary
+        totalDeliveryRevenue: Math.round(totalDeliveryRevenue * 100) / 100,
+        totalDeliveryOrders,
         totalCustomers: customersCount || 0,
         averageOrderValue: Math.round(avgOrderValue * 100) / 100,
       },

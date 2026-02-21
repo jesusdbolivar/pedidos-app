@@ -17,6 +17,8 @@ import { formatCOP, formatNumber } from '@/lib/format'
 interface AnalyticsData {
   summary: {
     totalRevenue: number
+    totalDeliveryRevenue?: number
+    totalDeliveryOrders?: number
     totalOrders: number
     totalCustomers: number
     averageOrderValue: number
@@ -121,8 +123,8 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
           loading={loading}
         />
         <KPICard
-          title="Total Órdenes"
-          value={formatNumber(data.summary.totalOrders)}
+          title="Domicilios (monto)"
+          value={formatCOP(data.summary.totalDeliveryRevenue || 0)}
           icon={<ShoppingCart className="h-4 w-4" />}
           loading={loading}
         />
