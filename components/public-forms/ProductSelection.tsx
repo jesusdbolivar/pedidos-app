@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
-import { Package, Search, X } from 'lucide-react'
+import { Package, Search, X, Plus, Minus } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 
@@ -36,6 +36,22 @@ export function ProductSelection({
     setSelectedProducts({
       ...selectedProducts,
       [productId]: Math.max(0, quantity),
+    })
+  }
+
+  const incrementQuantity = (productId: string) => {
+    const current = selectedProducts[productId] || 0
+    setSelectedProducts({
+      ...selectedProducts,
+      [productId]: current + 1,
+    })
+  }
+
+  const decrementQuantity = (productId: string) => {
+    const current = selectedProducts[productId] || 0
+    setSelectedProducts({
+      ...selectedProducts,
+      [productId]: Math.max(0, current - 1),
     })
   }
 
@@ -133,14 +149,22 @@ export function ProductSelection({
                         </p>
                       )}
                     </div>
-                    <Input
-                      type="number"
-                      min="0"
-                      placeholder="0"
-                      value={quantity || ''}
-                      onChange={(e) => handleQuantityChange(product.id, e.target.value)}
-                      className="w-16 text-center"
-                    />
+                    <div className="flex items-center gap-2">
+                      <Button variant="ghost" size="sm" onClick={() => decrementQuantity(product.id)}>
+                        <Minus className="h-4 w-4" />
+                      </Button>
+                      <Input
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={quantity || ''}
+                        onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                        className="w-16 text-center"
+                      />
+                      <Button variant="ghost" size="sm" onClick={() => incrementQuantity(product.id)}>
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                   {quantity > 0 && (
                     <p className="text-sm text-primary font-medium">
