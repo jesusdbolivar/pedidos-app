@@ -7,6 +7,7 @@ export const productSchema = z.object({
   price_wholesale: z.coerce.number().min(0).optional().nullable(),
   wholesale_min_quantity: z.coerce.number().int().min(1).optional().nullable(),
   wholesale_min_quantity_specific: z.coerce.number().int().min(1).optional().nullable(),
+  order_index: z.coerce.number().int().optional().nullable(),
   is_active: z.boolean().default(true),
 })
 

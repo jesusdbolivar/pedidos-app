@@ -121,6 +121,7 @@ export interface Product {
   // Opcional: lista de IDs de formularios donde este producto debe mostrarse.
   // Si es null o vacío, el producto se mostrará en todos los formularios.
   form_template_ids?: string[] | null
+  order_index?: number | null
   created_at: string
   updated_at: string
 }

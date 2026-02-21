@@ -52,6 +52,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
     resolver: zodResolver(productSchema),
     defaultValues: {
       is_active: true,
+      order_index: null,
     },
   })
 
@@ -133,6 +134,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         wholesale_min_quantity: data.wholesale_min_quantity || null,
         wholesale_min_quantity_specific: data.wholesale_min_quantity_specific || null,
         is_active: data.is_active,
+        order_index: data.order_index ?? null,
         image_url: imageUrl,
         form_template_ids: selectedFormIds.length > 0 ? selectedFormIds : null,
       })
@@ -149,6 +151,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         price_wholesale: null,
         wholesale_min_quantity: null,
         wholesale_min_quantity_specific: null,
+        order_index: null,
         is_active: true,
       })
       setImageFile(null)
@@ -174,6 +177,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         price_wholesale: null,
         wholesale_min_quantity: null,
         wholesale_min_quantity_specific: null,
+        order_index: null,
         is_active: true,
       })
       setImageFile(null)
@@ -357,52 +361,63 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
                 </p>
               </div>
 
-              <div className="flex items-center space-x-2 col-span-2">
-                <Switch
-                  id="is_active"
-                  {...register('is_active')}
-                  defaultChecked={true}
-                />
-                <Label htmlFor="is_active">Producto activo</Label>
-              </div>
-            </div>
-          </div>
-          <div className="px-4 pb-4">
             <div className="space-y-2">
-              <Label>Mostrar en formularios</Label>
-              <p className="text-xs text-muted-foreground">Seleccione en qué formularios debe aparecer este producto. Dejar vacío para mostrar en todos.</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 max-h-40 overflow-y-auto">
-                {forms.length === 0 && (
-                  <div className="text-sm text-muted-foreground">No hay formularios disponibles</div>
-                )}
-                {forms.map((f) => (
-                  <label key={f.id} className="inline-flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={selectedFormIds.includes(f.id)}
-                      onChange={(e) => {
-                        if (e.target.checked) setSelectedFormIds((s) => Array.from(new Set([...s, f.id])))
-                        else setSelectedFormIds((s) => s.filter(id => id !== f.id))
-                      }}
-                      disabled={isLoading}
-                    />
-                    <span>{f.name}</span>
-                  </label>
-                ))}
-              </div>
+            <Label htmlFor="order_index">Posición (opcional)</Label>
+            <Input
+                id="order_index"
+                type="number"
+                placeholder="Ej: 1"
+                disabled={isLoading}
+                {...register('order_index')}
+            />
+            <p className="text-xs text-muted-foreground">Valor numérico: menor = aparece primero en el formulario público</p>
             </div>
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={isLoading}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Crear Producto
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
+               <div className="flex items-center space-x-2 col-span-2">
+                 <Switch
+                   id="is_active"
+                   {...register('is_active')}
+                   defaultChecked={true}
+                 />
+                 <Label htmlFor="is_active">Producto activo</Label>
+               </div>
+             </div>
+           </div>
+           <div className="px-4 pb-4">
+             <div className="space-y-2">
+               <Label>Mostrar en formularios</Label>
+               <p className="text-xs text-muted-foreground">Seleccione en qué formularios debe aparecer este producto. Dejar vacío para mostrar en todos.</p>
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 max-h-40 overflow-y-auto">
+                 {forms.length === 0 && (
+                   <div className="text-sm text-muted-foreground">No hay formularios disponibles</div>
+                 )}
+                 {forms.map((f) => (
+                   <label key={f.id} className="inline-flex items-center gap-2 text-sm">
+                     <input
+                       type="checkbox"
+                       checked={selectedFormIds.includes(f.id)}
+                       onChange={(e) => {
+                         if (e.target.checked) setSelectedFormIds((s) => Array.from(new Set([...s, f.id])))
+                         else setSelectedFormIds((s) => s.filter(id => id !== f.id))
+                       }}
+                       disabled={isLoading}
+                     />
+                     <span>{f.name}</span>
+                   </label>
+                 ))}
+               </div>
+             </div>
+           </div>
+           <DialogFooter>
+             <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={isLoading}>
+               Cancelar
+             </Button>
+             <Button type="submit" disabled={isLoading}>
+               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+               Crear Producto
+             </Button>
+           </DialogFooter>
+         </form>
+       </DialogContent>
+     </Dialog>
+   )
+ }

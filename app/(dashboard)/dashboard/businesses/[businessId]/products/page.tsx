@@ -36,7 +36,9 @@ export default async function ProductsPage({ params }: ProductsPageProps) {
     .from('products')
     .select('*')
     .eq('business_id', businessId)
-    .order('created_at', { ascending: false })
+    // Ordenar por order_index (menor primero), los NULLs al final, luego por nombre
+    .order('order_index', { ascending: true, nulls: 'last' })
+    .order('name')
 
   // Obtener feature flags
   const { data: features } = await supabase

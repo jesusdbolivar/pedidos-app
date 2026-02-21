@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import type { Product } from '@/types/database'
 import {
   Card,
@@ -16,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreVertical, Pencil, Trash2, Package, Grid3x3, List } from 'lucide-react'
+import { MoreVertical, Pencil, Trash2, Package, Grid3x3, List, Plus, Minus } from 'lucide-react'
 import { DeleteProductDialog } from './delete-product-dialog'
 import { EditProductDialog } from './edit-product-dialog'
 import { Pagination } from '@/components/ui/pagination'
@@ -36,6 +38,14 @@ export function ProductList({ products, businessId }: ProductListProps) {
   const [pageSize, setPageSize] = useState(20)
   const [formsMap, setFormsMap] = useState<Record<string, string>>({})
   const supabase = createClient()
+  const router = useRouter()
+
+  const [localProducts, setLocalProducts] = useState<Product[]>(products || [])
+  const [loadingIds, setLoadingIds] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    setLocalProducts(products || [])
+  }, [products])
 
   useEffect(() => {
     ;(async () => {
@@ -60,7 +70,7 @@ export function ProductList({ products, businessId }: ProductListProps) {
   const totalPages = Math.ceil(products.length / pageSize)
   const paginatedProducts = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize
-    return products.slice(startIndex, startIndex + pageSize)
+    return localProducts.slice(startIndex, startIndex + pageSize)
   }, [products, currentPage, pageSize])
 
   const handlePageChange = (page: number) => {
@@ -71,6 +81,46 @@ export function ProductList({ products, businessId }: ProductListProps) {
   const handlePageSizeChange = (newPageSize: number) => {
     setPageSize(newPageSize)
     setCurrentPage(1)
+  }
+
+  const updateOrderIndex = async (productId: string, delta: number) => {
+    const product = localProducts.find(p => p.id === productId)
+    if (!product) return
+
+    setLoadingIds((s) => ({ ...s, [productId]: true }))
+
+    try {
+      const current = product.order_index ?? 0
+      const newIndex = Math.max(0, current + delta)
+
+      const { error } = await supabase
+        .from('products')
+        .update({ order_index: newIndex })
+        .eq('id', productId)
+
+      if (error) throw error
+
+      // Update local state and keep ordering: order_index asc (nulls last), then name
+      const updated = localProducts.map(p => p.id === productId ? { ...p, order_index: newIndex } : p)
+      updated.sort((a, b) => {
+        const ai = a.order_index
+        const bi = b.order_index
+        if (ai === null || ai === undefined) return 1
+        if (bi === null || bi === undefined) return -1
+        if (ai !== bi) return ai - bi
+        return a.name.localeCompare(b.name)
+      })
+      setLocalProducts(updated)
+
+      // Refresh server data in background
+      router.refresh()
+      toast.success('Posición actualizada')
+    } catch (err) {
+      console.error('Error updating order_index', err)
+      toast.error(err instanceof Error ? err.message : 'Error actualizando posición')
+    } finally {
+      setLoadingIds((s) => ({ ...s, [productId]: false }))
+    }
   }
 
   return (
@@ -120,7 +170,32 @@ export function ProductList({ products, businessId }: ProductListProps) {
             <CardContent className="p-4">
               <div className="flex items-start justify-between mb-2">
                 <div className="flex-1">
-                  <h3 className="font-semibold text-lg">{product.name}</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-lg">{product.name}</h3>
+                    {product.order_index !== undefined && product.order_index !== null && (
+                      <Badge variant="secondary">Pos: {product.order_index}</Badge>
+                    )}
+                    <div className="ml-2 inline-flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => updateOrderIndex(product.id, -1)}
+                        disabled={!!loadingIds[product.id]}
+                        aria-label={`Disminuir posición ${product.name}`}
+                      >
+                        <Minus className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => updateOrderIndex(product.id, 1)}
+                        disabled={!!loadingIds[product.id]}
+                        aria-label={`Aumentar posición ${product.name}`}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
                   <div className="mt-1 flex gap-2 items-center">
                     {!product.is_active && (
                       <Badge variant="secondary">Inactivo</Badge>
@@ -211,10 +286,35 @@ export function ProductList({ products, businessId }: ProductListProps) {
                 <div className="flex-1 p-4">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <h3 className="font-semibold text-lg">{product.name}</h3>
-                      {!product.is_active && (
-                        <Badge variant="secondary" className="mt-1">Inactivo</Badge>
-                      )}
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold text-lg">{product.name}</h3>
+                          {product.order_index !== undefined && product.order_index !== null && (
+                            <Badge variant="secondary" className="mt-0.5">Pos: {product.order_index}</Badge>
+                          )}
+                          <div className="ml-2 inline-flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => updateOrderIndex(product.id, -1)}
+                              disabled={!!loadingIds[product.id]}
+                              aria-label={`Disminuir posición ${product.name}`}
+                            >
+                              <Minus className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => updateOrderIndex(product.id, 1)}
+                              disabled={!!loadingIds[product.id]}
+                              aria-label={`Aumentar posición ${product.name}`}
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                        {!product.is_active && (
+                          <Badge variant="secondary" className="mt-1">Inactivo</Badge>
+                        )}
                       <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
                         {product.description || 'Sin descripción'}
                       </p>
