@@ -299,6 +299,21 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
     return filteredOrders.slice(startIndex, startIndex + pageSize)
   }, [filteredOrders, currentPage, pageSize])
 
+  // insert separators based on creation date for visual grouping
+  const ordersWithSeparators = useMemo(() => {
+    const list: Array<{ type: 'separator'; date: string } | { type: 'order'; order: any }> = []
+    let lastDate: string | null = null
+    paginatedOrders.forEach((order) => {
+      const dateStr = format(new Date(order.created_at), "d MMM yyyy", { locale: es })
+      if (dateStr !== lastDate) {
+        list.push({ type: 'separator', date: dateStr })
+        lastDate = dateStr
+      }
+      list.push({ type: 'order', order })
+    })
+    return list
+  }, [paginatedOrders])
+
   const handlePageChange = (page: number) => {
     setCurrentPage(page)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -341,7 +356,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
         </Select>
       </div>
 
-      {paginatedOrders.length === 0 ? (
+      {ordersWithSeparators.filter(i => i.type === 'order').length === 0 ? (
         <div className="text-center py-12">
           <ShoppingCart className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
           <p className="text-muted-foreground">No hay pedidos registrados</p>
@@ -358,7 +373,15 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
             </div>
           </div>
           <div className="space-y-4">
-            {paginatedOrders.map((order) => {
+            {ordersWithSeparators.map((item, idx) => {
+              if (item.type === 'separator') {
+                return (
+                  <div key={`sep-${idx}`} className="py-1 px-2 bg-gray-100 text-sm font-semibold text-gray-600 rounded">
+                    {item.date}
+                  </div>
+                )
+              }
+              const order = item.order
           const totalItems = Array.isArray(order.items)
             ? order.items.reduce((sum: number, item: any) => sum + (Number(item?.quantity) || 0), 0)
             : 0
