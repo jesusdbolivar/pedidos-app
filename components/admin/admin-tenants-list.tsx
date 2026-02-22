@@ -42,6 +42,7 @@ interface Tenant {
     max_products_per_business: number
     max_forms_per_business: number
     max_orders_per_month?: number
+    additional_orders?: number
     feature_custom_form_builder: boolean
     feature_email_notifications: boolean
     feature_telegram_notifications: boolean
@@ -68,6 +69,7 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
     max_products_per_business: number
     max_forms_per_business: number
     max_orders_per_month: number
+    additional_orders: number
     feature_custom_form_builder: boolean
     feature_email_notifications: boolean
     feature_telegram_notifications: boolean
@@ -83,6 +85,7 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
     max_products_per_business: 50,
     max_forms_per_business: 10,
     max_orders_per_month: 500,
+    additional_orders: 0,
     feature_custom_form_builder: true,
     feature_email_notifications: true,
     feature_telegram_notifications: true,
@@ -112,7 +115,8 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                 max_businesses: data.max_businesses,
                 max_products_per_business: data.max_products_per_business,
                 max_forms_per_business: data.max_forms_per_business,
-                max_orders_per_month: data.max_orders_per_month ?? 500,
+            max_orders_per_month: data.max_orders_per_month ?? 500,
+            additional_orders: data.additional_orders ?? 0,
                 feature_custom_form_builder: data.feature_custom_form_builder,
                 feature_email_notifications: data.feature_email_notifications,
                 feature_telegram_notifications: data.feature_telegram_notifications,
@@ -128,7 +132,8 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                 max_businesses: 3,
                 max_products_per_business: 50,
                 max_forms_per_business: 10,
-                max_orders_per_month: 500,
+            max_orders_per_month: 500,
+            additional_orders: 0,
                 feature_custom_form_builder: true,
                 feature_email_notifications: true,
                 feature_telegram_notifications: true,
@@ -227,6 +232,12 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                       <>
                         <span>•</span>
                         <span className="text-green-600">Realtime ON</span>
+                      </>
+                    )}
+                    {typeof flags.additional_orders !== 'undefined' && (
+                      <>
+                        <span>•</span>
+                        <span>Adicionales: {flags.additional_orders}</span>
                       </>
                     )}
                     {!flags.feature_custom_form_builder && (
@@ -383,6 +394,20 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                    }
                  />
                </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="additional_orders">Pedidos Adicionales (pool)</Label>
+                <Input
+                  id="additional_orders"
+                  type="number"
+                  min="0"
+                  value={formData.additional_orders.toString()}
+                  onChange={(e) =>
+                    setFormData({ ...formData, additional_orders: parseInt(e.target.value) || 0 })
+                  }
+                />
+                <p className="text-sm text-muted-foreground">Pool que se descontará por cada pedido cuando se agote la cuota mensual.</p>
+              </div>
 
               <div className="flex items-center justify-between">
                 <Label htmlFor="feature_custom_form_builder">Form Builder</Label>

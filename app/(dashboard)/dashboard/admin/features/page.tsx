@@ -61,6 +61,7 @@ export default async function FeaturesPage() {
     max_products_per_business: 100,
     max_forms_per_business: 10,
     max_orders_per_month: 500,
+    additional_orders: 0,
     feature_realtime_enabled: false,
     feature_email_notifications: true,
     feature_telegram_notifications: true,

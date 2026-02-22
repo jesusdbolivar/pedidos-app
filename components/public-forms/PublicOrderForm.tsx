@@ -200,7 +200,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
 
       const { data: features } = await supabase
         .from('feature_flags')
-        .select('max_orders_per_month')
+        .select('max_orders_per_month, additional_orders')
         .eq('tenant_id', business.tenant_id)
         .single()
 
@@ -232,8 +232,20 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
         )
 
       const maxOrders = features?.max_orders_per_month ?? 500
+      const additionalPool = features?.additional_orders ?? 0
+
+      // Si ya alcanzaron la cuota mensual, intentamos usar el pool adicional
       if (maxOrders !== 0 && monthOrderCount !== null && monthOrderCount >= maxOrders) {
-        throw new Error(`Este negocio ha alcanzado su límite de ${maxOrders} pedidos por mes. Por favor, intenta nuevamente el próximo mes.`)
+        if (additionalPool <= 0) {
+          throw new Error(`Este negocio ha alcanzado su límite de ${maxOrders} pedidos por mes y no tiene pedidos adicionales disponibles.`)
+        }
+
+        // Descontar 1 pedido del pool adicional antes de crear el pedido
+        const { error: decError } = await supabase
+          .from('feature_flags')
+          .update({ additional_orders: additionalPool - 1, updated_at: new Date().toISOString() })
+          .eq('tenant_id', business.tenant_id)
+        if (decError) throw decError
       }
 
       // Subir comprobante de pago si existe

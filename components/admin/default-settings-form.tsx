@@ -16,6 +16,7 @@ interface DefaultSettings {
   max_products_per_business: number
   max_forms_per_business: number
   max_orders_per_month: number
+  additional_orders: number
   feature_realtime_enabled: boolean
   feature_email_notifications: boolean
   feature_telegram_notifications: boolean
@@ -135,6 +136,19 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
                 onChange={(e) => setSettings({ ...settings, max_orders_per_month: parseInt(e.target.value) || 0 })}
                 disabled={isLoading}
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="additional_orders">Pedidos Adicionales (pool)</Label>
+              <Input
+                id="additional_orders"
+                type="number"
+                min="0"
+                value={(settings as any).additional_orders?.toString() || '0'}
+                onChange={(e) => setSettings({ ...settings, additional_orders: parseInt(e.target.value) || 0 })}
+                disabled={isLoading}
+              />
+              <p className="text-sm text-muted-foreground">Pool de pedidos que el admin puede asignar y que se descuentan por cada pedido cuando se agota la cuota mensual.</p>
             </div>
           </div>
 

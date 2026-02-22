@@ -11,6 +11,7 @@ export async function updateTenantSettings(
     max_products_per_business: number
     max_forms_per_business: number
     max_orders_per_month: number
+    additional_orders: number
     feature_custom_form_builder: boolean
     feature_email_notifications: boolean
     feature_telegram_notifications: boolean
