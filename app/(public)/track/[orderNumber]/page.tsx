@@ -119,7 +119,7 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
             <CardTitle>Estado del Pedido</CardTitle>
           </CardHeader>
           <CardContent>
-            <OrderStatusTimeline currentStatus={order.status} />
+            <OrderStatusTimeline currentStatus={order.status} orderId={order.id} />
           </CardContent>
         </Card>
 

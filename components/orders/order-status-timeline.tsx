@@ -1,11 +1,14 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { OrderStatus } from '@/types/database'
 import { Check, X, Package, ClipboardCheck, ChefHat, Bell, Truck, CheckCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { createClient } from '@/lib/supabase/client'
 
 interface OrderStatusTimelineProps {
   currentStatus: OrderStatus
+  orderId?: string
 }
 
 interface TimelineStep {
@@ -54,8 +57,39 @@ const timelineSteps: TimelineStep[] = [
   },
 ]
 
-export function OrderStatusTimeline({ currentStatus }: OrderStatusTimelineProps) {
-  if (currentStatus === 'cancelled') {
+export function OrderStatusTimeline({ currentStatus, orderId }: OrderStatusTimelineProps) {
+  const [status, setStatus] = useState<OrderStatus>(currentStatus)
+
+  // keep local state in sync when prop changes
+  useEffect(() => {
+    setStatus(currentStatus)
+  }, [currentStatus])
+
+  // Subscribe to realtime updates for this order when an orderId is provided
+  useEffect(() => {
+    if (!orderId) return
+
+    const supabase = createClient()
+    const chan = supabase
+      .channel(`public:orders:id=eq.${orderId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` },
+        (payload) => {
+          const newStatus = payload.new?.status as OrderStatus | undefined
+          if (newStatus && newStatus !== status) {
+            setStatus(newStatus)
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(chan)
+    }
+  }, [orderId, status])
+
+  if (status === 'cancelled') {
     return (
       <div className="flex flex-col items-center justify-center py-8">
         <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-4">
@@ -71,7 +105,7 @@ export function OrderStatusTimeline({ currentStatus }: OrderStatusTimelineProps)
     )
   }
 
-  const currentIndex = timelineSteps.findIndex((step) => step.status === currentStatus)
+  const currentIndex = timelineSteps.findIndex((step) => step.status === status)
 
   return (
     <div className="relative">
