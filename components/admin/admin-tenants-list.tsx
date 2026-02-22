@@ -47,6 +47,7 @@ interface Tenant {
     feature_telegram_notifications: boolean
     feature_google_chat_notifications: boolean
     feature_wholesale_forms: boolean
+    feature_realtime_enabled?: boolean
     feature_multiple_businesses: boolean
   }[]
 }
@@ -72,6 +73,7 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
     feature_telegram_notifications: boolean
     feature_google_chat_notifications: boolean
     feature_wholesale_forms: boolean
+    feature_realtime_enabled: boolean
     feature_multiple_businesses: boolean
   }
 
@@ -86,6 +88,7 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
     feature_telegram_notifications: true,
     feature_google_chat_notifications: true,
     feature_wholesale_forms: true,
+    feature_realtime_enabled: false,
     feature_multiple_businesses: true,
   })
   const router = useRouter()
@@ -115,6 +118,7 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                 feature_telegram_notifications: data.feature_telegram_notifications,
                 feature_google_chat_notifications: data.feature_google_chat_notifications,
                 feature_wholesale_forms: data.feature_wholesale_forms,
+            feature_realtime_enabled: data.feature_realtime_enabled ?? false,
                 feature_multiple_businesses: data.feature_multiple_businesses,
             })
         } else {
@@ -130,7 +134,8 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                 feature_telegram_notifications: true,
                 feature_google_chat_notifications: true,
                 feature_wholesale_forms: true,
-                feature_multiple_businesses: true,
+              feature_realtime_enabled: false,
+              feature_multiple_businesses: true,
             })
         }
     }
@@ -218,6 +223,12 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                     <span>Formularios: {flags.max_forms_per_business}</span>
                     <span>•</span>
                     <span>Pedidos: {flags.max_orders_per_month ?? 500}</span>
+                    {flags.feature_realtime_enabled && (
+                      <>
+                        <span>•</span>
+                        <span className="text-green-600">Realtime ON</span>
+                      </>
+                    )}
                     {!flags.feature_custom_form_builder && (
                       <>
                         <span>•</span>
@@ -427,6 +438,17 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                   }
                 />
               </div>
+
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="feature_realtime_enabled">Tiempo real</Label>
+                  <Switch
+                    id="feature_realtime_enabled"
+                    checked={formData.feature_realtime_enabled}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, feature_realtime_enabled: checked })
+                    }
+                  />
+                </div>
 
               <div className="flex items-center justify-between">
                 <Label htmlFor="feature_multiple_businesses">Múltiples Negocios</Label>

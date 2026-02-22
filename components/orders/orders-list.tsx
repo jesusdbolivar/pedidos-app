@@ -92,67 +92,124 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
 
   // Realtime subscription: new orders (INSERT) and updates (UPDATE) for this business/forms
   useEffect(() => {
-    const formIds = (forms || []).map((f) => f.id)
+    let channel: any | null = null
+    let mounted = true
 
-    const channel = supabase.channel('public:orders')
+    const setupRealtime = async () => {
+      try {
+        // Determine if realtime is enabled for the tenant associated with this business
+        // First, attempt to resolve the tenant_id for the current businessId
+        let enabled: boolean | undefined = undefined
+        try {
+          const { data: businessRow } = await supabase
+            .from('businesses')
+            .select('tenant_id')
+            .eq('id', businessId)
+            .single()
 
-    // New orders
-    channel.on(
-      'postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'orders' },
-      (payload: any) => {
-        const newOrder = payload.new
-        if (!newOrder) return
-        // Only add if it belongs to one of the current forms or the business
-        if (formIds.includes(newOrder.form_template_id) || newOrder.business_id === businessId) {
-          const normalized = {
-            ...newOrder,
-            items: newOrder.items || [],
-            form_template: newOrder.form_template || null,
+          const tenantId = businessRow?.tenant_id
+          if (tenantId) {
+            const { data: ff } = await supabase
+              .from('feature_flags')
+              .select('feature_realtime_enabled')
+              .eq('tenant_id', tenantId)
+              .single()
+            enabled = ff?.feature_realtime_enabled
           }
-          // Fetch full order with relations to ensure UI consistency
-          fetchFullOrder(normalized.id).then((full) => {
-            if (full) {
-              setOrderList((prev) => [full, ...(prev || [])])
-            } else {
-              setOrderList((prev) => [normalized, ...(prev || [])])
-            }
-          })
+        } catch (e) {
+          console.error('[OrdersList] error reading feature_flags:', e)
         }
-      }
-    )
 
-    // Updates
-    channel.on(
-      'postgres_changes',
-      { event: 'UPDATE', schema: 'public', table: 'orders' },
-      (payload: any) => {
-        const updated = payload.new
-        if (!updated) return
-        const normalized = { ...updated, items: updated.items || [] }
-        // Fetch full updated order to include relations
-        fetchFullOrder(normalized.id).then((full) => {
-          const toUse = full || normalized
-          setOrderList((prev) => (prev || []).map((o) => (o.id === toUse.id ? toUse : o)))
+        // If tenant-level flag not found, fallback to system default
+        if (enabled === undefined) {
+          try {
+            const { data: ss } = await supabase
+              .from('system_settings')
+              .select('value')
+              .eq('key', 'default_feature_flags')
+              .single()
+            enabled = ss?.value?.feature_realtime_enabled ?? false
+          } catch (e) {
+            enabled = false
+          }
+        }
+
+        console.log('[OrdersList] realtime enabled?', enabled)
+
+        if (!enabled || !mounted) {
+          console.log('[OrdersList] realtime disabled for this user or unmounted')
+          return
+        }
+
+        const formIds = (forms || []).map((f) => f.id)
+
+        channel = supabase.channel('public:orders')
+
+        // New orders
+        channel.on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'orders' },
+          (payload: any) => {
+            const newOrder = payload.new
+            console.log('[OrdersList] INSERT payload', payload)
+            if (!newOrder) return
+            // Only add if it belongs to one of the current forms or the business
+            if (formIds.includes(newOrder.form_template_id) || newOrder.business_id === businessId) {
+              const normalized = {
+                ...newOrder,
+                items: newOrder.items || [],
+                form_template: newOrder.form_template || null,
+              }
+              // Try to fetch full order (with retries) to include items
+              fetchFullOrderWithRetries(normalized.id).then((full) => {
+                if (full) {
+                  setOrderList((prev) => [full, ...(prev || [])])
+                } else {
+                  setOrderList((prev) => [normalized, ...(prev || [])])
+                }
+              })
+            }
+          }
+        )
+
+        // Updates
+        channel.on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'orders' },
+          (payload: any) => {
+            console.log('[OrdersList] UPDATE payload', payload)
+            const updated = payload.new
+            if (!updated) return
+            const normalized = { ...updated, items: updated.items || [] }
+            // Fetch full updated order to include relations
+            fetchFullOrder(normalized.id).then((full) => {
+              const toUse = full || normalized
+              setOrderList((prev) => (prev || []).map((o) => (o.id === toUse.id ? toUse : o)))
+            })
+          }
+        )
+
+        // Subscribe and handle errors
+        channel.subscribe()
+        console.log('[OrdersList] subscribe called for orders channel')
+        channel.on('error', (err: any) => {
+          console.error('[OrdersList] Realtime subscribe error:', err)
         })
+      } catch (e) {
+        console.error('[OrdersList] Error setting up realtime:', e)
       }
-    )
+    }
 
-    // Subscribe and handle errors
-    channel
-      .subscribe()
-      .on('error', (err: any) => {
-        console.error('Realtime subscribe error:', err)
-      })
+    setupRealtime()
 
     return () => {
+      mounted = false
       try {
-        // @ts-ignore
-        channel.unsubscribe()
-      } catch {}
-
-      try {
-        supabase.removeChannel(channel)
+        if (channel) {
+          // @ts-ignore
+          channel.unsubscribe()
+          supabase.removeChannel(channel)
+        }
       } catch {}
 
       // cleanup any pending retry timers

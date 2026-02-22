@@ -16,6 +16,7 @@ interface DefaultSettings {
   max_products_per_business: number
   max_forms_per_business: number
   max_orders_per_month: number
+  feature_realtime_enabled: boolean
   feature_email_notifications: boolean
   feature_telegram_notifications: boolean
   feature_google_chat_notifications: boolean
@@ -202,6 +203,19 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
                 id="feature_wholesale_forms"
                 checked={settings.feature_wholesale_forms}
                 onCheckedChange={(checked) => setSettings({ ...settings, feature_wholesale_forms: checked })}
+                disabled={isLoading}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label htmlFor="feature_realtime_enabled">Tiempo real para usuarios</Label>
+                <p className="text-sm text-muted-foreground">Permite que usuarios con la opción activada reciban actualizaciones en tiempo real</p>
+              </div>
+              <Switch
+                id="feature_realtime_enabled"
+                checked={settings.feature_realtime_enabled}
+                onCheckedChange={(checked) => setSettings({ ...settings, feature_realtime_enabled: checked })}
                 disabled={isLoading}
               />
             </div>

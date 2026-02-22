@@ -16,6 +16,7 @@ export async function updateTenantSettings(
     feature_telegram_notifications: boolean
     feature_google_chat_notifications: boolean
     feature_wholesale_forms: boolean
+    feature_realtime_enabled: boolean
     feature_multiple_businesses: boolean
   }
 ) {
