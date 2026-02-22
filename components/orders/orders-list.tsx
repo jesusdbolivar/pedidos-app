@@ -49,6 +49,8 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
   const supabase = createClient()
 
   const retryTimersRef = useRef<number[]>([])
+  const highlightTimersRef = useRef<Record<string, number>>({})
+  const [highlightedIds, setHighlightedIds] = useState<string[]>([])
 
   // Helper to fetch full order with related data
   const fetchFullOrder = async (orderId: string) => {
@@ -163,10 +165,17 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
               // Try to fetch full order (with retries) to include items
               fetchFullOrderWithRetries(normalized.id).then((full) => {
                 if (full) {
-                  setOrderList((prev) => [full, ...(prev || [])])
-                } else {
-                  setOrderList((prev) => [normalized, ...(prev || [])])
-                }
+                    setOrderList((prev) => [full, ...(prev || [])])
+                    // highlight new order
+                    setHighlightedIds((prev) => (prev.includes(full.id) ? prev : [full.id, ...prev]))
+                    const t = window.setTimeout(() => setHighlightedIds((p) => p.filter((x) => x !== full.id)), 4000)
+                    highlightTimersRef.current[full.id] = t
+                  } else {
+                    setOrderList((prev) => [normalized, ...(prev || [])])
+                    setHighlightedIds((prev) => (prev.includes(normalized.id) ? prev : [normalized.id, ...prev]))
+                    const t = window.setTimeout(() => setHighlightedIds((p) => p.filter((x) => x !== normalized.id)), 4000)
+                    highlightTimersRef.current[normalized.id] = t
+                  }
               })
             }
           }
@@ -185,6 +194,12 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
             fetchFullOrder(normalized.id).then((full) => {
               const toUse = full || normalized
               setOrderList((prev) => (prev || []).map((o) => (o.id === toUse.id ? toUse : o)))
+              // briefly highlight updated order
+              if (toUse?.id) {
+                setHighlightedIds((prev) => (prev.includes(toUse.id) ? prev : [toUse.id, ...prev]))
+                const t = window.setTimeout(() => setHighlightedIds((p) => p.filter((x) => x !== toUse.id)), 3000)
+                highlightTimersRef.current[toUse.id] = t
+              }
             })
           }
         )
@@ -210,6 +225,12 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           channel.unsubscribe()
           supabase.removeChannel(channel)
         }
+      } catch {}
+
+      // cleanup highlight timers
+      try {
+        Object.values(highlightTimersRef.current).forEach((id) => window.clearTimeout(id))
+        highlightTimersRef.current = {}
       } catch {}
 
       // cleanup any pending retry timers
@@ -369,7 +390,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           return (
             <Card 
               key={order.id} 
-              className="hover:shadow-lg transition-shadow cursor-pointer hover:bg-gray-50/50"
+              className={`hover:shadow-lg transition-shadow cursor-pointer hover:bg-gray-50/50 ${highlightedIds.includes(order.id) ? 'order-new' : ''}`}
               onClick={async () => {
                 const full = await fetchFullOrder(order.id)
                 setSelectedOrder(full || order)
