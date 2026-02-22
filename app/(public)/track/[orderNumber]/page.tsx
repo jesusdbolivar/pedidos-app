@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getCurrentUser } from '@/lib/auth-server'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
@@ -7,6 +8,7 @@ import { OrderStatusTimeline } from '@/components/orders/order-status-timeline'
 import { Package, Calendar, MapPin, Phone, Mail, FileText, Building2, PlusCircle } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import OrderStatusAdmin from '@/components/orders/order-status-admin'
 
 interface PageProps {
   params: Promise<{ orderNumber: string }>
@@ -25,7 +27,8 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
         business:businesses(
           name,
           contact_email,
-          contact_phone
+          contact_phone,
+          tenant_id
         )
       ),
       items:order_items(
@@ -69,6 +72,10 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
   const business = order.form_template?.business
   const deliveryDate = new Date(order.delivery_date)
 
+  // Check ownership: only the tenant who owns the business can manage status
+  const { user, tenant } = await getCurrentUser()
+  const isOwner = Boolean(tenant && business && tenant.id === business.tenant_id)
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 py-8 px-4">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -100,6 +107,12 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
             </Link>
           </div>
         </div>
+
+        {isOwner && (
+            <div>
+              <OrderStatusAdmin orderId={order.id} currentStatus={order.status} />
+            </div>
+        )}
 
         <Card>
           <CardHeader>
