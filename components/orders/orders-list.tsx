@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Order } from '@/types/database'
 import { Card, CardContent } from '@/components/ui/card'
@@ -48,9 +48,120 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
   const router = useRouter()
   const supabase = createClient()
 
+  const retryTimersRef = useRef<number[]>([])
+
+  // Helper to fetch full order with related data
+  const fetchFullOrder = async (orderId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select(`
+          *,
+          form_template:form_templates(id, name, whatsapp_message_template),
+          items:order_items(*, product:products(name, image_url))
+        `)
+        .eq('id', orderId)
+        .single()
+
+      if (error) throw error
+      return data
+    } catch (e) {
+      console.error('Error fetching full order:', e)
+      return null
+    }
+  }
+
+  const delay = (ms: number) => new Promise<void>((res) => {
+    const id = window.setTimeout(() => res(), ms)
+    retryTimersRef.current.push(id)
+  })
+
+  const fetchFullOrderWithRetries = async (orderId: string, attempts = 3, initialDelay = 500) => {
+    for (let i = 0; i < attempts; i++) {
+      const full = await fetchFullOrder(orderId)
+      if (full && Array.isArray(full.items) && full.items.length > 0) return full
+      if (i < attempts - 1) await delay(initialDelay * Math.pow(1.5, i))
+    }
+    // final attempt: return whatever we have (might be null)
+    return fetchFullOrder(orderId)
+  }
+
   useEffect(() => {
     setOrderList(orders)
   }, [orders])
+
+  // Realtime subscription: new orders (INSERT) and updates (UPDATE) for this business/forms
+  useEffect(() => {
+    const formIds = (forms || []).map((f) => f.id)
+
+    const channel = supabase.channel('public:orders')
+
+    // New orders
+    channel.on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'orders' },
+      (payload: any) => {
+        const newOrder = payload.new
+        if (!newOrder) return
+        // Only add if it belongs to one of the current forms or the business
+        if (formIds.includes(newOrder.form_template_id) || newOrder.business_id === businessId) {
+          const normalized = {
+            ...newOrder,
+            items: newOrder.items || [],
+            form_template: newOrder.form_template || null,
+          }
+          // Fetch full order with relations to ensure UI consistency
+          fetchFullOrder(normalized.id).then((full) => {
+            if (full) {
+              setOrderList((prev) => [full, ...(prev || [])])
+            } else {
+              setOrderList((prev) => [normalized, ...(prev || [])])
+            }
+          })
+        }
+      }
+    )
+
+    // Updates
+    channel.on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'orders' },
+      (payload: any) => {
+        const updated = payload.new
+        if (!updated) return
+        const normalized = { ...updated, items: updated.items || [] }
+        // Fetch full updated order to include relations
+        fetchFullOrder(normalized.id).then((full) => {
+          const toUse = full || normalized
+          setOrderList((prev) => (prev || []).map((o) => (o.id === toUse.id ? toUse : o)))
+        })
+      }
+    )
+
+    // Subscribe and handle errors
+    channel
+      .subscribe()
+      .on('error', (err: any) => {
+        console.error('Realtime subscribe error:', err)
+      })
+
+    return () => {
+      try {
+        // @ts-ignore
+        channel.unsubscribe()
+      } catch {}
+
+      try {
+        supabase.removeChannel(channel)
+      } catch {}
+
+      // cleanup any pending retry timers
+      try {
+        retryTimersRef.current.forEach((id) => window.clearTimeout(id))
+        retryTimersRef.current = []
+      } catch {}
+    }
+  }, [forms, businessId, supabase])
 
   const handleStatusChange = async (orderId: string, newStatus: string) => {
     try {
@@ -170,7 +281,9 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           </div>
           <div className="space-y-4">
             {paginatedOrders.map((order) => {
-          const totalItems = order.items.reduce((sum: number, item: any) => sum + item.quantity, 0)
+          const totalItems = Array.isArray(order.items)
+            ? order.items.reduce((sum: number, item: any) => sum + (Number(item?.quantity) || 0), 0)
+            : 0
           const data = order.form_data || {}
           const customerName = data.nombre_completo ||
                               data.nombre ||
@@ -200,7 +313,10 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
             <Card 
               key={order.id} 
               className="hover:shadow-lg transition-shadow cursor-pointer hover:bg-gray-50/50"
-              onClick={() => setSelectedOrder(order)}
+              onClick={async () => {
+                const full = await fetchFullOrder(order.id)
+                setSelectedOrder(full || order)
+              }}
             >
               <CardContent className="p-3 sm:p-6 relative">
                 {/* Menú en esquina superior derecha */}
@@ -212,7 +328,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setSelectedOrder(order); }}>
+                      <DropdownMenuItem onClick={async (e) => { e.stopPropagation(); const full = await fetchFullOrder(order.id); setSelectedOrder(full || order); }}>
                         <Eye className="mr-2 h-4 w-4" />
                         Ver Detalles
                       </DropdownMenuItem>

@@ -75,7 +75,7 @@ export function OrderStatusTimeline({ currentStatus, orderId }: OrderStatusTimel
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` },
-        (payload) => {
+        (payload: { new?: { status?: OrderStatus } }) => {
           const newStatus = payload.new?.status as OrderStatus | undefined
           if (newStatus && newStatus !== status) {
             setStatus(newStatus)
