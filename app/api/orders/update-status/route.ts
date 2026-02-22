@@ -24,7 +24,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Pedido no encontrado' }, { status: 404 })
     }
 
-    const business = order.form_template?.business
+    // Supabase returns nested arrays for relationships, so pick first element if present.
+    // Using `any` because types from Supabase are too loose here.
+    const business: any = (order as any).form_template?.business ? (order as any).form_template.business[0] : null
 
     const { user, tenant } = await getCurrentUser()
     if (!tenant || !user) {

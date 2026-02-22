@@ -32,18 +32,30 @@ import { FormattedDate } from '@/components/ui/formatted-date'
 import Link from 'next/link'
 
 interface OrdersListProps {
-  orders: any[]
   forms: { id: string; name: string }[]
   businessId: string
+  initialForm?: string
+  initialStatus?: string
 }
 
-export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
+export function OrdersList({ forms, businessId, initialForm, initialStatus }: OrdersListProps) {
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null)
-  const [filterForm, setFilterForm] = useState<string>('all')
-  const [filterStatus, setFilterStatus] = useState<string>('all')
+  const [filterForm, setFilterForm] = useState<string>(initialForm || 'all')
+  const [filterStatus, setFilterStatus] = useState<string>(initialStatus || 'all')
+  const filterFormRef = useRef(filterForm)
+  const filterStatusRef = useRef(filterStatus)
+
+  useEffect(() => { filterFormRef.current = filterForm }, [filterForm])
+  useEffect(() => { filterStatusRef.current = filterStatus }, [filterStatus])
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-  const [orderList, setOrderList] = useState<any[]>(orders)
+  const currentPageRef = useRef(currentPage)
+  const pageSizeRef = useRef(pageSize)
+
+  useEffect(() => { currentPageRef.current = currentPage }, [currentPage])
+  useEffect(() => { pageSizeRef.current = pageSize }, [pageSize])
+  const [orderPage, setOrderPage] = useState<any[]>([])
+  const [totalCount, setTotalCount] = useState(0)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const router = useRouter()
   const supabase = createClient()
@@ -88,9 +100,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
     return fetchFullOrder(orderId)
   }
 
-  useEffect(() => {
-    setOrderList(orders)
-  }, [orders])
+  // initial load triggered by page/effects below
 
   // Realtime subscription: new orders (INSERT) and updates (UPDATE) for this business/forms
   useEffect(() => {
@@ -153,30 +163,15 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           { event: 'INSERT', schema: 'public', table: 'orders' },
           (payload: any) => {
             const newOrder = payload.new
-            
             if (!newOrder) return
-            // Only add if it belongs to one of the current forms or the business
             if (formIds.includes(newOrder.form_template_id) || newOrder.business_id === businessId) {
-              const normalized = {
-                ...newOrder,
-                items: newOrder.items || [],
-                form_template: newOrder.form_template || null,
-              }
-              // Try to fetch full order (with retries) to include items
-              fetchFullOrderWithRetries(normalized.id).then((full) => {
-                if (full) {
-                    setOrderList((prev) => [full, ...(prev || [])])
-                    // highlight new order
-                    setHighlightedIds((prev) => (prev.includes(full.id) ? prev : [full.id, ...prev]))
-                    const t = window.setTimeout(() => setHighlightedIds((p) => p.filter((x) => x !== full.id)), 4000)
-                    highlightTimersRef.current[full.id] = t
-                  } else {
-                    setOrderList((prev) => [normalized, ...(prev || [])])
-                    setHighlightedIds((prev) => (prev.includes(normalized.id) ? prev : [normalized.id, ...prev]))
-                    const t = window.setTimeout(() => setHighlightedIds((p) => p.filter((x) => x !== normalized.id)), 4000)
-                    highlightTimersRef.current[normalized.id] = t
-                  }
-              })
+              const id = newOrder.id
+              // highlight regardless (may or may not be on current page)
+              setHighlightedIds((prev) => (prev.includes(id) ? prev : [id, ...prev]))
+              const t = window.setTimeout(() => setHighlightedIds((p) => p.filter((x) => x !== id)), 4000)
+              highlightTimersRef.current[id] = t
+              // refresh current visible page using refs to ensure latest values
+              fetchOrders(currentPageRef.current, pageSizeRef.current)
             }
           }
         )
@@ -186,21 +181,13 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           'postgres_changes',
           { event: 'UPDATE', schema: 'public', table: 'orders' },
           (payload: any) => {
-            
             const updated = payload.new
             if (!updated) return
-            const normalized = { ...updated, items: updated.items || [] }
-            // Fetch full updated order to include relations
-            fetchFullOrder(normalized.id).then((full) => {
-              const toUse = full || normalized
-              setOrderList((prev) => (prev || []).map((o) => (o.id === toUse.id ? toUse : o)))
-              // briefly highlight updated order
-              if (toUse?.id) {
-                setHighlightedIds((prev) => (prev.includes(toUse.id) ? prev : [toUse.id, ...prev]))
-                const t = window.setTimeout(() => setHighlightedIds((p) => p.filter((x) => x !== toUse.id)), 3000)
-                highlightTimersRef.current[toUse.id] = t
-              }
-            })
+            const id = updated.id
+            setHighlightedIds((prev) => (prev.includes(id) ? prev : [id, ...prev]))
+            const t = window.setTimeout(() => setHighlightedIds((p) => p.filter((x) => x !== id)), 3000)
+            highlightTimersRef.current[id] = t
+            fetchOrders(currentPageRef.current, pageSizeRef.current)
           }
         )
 
@@ -249,35 +236,48 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
         .eq('id', orderId)
       if (error) throw error
 
-      // Actualizar la lista local para evitar recarga de página
-      setOrderList((prev) => prev.map((o) => o.id === orderId ? { ...o, status: newStatus } : o))
+      // update current page if necessary
+      setOrderPage((prev) => prev.map((o) => o.id === orderId ? { ...o, status: newStatus } : o))
       toast.success('Estado actualizado')
     } catch (error) {
       toast.error('Error al actualizar estado')
     }
   }
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (page = currentPage, size = pageSize) => {
     try {
       setIsRefreshing(true)
       const formIds = (forms || []).map((f) => f.id)
       if (formIds.length === 0) {
-        setOrderList([])
+        setOrderPage([])
+        setTotalCount(0)
         return
       }
 
-      const { data, error } = await supabase
+      let query = supabase
         .from('orders')
         .select(`
           *,
           form_template:form_templates(id, name, whatsapp_message_template),
           items:order_items(*, product:products(name, image_url))
-        `)
+        `, { count: 'exact' })
         .in('form_template_id', formIds)
         .order('created_at', { ascending: false })
+        .range((page - 1) * size, page * size - 1)
 
+      const appliedForm = filterFormRef.current
+      const appliedStatus = filterStatusRef.current
+      if (appliedForm !== 'all') {
+        query = query.eq('form_template_id', appliedForm)
+      }
+      if (appliedStatus !== 'all') {
+        query = query.eq('status', appliedStatus)
+      }
+
+      const { data, error, count } = await query
       if (error) throw error
-      setOrderList(data || [])
+      setOrderPage(data || [])
+      setTotalCount(count || 0)
     } catch (e) {
       console.error('Error fetching orders:', e)
       toast.error('Error al obtener pedidos')
@@ -286,18 +286,11 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
     }
   }
 
-  const filteredOrders = orderList.filter((order) => {
-    if (filterForm !== 'all' && order.form_template_id !== filterForm) return false
-    if (filterStatus !== 'all' && order.status !== filterStatus) return false
-    return true
-  })
+  // total pages computed from count returned by server
+  const totalPages = Math.ceil(totalCount / pageSize)
 
-  // Calcular paginación
-  const totalPages = Math.ceil(filteredOrders.length / pageSize)
-  const paginatedOrders = useMemo(() => {
-    const startIndex = (currentPage - 1) * pageSize
-    return filteredOrders.slice(startIndex, startIndex + pageSize)
-  }, [filteredOrders, currentPage, pageSize])
+  // we already fetch current page, so just use orderPage
+  const paginatedOrders = orderPage
 
   // insert separators based on creation date for visual grouping
   const ordersWithSeparators = useMemo(() => {
@@ -323,6 +316,17 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
     setPageSize(newPageSize)
     setCurrentPage(1)
   }
+
+  // refetch when filters or page size change
+  useEffect(() => {
+    setCurrentPage(1)
+    fetchOrders(1, pageSize)
+  }, [filterForm, filterStatus, pageSize])
+
+  // refetch when page changes
+  useEffect(() => {
+    fetchOrders(currentPage, pageSize)
+  }, [currentPage])
 
   return (
     <>
@@ -366,7 +370,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           <div className="flex items-center justify-between mb-3">
             <div />
             <div>
-              <Button onClick={fetchOrders} size="sm" className="mr-2">
+              <Button onClick={() => fetchOrders()} size="sm" className="mr-2">
                 <RefreshCw className="mr-2 h-4 w-4" />
                 {isRefreshing ? 'Actualizando...' : 'Actualizar listado'}
               </Button>
@@ -583,13 +587,13 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
         })}
           </div>
 
-          {orderList.length > pageSize && (
+          {totalCount > pageSize && (
             <div className="mt-6 sm:mt-8 flex justify-center">
               <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages}
                 pageSize={pageSize}
-                totalItems={orders.length}
+                totalItems={totalCount}
                 onPageChange={handlePageChange}
                 onPageSizeChange={handlePageSizeChange}
               />

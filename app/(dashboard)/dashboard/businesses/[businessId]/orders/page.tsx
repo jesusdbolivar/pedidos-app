@@ -35,43 +35,14 @@ export default async function OrdersPage({ params, searchParams }: OrdersPagePro
 
   if (!business) redirect('/dashboard/businesses')
 
-  // Construir query de pedidos
-  // Obtener formularios del negocio para filtros (primero)
+  // Obtener formularios del negocio para filtros
   const { data: forms } = await supabase
     .from('form_templates')
     .select('id, name')
     .eq('business_id', businessId)
     .order('name')
 
-  // Construir query de pedidos usando los IDs de los formularios del negocio
-  const formIds = (forms || []).map((f: any) => f.id)
-  let orders: any[] = []
-
-  if (formIds.length > 0) {
-    let query = supabase
-      .from('orders')
-      .select(`
-        *,
-        form_template:form_templates!inner(id, name, type, business_id, whatsapp_message_template),
-        items:order_items(
-          *,
-          product:products(name, image_url)
-        )
-      `)
-      .in('form_template_id', formIds)
-      .order('created_at', { ascending: false })
-
-    if (formId) {
-      query = query.eq('form_template_id', formId)
-    }
-
-    if (status) {
-      query = query.eq('status', status)
-    }
-
-    const { data } = await query
-    orders = data || []
-  }
+  // note: orders will be fetched client-side by OrdersList as pages are requested
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -91,11 +62,12 @@ export default async function OrdersPage({ params, searchParams }: OrdersPagePro
         </p>
       </div>
 
-      {orders && orders.length > 0 ? (
+      {forms && forms.length > 0 ? (
         <OrdersList
-          orders={orders}
           forms={forms || []}
           businessId={businessId}
+          initialForm={formId ?? undefined}
+          initialStatus={status ?? undefined}
         />
       ) : (
         <Card>

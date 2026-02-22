@@ -226,9 +226,9 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
                     .from('businesses')
                     .select('id')
                     .eq('tenant_id', business.tenant_id)
-                ).data?.map((b) => b.id) || []
+                ).data?.map((b: any) => b.id) || []
               )
-          ).data?.map((f) => f.id) || []
+          ).data?.map((f: any) => f.id) || []
         )
 
       const maxOrders = features?.max_orders_per_month ?? 500
