@@ -38,7 +38,7 @@ async function processFile(file) {
 
   if (updated !== text) {
     await fs.writeFile(file, updated, 'utf8')
-    console.log('Patched', file)
+    
   }
 }
 

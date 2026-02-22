@@ -134,10 +134,10 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           }
         }
 
-        console.log('[OrdersList] realtime enabled?', enabled)
+        
 
         if (!enabled || !mounted) {
-          console.log('[OrdersList] realtime disabled for this user or unmounted')
+          
           return
         }
 
@@ -151,7 +151,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           { event: 'INSERT', schema: 'public', table: 'orders' },
           (payload: any) => {
             const newOrder = payload.new
-            console.log('[OrdersList] INSERT payload', payload)
+            
             if (!newOrder) return
             // Only add if it belongs to one of the current forms or the business
             if (formIds.includes(newOrder.form_template_id) || newOrder.business_id === businessId) {
@@ -177,7 +177,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
           'postgres_changes',
           { event: 'UPDATE', schema: 'public', table: 'orders' },
           (payload: any) => {
-            console.log('[OrdersList] UPDATE payload', payload)
+            
             const updated = payload.new
             if (!updated) return
             const normalized = { ...updated, items: updated.items || [] }
@@ -191,7 +191,7 @@ export function OrdersList({ orders, forms, businessId }: OrdersListProps) {
 
         // Subscribe and handle errors
         channel.subscribe()
-        console.log('[OrdersList] subscribe called for orders channel')
+        
         channel.on('error', (err: any) => {
           console.error('[OrdersList] Realtime subscribe error:', err)
         })

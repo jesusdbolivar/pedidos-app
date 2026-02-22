@@ -7,7 +7,7 @@ import { createClient as createBrowserClient } from '@/lib/supabase/client'
 export async function signUp(email: string, password: string, name: string) {
   const supabase = createBrowserClient()
 
-  console.log('1. Iniciando registro...', { email, name })
+  
 
   // 1. Crear usuario en auth
   const emailRedirectTo =
@@ -26,7 +26,7 @@ export async function signUp(email: string, password: string, name: string) {
     },
   })
 
-  console.log('2. Resultado auth.signUp:', { authData, authError })
+  
 
   if (authError) {
     console.error('Error en auth.signUp:', authError)
@@ -38,7 +38,7 @@ export async function signUp(email: string, password: string, name: string) {
     throw new Error('Error al crear usuario')
   }
 
-  console.log('3. Usuario creado exitosamente')
+  
 
   return { user: authData.user }
 }

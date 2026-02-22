@@ -138,8 +138,6 @@ export function ProductList({ products, businessId }: ProductListProps) {
     })()
   }, [selectedFormId, businessId])
 
-  console.log('[ProductList] Products:', products.map(p => ({ id: p.id, name: p.name, image_url: p.image_url })))
-
   // Calcular paginación usando el estado local que se actualiza tras cambios
   const filteredProducts = useMemo(() => {
     if (!selectedFormId) return localProducts

@@ -43,7 +43,7 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('No autenticado')
 
-      console.log('Actualizando configuración:', settings)
+      
 
       // Actualizar system_settings
       const { data, error } = await supabase
@@ -56,7 +56,7 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
         .eq('key', 'default_feature_flags')
         .select()
 
-      console.log('Resultado de actualización:', { data, error })
+      
 
       if (error) {
         console.error('Error de Supabase:', error)

@@ -17,7 +17,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
   const { businessSlug, formSlug } = await params
   const supabase = await createClient()
 
-  console.log('Fetching public form:', { businessSlug, formSlug })
+  
 
   // 1. Obtener el negocio primero
   const { data: business, error: businessError } = await supabase

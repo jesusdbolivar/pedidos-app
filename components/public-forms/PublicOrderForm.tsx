@@ -342,7 +342,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
       }
 
       // Enviar correo de confirmación al cliente si lo solicitó
-      console.log('📧 [FORM] Intentando enviar correo de confirmación para pedido:', orderId)
+      
       try {
         const emailResponse = await fetch('/api/orders/send-confirmation-email', {
           method: 'POST',
@@ -350,13 +350,13 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
           body: JSON.stringify({ orderId }),
         })
         const emailResult = await emailResponse.json()
-        console.log('📧 [FORM] Respuesta del servidor:', emailResult)
+        
         
         if (emailResult.sent) {
-          console.log('✅ [FORM] Correo enviado exitosamente')
+          
           toast.success('Correo de confirmación enviado a tu email')
         } else {
-          console.log('ℹ️ [FORM] No se envió correo:', emailResult.message)
+          
           // Mostrar advertencia si SMTP no está verificado
           if (!emailResult.success && emailResult.message?.includes('no está verificada')) {
             toast.warning('Pedido registrado exitosamente. El negocio te contactará pronto.')

@@ -13,13 +13,13 @@ export function useUserRole() {
       const { data: { user } } = await supabase.auth.getUser()
       
       if (!user) {
-        console.log('[useUserRole] No user found')
+        
         setRole(null)
         setLoading(false)
         return
       }
 
-      console.log('[useUserRole] User ID:', user.id)
+      
 
       // Verificar si es superadmin
       const { data: adminUser, error } = await supabase
@@ -28,7 +28,7 @@ export function useUserRole() {
         .eq('user_id', user.id)
         .maybeSingle() // Cambiado de .single() a .maybeSingle() para manejar 0 resultados
 
-      console.log('[useUserRole] Admin user data:', adminUser, 'Error:', error)
+      
 
       if (error) {
         console.error('[useUserRole] Error fetching admin status:', error)
@@ -39,10 +39,10 @@ export function useUserRole() {
       }
 
       if (adminUser?.is_super_admin) {
-        console.log('[useUserRole] Setting role to superadmin')
+        
         setRole('superadmin')
       } else {
-        console.log('[useUserRole] Setting role to tenant')
+        
         setRole('tenant')
       }
       

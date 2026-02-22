@@ -42,8 +42,6 @@ export async function sendEmail(
 
     const info = await transporter.sendMail(mailOptions);
 
-    console.log('Email enviado:', info.messageId);
-
     return {
       success: true,
       messageId: info.messageId,

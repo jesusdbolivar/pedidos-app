@@ -49,21 +49,16 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    console.log('📧 [EMAIL] Procesando envío de correo para pedido:', orderId)
-    console.log('📧 [EMAIL] form_data:', JSON.stringify(order.form_data, null, 2))
-    console.log('📧 [EMAIL] customer.email:', order.customer.email)
-    console.log('📧 [EMAIL] customer.custom_data:', JSON.stringify(order.customer.custom_data, null, 2))
-
     // Verificar si el cliente quiere recibir correo
     const wantsEmail = order.form_data?.contact_enviar_correo === 'Si'
     const customerEmail = order.customer.email || order.form_data?.contact_email
 
-    console.log('📧 [EMAIL] wantsEmail:', wantsEmail)
-    console.log('📧 [EMAIL] contact_enviar_correo:', order.form_data?.contact_enviar_correo)
-    console.log('📧 [EMAIL] customerEmail:', customerEmail)
+    
+    
+    
 
     if (!wantsEmail || !customerEmail) {
-      console.log('❌ [EMAIL] No se enviará correo. wantsEmail:', wantsEmail, 'customerEmail:', customerEmail)
+      
       return NextResponse.json({
         success: true,
         message: 'Cliente no solicitó correo o no proporcionó email',
@@ -77,7 +72,7 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    console.log('✅ [EMAIL] Validaciones pasadas, procediendo a enviar correo')
+    
 
     // Obtener configuración SMTP del negocio
     const { data: smtpConfig } = await supabase
@@ -88,8 +83,8 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (!smtpConfig) {
-      console.log('⚠️ [EMAIL] No hay configuración SMTP activa para este negocio')
-      console.log('⚠️ [EMAIL] Business ID:', order.form_template.business.id)
+      
+      
       return NextResponse.json({
         success: false,
         message: 'No hay configuración SMTP configurada para este negocio',
@@ -102,8 +97,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (!smtpConfig.is_verified) {
-      console.log('⚠️ [EMAIL] Configuración SMTP no verificada para este negocio')
-      console.log('⚠️ [EMAIL] Last error:', smtpConfig.last_error)
+      
+      
       return NextResponse.json({
         success: false,
         message: 'La configuración SMTP no está verificada. Por favor, prueba la conexión en el panel de administración.',
@@ -116,9 +111,9 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    console.log('✅ [EMAIL] Configuración SMTP encontrada y verificada')
-    console.log('📧 [EMAIL] Enviando a:', customerEmail)
-    console.log('📧 [EMAIL] Desde:', smtpConfig.smtp_from_email)
+    
+    
+    
 
     // Preparar datos para el email
     const emailData: OrderEmailData = {
@@ -192,7 +187,7 @@ export async function POST(request: NextRequest) {
       }, { status: 500 })
     }
 
-    console.log('✅ [EMAIL] Email enviado exitosamente. MessageId:', result.messageId)
+    
 
     return NextResponse.json({
       success: true,

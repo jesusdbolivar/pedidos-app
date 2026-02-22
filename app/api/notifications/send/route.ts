@@ -193,14 +193,14 @@ export async function POST(request: NextRequest) {
           })
 
           if (result.success) {
-            console.log('✅ Email enviado a cliente:', customerEmail)
+            
             emailResult = { success: true, message: 'Email enviado exitosamente' }
           } else {
             console.error('❌ Error enviando email:', result.error)
             emailResult = { success: false, message: result.error || 'Error desconocido' }
           }
         } else {
-          console.log('⚠️ No hay configuración SMTP verificada para este negocio')
+          
           emailResult = { success: false, message: 'Sin configuración SMTP' }
         }
       } catch (emailError) {

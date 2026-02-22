@@ -390,7 +390,7 @@ export async function sendEmailNotification(data: NotificationData) {
 
   // En producción, aquí se integraría con un servicio de email (SendGrid, Resend, etc.)
   // Por ahora retornamos éxito simulado
-  console.log('Enviando email - Pedido:', data)
+  
 
   return { success: true }
 }

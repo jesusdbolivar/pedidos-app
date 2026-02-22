@@ -106,7 +106,7 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
             .single()
 
         if (data) {
-            console.log('Fresh flags loaded:', data)
+            
             setFormData({
                 status: selectedTenant.status || 'active',
                 max_businesses: data.max_businesses,
@@ -122,7 +122,7 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                 feature_multiple_businesses: data.feature_multiple_businesses,
             })
         } else {
-            console.log('No feature flags found, using defaults')
+            
             setFormData({
                 status: selectedTenant.status || 'active',
                 max_businesses: 3,
