@@ -96,7 +96,7 @@ export async function sendTelegramNotification(data: NotificationData) {
   // Obtener el tenant_id desde el business_id usando admin client
   const { data: business } = await supabaseAdmin
     .from('businesses')
-    .select('tenant_id')
+    .select('tenant_id, name')
     .eq('id', data.businessId)
     .single()
 
@@ -173,10 +173,12 @@ export async function sendTelegramNotification(data: NotificationData) {
   }
   
   const message = `
-🛍️ *NUEVO PEDIDO* 🛍️
+🛍️ *NUEVO PEDIDO en ${business.name}* 🛍️
+
+🏷️ *Negocio:* ${business.name}
 
 👤 *Cliente:* ${data.customerName}
-${data.contact ? `📱 ${whatsappLink || `*WhatsApp:* ${data.contact.whatsapp}`}
+${data.contact ? `📱 ${whatsappLink || `*WhatsApp:* ${data.contact.whatsapp}`} 
 ${data.contact.email ? `✉️ *Email:* ${data.contact.email}
 ` : ''}📍 *Dirección:* ${data.contact.direccion}
 ` : ''}📅 *Fecha de entrega:* ${data.deliveryDate}
@@ -222,7 +224,7 @@ export async function sendGoogleChatNotification(data: NotificationData) {
   // Obtener el tenant_id desde el business_id usando admin client
   const { data: business } = await supabaseAdmin
     .from('businesses')
-    .select('tenant_id')
+    .select('tenant_id, name')
     .eq('id', data.businessId)
     .single()
 
@@ -295,7 +297,9 @@ export async function sendGoogleChatNotification(data: NotificationData) {
   ).join('<br>')
 
   const mensajeHtml = `
-🛍️ <b>NUEVO PEDIDO</b> 🛍️<br>
+🛍️ <b>NUEVO PEDIDO en ${business.name}</b> 🛍️<br>
+<br>
+<b>🏷️ Negocio:</b> ${business.name}<br>
 <br>
 👤 <b>Cliente:</b> ${data.customerName}<br>
 ${data.contact ? `📱 <b>WhatsApp:</b> ${whatsappHtml || data.contact.whatsapp}<br>
@@ -359,7 +363,7 @@ export async function sendEmailNotification(data: NotificationData) {
   // Obtener el tenant_id desde el business_id
   const { data: business } = await supabaseAdmin
     .from('businesses')
-    .select('tenant_id')
+    .select('tenant_id, name')
     .eq('id', data.businessId)
     .single()
 
