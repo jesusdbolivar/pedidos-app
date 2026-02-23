@@ -94,6 +94,7 @@ export interface Tenant {
   id: string
   email: string
   name: string
+  notification_threshold?: number | null
   status: 'active' | 'suspended' | 'inactive'
   created_at: string
   updated_at: string

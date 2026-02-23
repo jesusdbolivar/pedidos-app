@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js' // Use direct client for admin access
-import { sendAllNotifications } from '@/lib/notifications'
+import { sendAllNotifications, sendThresholdAlerts } from '@/lib/notifications'
 import { sendEmail } from '@/lib/email/smtp-service'
 import { generateOrderConfirmationEmail } from '@/lib/email/templates/order-confirmation'
 import type { OrderEmailData } from '@/types/smtp'
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
       .from('orders')
       .select(`
         *,
-        form_template:form_templates(business_id, whatsapp_message_template, business:businesses(name, contact_email, contact_phone)),
+        form_template:form_templates(business_id, whatsapp_message_template, business:businesses(name, contact_email, contact_phone, tenant_id)),
         items:order_items(
           *,
           product:products(name)
@@ -121,6 +121,17 @@ export async function POST(request: NextRequest) {
 
     // Enviar notificaciones (Telegram, Google Chat, etc.)
     const results = await sendAllNotifications(notificationData)
+
+    // Enviar alerta de umbral si corresponde (usa tenant_id del negocio)
+    const tenantId = order.form_template?.business?.tenant_id
+    if (tenantId) {
+      try {
+        await sendThresholdAlerts(tenantId, notificationData as any)
+      } catch (e) {
+        // No bloquear el flujo principal si falla la alerta
+        console.error('Error enviando alerta de umbral:', e)
+      }
+    }
 
     // Enviar email al cliente si corresponde
     let emailResult = { success: false, message: 'No enviado' }

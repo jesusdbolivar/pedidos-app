@@ -25,6 +25,10 @@ interface NotificationData {
   observaciones?: string
   paymentProofUrl?: string | null
   whatsappMessageTemplate?: string | null
+  // internal flags for threshold alerts
+  thresholdAlert?: boolean
+  remainingOrders?: number
+  threshold?: number
 }
 
 // Crear cliente admin para leer configuraciones protegidas
@@ -67,8 +71,8 @@ export async function sendWebPushNotification(data: NotificationData) {
     if (!subs || subs.length === 0) return { success: false, error: 'No subscriptions' }
 
     const payload = {
-      title: `Nuevo pedido en ${business.name} #${data.orderNumber}`,
-      body: `${data.customerName} • ${data.products.map(p => `${p.quantity}x ${p.name}`).join(', ')} • $${data.totalAmount.toLocaleString('es-CO')}`,
+      title: data.thresholdAlert ? `Alerta: quedan ${data.remainingOrders} pedidos` : `Nuevo pedido en ${business.name} #${data.orderNumber}`,
+      body: data.thresholdAlert ? `Quedan ${data.remainingOrders} pedidos disponibles (umbral: ${data.threshold}).` : `${data.customerName} • ${data.products.map(p => `${p.quantity}x ${p.name}`).join(', ')} • $${data.totalAmount.toLocaleString('es-CO')}`,
       data: { orderNumber: data.orderNumber, url: `${process.env.NEXT_PUBLIC_APP_URL || '/'}/track/${data.orderNumber}`, businessName: business.name },
     }
 
@@ -136,6 +140,33 @@ export async function sendTelegramNotification(data: NotificationData) {
     return { success: false, error: 'Telegram no configurado' }
   }
 
+  // Si es una alerta de umbral, enviar mensaje más corto y específico
+  if (data.thresholdAlert) {
+    const remaining = data.remainingOrders ?? ''
+    const threshold = data.threshold ?? ''
+    const alertMessage = `⚠️ *ALERTA DE UMBRAL*: Quedan *${remaining}* pedidos disponibles (umbral: ${threshold}). Revisar límites de plan.`
+    try {
+      const response = await fetch(
+        `https://api.telegram.org/bot${settings.telegram_bot_token}/sendMessage`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: settings.telegram_chat_id,
+            text: alertMessage,
+            parse_mode: 'Markdown',
+          }),
+        }
+      )
+
+      if (!response.ok) throw new Error('Error al enviar alerta de Telegram')
+      return { success: true }
+    } catch (error) {
+      console.error('Error Telegram (alert):', error)
+      return { success: false, error: error instanceof Error ? error.message : 'Error' }
+    }
+  }
+
   // Calcular total de unidades
   const totalUnidades = data.products.reduce((acc, p) => acc + p.quantity, 0)
   
@@ -171,6 +202,8 @@ export async function sendTelegramNotification(data: NotificationData) {
     const cleanWhatsapp = data.contact.whatsapp.replace(/\D/g, '')
     whatsappLink = `[WhatsApp: ${data.contact.whatsapp}](https://wa.me/57${cleanWhatsapp}?text=${encodedMessage})`
   }
+  // Enlace de seguimiento público
+  const trackingLink = `${process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://example.com'}/track/${data.orderNumber}`
   
   const message = `
 🛍️ *NUEVO PEDIDO en ${business.name}* 🛍️
@@ -192,7 +225,7 @@ ${productosDetalle}
 📊 *Total unidades:* ${totalUnidades}
 💰 *Total a pagar:* $${totalFormateado}
 ━━━━━━━━━━━━━━━━━━
-📋 *Pedido #${data.orderNumber}*
+📋 [Pedido #${data.orderNumber}](${trackingLink})
   `.trim()
 
   try {
@@ -264,6 +297,41 @@ export async function sendGoogleChatNotification(data: NotificationData) {
     return { success: false, error: 'Google Chat no configurado' }
   }
 
+  // Si es alerta de umbral enviar mensaje más corto
+  if (data.thresholdAlert) {
+    const remaining = data.remainingOrders ?? ''
+    const threshold = data.threshold ?? ''
+    const mensajeHtml = `<b>⚠️ ALERTA DE UMBRAL</b><br>Quedan <b>${remaining}</b> pedidos disponibles (umbral: ${threshold}).`
+    const message = {
+      cards: [
+        {
+          header: { title: 'Alerta de Umbral', subtitle: `Quedan ${remaining} pedidos` },
+          sections: [
+            {
+              widgets: [
+                { textParagraph: { text: mensajeHtml } }
+              ]
+            }
+          ]
+        }
+      ],
+    }
+
+    try {
+      const response = await fetch(settings.google_chat_webhook_url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(message),
+      })
+
+      if (!response.ok) throw new Error('Error al enviar alerta de Google Chat')
+      return { success: true }
+    } catch (error) {
+      console.error('Error Google Chat (alert):', error)
+      return { success: false, error: error instanceof Error ? error.message : 'Error' }
+    }
+  }
+
   // Calcular total de unidades
   const totalUnidades = data.products.reduce((acc, p) => acc + p.quantity, 0)
   const totalFormateado = data.totalAmount.toLocaleString('es-CO')
@@ -295,6 +363,8 @@ export async function sendGoogleChatNotification(data: NotificationData) {
   const productosHtml = data.products.map(p => 
     `• ${p.name} x${p.quantity}`
   ).join('<br>')
+  
+  const trackingLink = `${process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://example.com'}/track/${data.orderNumber}`
 
   const mensajeHtml = `
 🛍️ <b>NUEVO PEDIDO en ${business.name}</b> 🛍️<br>
@@ -316,7 +386,7 @@ ${productosHtml}<br>
 📊 <b>Total unidades:</b> ${totalUnidades}<br>
 💰 <b>Total a pagar:</b> $${totalFormateado}<br>
 ━━━━━━━━━━━━━━━━━━<br>
-📋 <b>Pedido #${data.orderNumber}</b>
+<a href="${trackingLink}"><b>Pedido #${data.orderNumber}</b></a>
   `.trim()
 
   const message = {
@@ -412,5 +482,83 @@ export async function sendAllNotifications(data: NotificationData) {
     googleChat: results[1].status === 'fulfilled' ? results[1].value : { success: false, error: 'Error' },
     email: results[2].status === 'fulfilled' ? results[2].value : { success: false, error: 'Error' },
     webPush: results[3].status === 'fulfilled' ? results[3].value : { success: false, error: 'Error' },
+  }
+}
+
+async function getRemainingAndThreshold(tenantId: string) {
+  // Obtener feature flags (incluyendo max_orders_per_month y additional_orders)
+  const { data: flags } = await supabaseAdmin
+    .from('feature_flags')
+    .select('max_orders_per_month, additional_orders')
+    .eq('tenant_id', tenantId)
+    .single()
+
+  const maxOrders = flags?.max_orders_per_month ?? 500
+  const additional = flags?.additional_orders ?? 0
+
+  // Obtener contador de pedidos del mes desde la vista tenant_usage_stats
+  const { data: stats } = await supabaseAdmin
+    .from('tenant_usage_stats')
+    .select('orders_month_count')
+    .eq('tenant_id', tenantId)
+    .single()
+
+  const used = stats?.orders_month_count ?? 0
+
+  // Obtener umbral desde tenants (si existe)
+  const { data: tenant } = await supabaseAdmin
+    .from('tenants')
+    .select('id, notification_threshold')
+    .eq('id', tenantId)
+    .single()
+
+  const threshold = tenant?.notification_threshold ?? 100
+
+  // Cálculo corregido según especificación:
+  // - `additional` representa el pool adicional restante: si es > 0, ese es el valor restante.
+  // - Si `additional` es 0, entonces el restante es `maxOrders - used` (si maxOrders === 0 => ilimitado).
+  let remaining: number | typeof Infinity
+
+  if ((additional ?? 0) > 0) {
+    remaining = additional
+  } else {
+    if (maxOrders === 0) {
+      remaining = Infinity
+    } else {
+      remaining = Math.max((maxOrders ?? 0) - used, 0)
+    }
+  }
+
+  const allowedTotal = maxOrders === 0 ? Infinity : (maxOrders + additional)
+
+  // Debug log
+  console.log('[notifications] getRemainingAndThreshold', { tenantId, maxOrders, additional, used, threshold, allowedTotal, remaining })
+
+  return { remaining, threshold, debug: { tenantId, maxOrders, additional, used, threshold, allowedTotal } }
+}
+
+export async function sendThresholdAlerts(tenantId: string, data: NotificationData) {
+  const res = await getRemainingAndThreshold(tenantId)
+  const remaining = res.remaining as number
+  const threshold = res.threshold as number
+
+  // Log full debug info
+  console.log('[notifications] sendThresholdAlerts debug', { tenantId, remaining, threshold, debug: (res as any).debug })
+
+  if (!Number.isFinite(remaining)) return { success: false, reason: 'Ilimitado', debug: (res as any).debug }
+  if (remaining > threshold) return { success: false, reason: 'Above threshold', debug: (res as any).debug }
+
+  const alertData = { ...data, thresholdAlert: true, remainingOrders: remaining, threshold }
+
+  const results = await Promise.allSettled([
+    sendTelegramNotification(alertData),
+    sendGoogleChatNotification(alertData),
+    sendWebPushNotification(alertData),
+  ])
+
+  return {
+    telegram: results[0].status === 'fulfilled' ? results[0].value : { success: false, error: 'Error' },
+    googleChat: results[1].status === 'fulfilled' ? results[1].value : { success: false, error: 'Error' },
+    webPush: results[2].status === 'fulfilled' ? results[2].value : { success: false, error: 'Error' },
   }
 }

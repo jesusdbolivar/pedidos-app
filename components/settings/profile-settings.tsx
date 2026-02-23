@@ -17,6 +17,7 @@ interface ProfileSettingsProps {
 
 export function ProfileSettings({ user, tenant }: ProfileSettingsProps) {
   const [name, setName] = useState(tenant?.name || '')
+  const [notificationThreshold, setNotificationThreshold] = useState<number>(tenant?.notification_threshold ?? 100)
   const [loading, setLoading] = useState(false)
   const supabase = createClient()
   const router = useRouter()
@@ -36,7 +37,7 @@ export function ProfileSettings({ user, tenant }: ProfileSettingsProps) {
       // Actualizar tenant
       const { error: tenantError } = await supabase
         .from('tenants')
-        .update({ name })
+        .update({ name, notification_threshold: notificationThreshold })
         .eq('id', user.id)
 
       if (tenantError) throw tenantError
@@ -99,6 +100,22 @@ export function ProfileSettings({ user, tenant }: ProfileSettingsProps) {
               disabled
               className="bg-muted"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="notificationThreshold">Umbral de notificaciones (faltantes)</Label>
+            <Input
+              id="notificationThreshold"
+              type="number"
+              min={1}
+              value={notificationThreshold}
+              onChange={(e) => setNotificationThreshold(Number(e.target.value))}
+              placeholder="100"
+              required
+            />
+            <p className="text-xs text-muted-foreground">
+              Cuando los pedidos faltantes lleguen a este número se enviará una notificación a Google Chat, Telegram y push. Valor por defecto: 100. Las notificaciones por cada pedido enviado seguirán enviándose.
+            </p>
           </div>
 
           <Button type="submit" disabled={loading}>
