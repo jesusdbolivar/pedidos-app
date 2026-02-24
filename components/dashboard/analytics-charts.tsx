@@ -79,7 +79,7 @@ export function RevenueByBusinessChart({ data, loading }: ChartProps & { data: R
         <CardTitle className="text-base md:text-lg">Ingresos por Negocio</CardTitle>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="h-72 sm:h-80">
+        <ChartContainer config={chartConfig} className="w-full h-72 sm:h-80">
           <BarChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 60 }}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis 
@@ -123,7 +123,7 @@ export function RevenueByFormChart({ data, loading }: ChartProps & { data: Reven
         <CardTitle className="text-base md:text-lg">Ingresos por Formulario</CardTitle>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="h-72 sm:h-80">
+        <ChartContainer config={chartConfig} className="w-full h-72 sm:h-80">
           <BarChart 
             data={topData} 
             margin={{ top: 20, right: 30, left: 0, bottom: 60 }}
@@ -162,7 +162,7 @@ export function RevenueByProductChart({ data, loading }: ChartProps & { data: Re
         <CardTitle className="text-base md:text-lg">Top 10 Productos por Ingresos</CardTitle>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="h-72 sm:h-80">
+        <ChartContainer config={chartConfig} className="w-full h-72 sm:h-80">
           <BarChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 60 }}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis 
@@ -284,7 +284,7 @@ export function OrdersByStatusChart({ data, loading }: ChartProps & { data: Stat
         <CardTitle className="text-base md:text-lg">Órdenes por Estado</CardTitle>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="h-72 sm:h-80">
+        <ChartContainer config={chartConfig} className="w-full h-72 sm:h-80">
           <PieChart>
             <Pie
               data={displayData}
