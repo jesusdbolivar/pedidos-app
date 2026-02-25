@@ -222,6 +222,7 @@ export interface NotificationSettings {
   tenant_id: string
   telegram_enabled: boolean
   telegram_bot_token: string | null
+  // one or more chat IDs separated by commas; spaces are trimmed when sending
   telegram_chat_id: string | null
   google_chat_enabled: boolean
   google_chat_webhook_url: string | null

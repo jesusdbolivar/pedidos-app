@@ -102,6 +102,15 @@ export function NotificationSettingsForm({
   const onSubmit = async (data: any) => {
     setIsLoading(true)
 
+    // Normalize chat ids string: trim each entry and remove empties
+    if (data.telegram_chat_id && typeof data.telegram_chat_id === 'string') {
+      data.telegram_chat_id = data.telegram_chat_id
+        .split(',')
+        .map((s: string) => s.trim())
+        .filter((s: string) => s)
+        .join(', ')
+    }
+
     try {
       // Intentar actualizar configuración específica del negocio
       const { data: updated, error: updateError } = await supabase
@@ -321,16 +330,16 @@ export function NotificationSettingsForm({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="telegram_chat_id">Chat ID</Label>
+                <Label htmlFor="telegram_chat_id">Chat ID(s)</Label>
                 <Input
                   id="telegram_chat_id"
                   type="text"
-                  placeholder="-1001234567890"
+                  placeholder="-1001234567890, -1009876543210"
                   {...register('telegram_chat_id')}
                   autoComplete="off"
                 />
                 <p className="text-xs text-muted-foreground">
-                  ID del chat donde se enviarán las notificaciones
+                  Uno o varios IDs de chat separados por coma. Se enviarán notificaciones a cada chat.
                 </p>
               </div>
 

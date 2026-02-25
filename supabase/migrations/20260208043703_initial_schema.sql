@@ -145,6 +145,7 @@ CREATE TABLE IF NOT EXISTS public.notification_settings (
   tenant_id UUID UNIQUE NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   telegram_enabled BOOLEAN DEFAULT FALSE NOT NULL,
   telegram_bot_token TEXT,
+  -- can store one or multiple chat IDs separated by commas (parsed by backend)
   telegram_chat_id TEXT,
   google_chat_enabled BOOLEAN DEFAULT FALSE NOT NULL,
   google_chat_webhook_url TEXT,

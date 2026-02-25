@@ -140,26 +140,34 @@ export async function sendTelegramNotification(data: NotificationData) {
     return { success: false, error: 'Telegram no configurado' }
   }
 
+  // parse chat ids (allow comma-separated list)
+  const chatIds: string[] = settings.telegram_chat_id
+    .split(',')
+    .map((id: string) => id.trim())
+    .filter(Boolean);
+
+  if (chatIds.length === 0) {
+    return { success: false, error: 'Telegram no configurado (sin chat id válido)' }
+  }
+
   // Si es una alerta de umbral, enviar mensaje más corto y específico
   if (data.thresholdAlert) {
     const remaining = data.remainingOrders ?? ''
     const threshold = data.threshold ?? ''
     const alertMessage = `⚠️ *ALERTA DE UMBRAL*: Quedan *${remaining}* pedidos disponibles (umbral: ${threshold}). Revisar límites de plan.`
+
     try {
-      const response = await fetch(
-        `https://api.telegram.org/bot${settings.telegram_bot_token}/sendMessage`,
-        {
+      // send alert to all configured chat ids
+      await Promise.all(chatIds.map((chat: string) =>
+        fetch(`https://api.telegram.org/bot${settings.telegram_bot_token}/sendMessage`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: settings.telegram_chat_id,
-            text: alertMessage,
-            parse_mode: 'Markdown',
-          }),
-        }
-      )
+          body: JSON.stringify({ chat_id: chat, text: alertMessage, parse_mode: 'Markdown' }),
+        }).then(res => {
+          if (!res.ok) throw new Error('Error al enviar alerta de Telegram')
+        })
+      ))
 
-      if (!response.ok) throw new Error('Error al enviar alerta de Telegram')
       return { success: true }
     } catch (error) {
       console.error('Error Telegram (alert):', error)
@@ -229,22 +237,16 @@ ${productosDetalle}
   `.trim()
 
   try {
-    const response = await fetch(
-      `https://api.telegram.org/bot${settings.telegram_bot_token}/sendMessage`,
-      {
+    // dispatch to every chat id individually
+    await Promise.all(chatIds.map((chat: string) =>
+      fetch(`https://api.telegram.org/bot${settings.telegram_bot_token}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: settings.telegram_chat_id,
-          text: message,
-          parse_mode: 'Markdown',
-        }),
-      }
-    )
-
-    if (!response.ok) {
-      throw new Error('Error al enviar mensaje de Telegram')
-    }
+        body: JSON.stringify({ chat_id: chat, text: message, parse_mode: 'Markdown' }),
+      }).then(res => {
+        if (!res.ok) throw new Error('Error al enviar mensaje de Telegram')
+      })
+    ))
 
     return { success: true }
   } catch (error) {

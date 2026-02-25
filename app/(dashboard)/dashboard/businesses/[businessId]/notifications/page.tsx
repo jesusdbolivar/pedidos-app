@@ -2,6 +2,7 @@ import { getUser } from '@/lib/auth-server'
 import { createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import { NotificationSettingsForm } from '@/components/notifications/notification-settings-form'
+import { TelegramTokenLink } from '@/components/notifications/TelegramTokenLink'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
@@ -104,10 +105,12 @@ export default async function NotificationsPage({ params }: NotificationsPagePro
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
               <ol className="list-decimal list-inside space-y-1">
-                <li>Crea un bot con @BotFather</li>
+                <li>Crea un bot con @BotFather Ej: pedidos_[nombre_negocio]_<b>bot</b></li>
                 <li>Copia el token del bot</li>
                 <li>Envía un mensaje al bot</li>
-                <li>Obtén el chat_id</li>
+                <li>Busca tu chat_id usando el siguiente enlace:
+                  <TelegramTokenLink />
+                </li>
               </ol>
             </CardContent>
           </Card>
