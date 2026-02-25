@@ -15,7 +15,7 @@ import {
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
-import { softDelete } from '@/lib/supabase/soft-delete'
+import { hardDelete } from '@/lib/supabase/soft-delete'
 
 interface DeleteProductDialogProps {
   product: Product | null
@@ -34,8 +34,19 @@ export function DeleteProductDialog({ product, open, onOpenChange }: DeleteProdu
     setIsLoading(true)
 
     try {
-      // No eliminamos la imagen, solo hacemos soft delete
-      const result = await softDelete('products', product.id)
+      // Si el producto tiene imagen, la eliminamos de storage
+      if (product.image_url) {
+        const oldPath = product.image_url.split('/products/')[1]
+        if (oldPath) {
+          const { error: rmError } = await supabase.storage.from('products').remove([oldPath])
+          if (rmError) {
+            console.error('Error removing product image from storage', rmError)
+          }
+        }
+      }
+
+      // Borrado permanente de la fila en la tabla
+      const result = await hardDelete('products', product.id)
 
       if (!result.success) {
         throw new Error(result.error)
@@ -57,8 +68,7 @@ export function DeleteProductDialog({ product, open, onOpenChange }: DeleteProdu
         <DialogHeader>
           <DialogTitle>¿Eliminar producto?</DialogTitle>
           <DialogDescription>
-            El producto <strong>{product?.name}</strong> será movido a la papelera.
-            Podrás restaurarlo más tarde si lo necesitas.
+            <span className="text-red-600">Esta acción no se puede deshacer.</span> El producto <strong>{product?.name}</strong> se eliminará permanentemente del sistema junto con su imagen (si tiene).
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
