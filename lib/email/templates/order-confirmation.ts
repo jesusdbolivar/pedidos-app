@@ -132,6 +132,14 @@ export function generateOrderConfirmationEmail(data: OrderEmailData): string {
                       </p>
                     </td>
                   </tr>
+                  <!-- Nota costo variable para domicilio -->
+                  <tr>
+                    <td colspan="2" style="padding: 8px 0;">
+                      <p style="margin: 0; color: #92400e; font-size: 14px; line-height: 1.6;">
+                        <strong>Importante:</strong> El costo del envio puede variar según la zona de entrega, el horario u otras condiciones, nos pondremos en contacto contigo para confirmar.
+                      </p>
+                    </td>
+                  </tr>
                 ` : ''}
 
                 <tr style="border-top: 2px solid #667eea;">
