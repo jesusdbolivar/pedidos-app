@@ -132,7 +132,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         price_normal: data.price_normal,
         price_wholesale: data.price_wholesale || null,
         is_active: data.is_active,
-        order_index: data.order_index ?? null,
+        // order_index is managed externally; do not set from the form
         image_url: imageUrl,
         form_template_ids: selectedFormIds.length > 0 ? selectedFormIds : null,
       })
@@ -329,17 +329,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
 
               {/* wholesale_min_quantity and wholesale_min_quantity_specific removed to simplify UI */}
 
-            <div className="space-y-2">
-            <Label htmlFor="order_index">Posición (opcional)</Label>
-            <Input
-                id="order_index"
-                type="number"
-                placeholder="Ej: 1"
-                disabled={isLoading}
-                {...register('order_index')}
-            />
-            <p className="text-xs text-muted-foreground">Valor numérico: menor = aparece primero en el formulario público</p>
-            </div>
+            {/* position is managed externally; hidden from product create form */}
                <div className="flex items-center space-x-2 col-span-2">
                  <Switch
                    id="is_active"

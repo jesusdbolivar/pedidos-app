@@ -175,7 +175,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
           description: data.description || null,
           price_normal: data.price_normal,
           price_wholesale: data.price_wholesale || null,
-          order_index: data.order_index ?? null,
+          // order_index is managed externally; do not update from the form
           is_active: data.is_active,
           image_url: imageUrl,
           form_template_ids: selectedFormIds.length > 0 ? selectedFormIds : null,
@@ -314,18 +314,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
 
               {/* wholesale_min_quantity and wholesale_min_quantity_specific removed from edit form */}
 
-<div className="space-y-2">
-  <Label htmlFor="edit-order_index">Posición (opcional)</Label>
-  <Input
-    id="edit-order_index"
-    type="number"
-    placeholder="Ej: 1"
-    {...register('order_index')}
-    disabled={isLoading}
-  />
-  <p className="text-xs text-muted-foreground">Valor numérico: menor = aparece primero en el formulario público</p>
-</div>
-
+{/* position is managed externally; hidden from product create form */}
  <div className="flex items-center space-x-2 col-span-2">
                  <Switch
                    id="edit-is_active"
