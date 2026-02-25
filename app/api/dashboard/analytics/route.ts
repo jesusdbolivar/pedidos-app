@@ -221,6 +221,7 @@ export async function GET(request: NextRequest) {
       .from('products')
       .select('id, name')
       .in('id', Array.from(productRevenue.keys()))
+      .is('deleted_at', null)
 
     const productMap = new Map(products?.map((p) => [p.id, p.name]) || [])
 

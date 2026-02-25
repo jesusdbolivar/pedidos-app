@@ -79,6 +79,7 @@ export default async function EditFormPage({ params }: EditFormPageProps) {
   const { data: products } = await supabase
     .from('products')
     .select('*')
+    .is('deleted_at', null)
     .eq('business_id', businessId)
     .eq('is_active', true)
     .order('name')

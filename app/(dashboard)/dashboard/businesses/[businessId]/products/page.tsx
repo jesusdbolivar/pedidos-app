@@ -35,6 +35,7 @@ export default async function ProductsPage({ params }: ProductsPageProps) {
   const { data: products } = await supabase
     .from('products')
     .select('*')
+    .is('deleted_at', null)
     .eq('business_id', businessId)
     // Ordenar por order_index (menor primero), los NULLs al final, luego por nombre
     .order('order_index', { ascending: true, nullsFirst: false })

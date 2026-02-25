@@ -57,6 +57,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
   const { data: products } = await supabase
     .from('products')
     .select('*')
+    .is('deleted_at', null)
     .eq('business_id', business.id)
     .eq('is_active', true)
     .order('order_index', { ascending: true })
