@@ -68,7 +68,7 @@ export function DeleteProductDialog({ product, open, onOpenChange }: DeleteProdu
         <DialogHeader>
           <DialogTitle>¿Eliminar producto?</DialogTitle>
           <DialogDescription>
-            <span className="text-red-600">Esta acción no se puede deshacer.</span> El producto <strong>{product?.name}</strong> se eliminará permanentemente del sistema junto con su imagen (si tiene).
+            <span className="text-red-600">Esta acción no se puede deshacer.</span> El producto <strong>{product?.name}</strong> se eliminará permanentemente del sistema junto con su imagen (si tiene). Si lo deseas, primero puedes cerrar este cuadro y editar el producto.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
