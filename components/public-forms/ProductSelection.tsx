@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
-import { Package, Search, X, Plus, Minus } from 'lucide-react'
+import { Package, Search, X, Plus, Minus, Maximize } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 
@@ -123,12 +123,17 @@ export function ProductSelection({
                 }`}
                 >
                 {product.image_url && (
-                  <div className="cursor-pointer" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
+                  <div className="cursor-pointer relative" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
                     <img
                       src={product.image_url}
                       alt={product.name}
                       className="w-full h-28 md:h-40 object-cover rounded-lg mb-3"
                     />
+
+                    <div className="absolute left-2 bottom-2 bg-black/60 text-white text-xs px-2 py-1 rounded-md flex items-center gap-1">
+                      <Maximize className="h-3 w-3" />
+                      <span>Toca para ampliar</span>
+                    </div>
                   </div>
                 )}
                 <div className="space-y-2">
