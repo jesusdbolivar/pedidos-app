@@ -5,7 +5,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   confirmed: 'Confirmado',
   preparing: 'Preparando',
   ready: 'Listo',
-  delivered: 'Entregado',
+  delivered: 'En camino',
   completed: 'Completado',
   cancelled: 'Cancelado',
 }

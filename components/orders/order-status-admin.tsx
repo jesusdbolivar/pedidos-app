@@ -60,9 +60,14 @@ export default function OrderStatusAdmin({ orderId, currentStatus }: Props) {
     }
 
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (process.env.NODE_ENV !== 'production') {
+        headers['x-debug'] = '1'
+      }
+
       const res = await fetch('/api/orders/update-status', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ orderId, status }),
       })
 

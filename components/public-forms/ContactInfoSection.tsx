@@ -430,101 +430,8 @@ export function ContactInfoSection({
               onChange={(e) => setDireccion(e.target.value)}
             />
           </div>
-
-          {/* Requiere Domicilio */}
-          <div className="space-y-2">
-            <Label htmlFor="contact_requiere_domicilio" className="text-base font-semibold">
-              ¿Requiere Domicilio?
-              {deliveryPrice > 0 && (
-                <span className="text-pink-600 ml-1">
-                  (+${deliveryPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })})
-                </span>
-              )}
-            </Label>
-            <Select
-              value={requiereDomicilio === null ? undefined : requiereDomicilio ? 'Si' : 'No'}
-              onValueChange={(value) => {
-                const needsDelivery = value === 'Si'
-                setRequiereDomicilio(needsDelivery)
-                if (onDeliveryChange) {
-                  onDeliveryChange(needsDelivery, needsDelivery ? deliveryPrice : 0)
-                }
-              }}
-            >
-              <SelectTrigger id="contact_requiere_domicilio">
-                <SelectValue placeholder="Seleccione una opción" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="No">No, lo recojo</SelectItem>
-                <SelectItem value="Si">Sí, por favor</SelectItem>
-              </SelectContent>
-            </Select>
-            {deliveryPrice === 0 && (
-              <p className="text-xs text-muted-foreground">
-                El servicio de domicilio no tiene costo adicional
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground mt-1 italic">
-              Precio base. El costo final puede variar según la zona de entrega, horario u otras condiciones.
-            </p>
-          </div>
-
-        </div>
-
-        {/* Campos de Email */}
-        <div className="border-t pt-6 mt-6">
-          <h3 className="text-lg font-semibold mb-4">Resumen por Correo (Opcional)</h3>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="contact_enviar_correo" className="text-base font-semibold">
-                ¿Desea recibir resumen por correo?
-              </Label>
-              <Select
-                value={wantsEmail}
-                onValueChange={(value) => {
-                  setWantsEmail(value)
-                  if (value === 'No') {
-                    setEmail('')
-                  }
-                }}
-              >
-                <SelectTrigger id="contact_enviar_correo">
-                  <SelectValue placeholder="Seleccione una opción" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="No">No, gracias</SelectItem>
-                  <SelectItem value="Si">Sí, por favor</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {wantsEmail === 'Si' && (
-              <div className="space-y-2">
-                <Label htmlFor="contact_email" className="text-base font-semibold">
-                  Correo Electrónico <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="contact_email"
-                  type="email"
-                  placeholder="ejemplo@correo.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required={wantsEmail === 'Si'}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Recibirás un resumen de tu pedido en este correo
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Fecha y Horario de Entrega */}
-        <div className="border-t pt-6 mt-6">
-          <h3 className="text-lg font-semibold mb-4">Fecha y Horario de Entrega</h3>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Fecha y Horario de Entrega */}          
+          <div className="">
             <div className="space-y-2">
               <Label htmlFor="delivery_date" className="text-base font-semibold">
                 {form.delivery_date_type === 'date' ? 'Fecha de Entrega' : 'Fecha y Hora de Entrega'} <span className="text-red-500">*</span>
@@ -583,6 +490,91 @@ export function ContactInfoSection({
                 </p>
               )}
             </div>
+          </div>
+          
+
+        </div>
+
+        <div className="border-t pt-6 mt-6">
+          {/* Requiere Domicilio */}
+          <div className="space-y-2">
+            <Label htmlFor="contact_requiere_domicilio" className="text-base font-semibold">
+              ¿Requiere Domicilio?
+              {deliveryPrice > 0 && (
+                <span className="text-pink-600 ml-1">
+                  (+${deliveryPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })})
+                </span>
+              )}
+            </Label>
+            <Select
+              value={requiereDomicilio === null ? undefined : requiereDomicilio ? 'Si' : 'No'}
+              onValueChange={(value) => {
+                const needsDelivery = value === 'Si'
+                setRequiereDomicilio(needsDelivery)
+                if (onDeliveryChange) {
+                  onDeliveryChange(needsDelivery, needsDelivery ? deliveryPrice : 0)
+                }
+              }}
+            >
+              <SelectTrigger id="contact_requiere_domicilio">
+                <SelectValue placeholder="Seleccione una opción" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="No">No, lo recojo</SelectItem>
+                <SelectItem value="Si">Sí, por favor</SelectItem>
+              </SelectContent>
+            </Select>           
+            <p className="text-xs text-pink-500 mt-1 italic">
+              <strong>Importante:</strong> El costo final puede variar según la zona de entrega, el horario u otras condiciones.
+            </p>
+          </div>
+        </div>
+        {/* Campos de Email */}
+        <div className="border-t pt-6 mt-6">
+          <h3 className="text-lg font-semibold mb-4">Resumen por Correo (Opcional)</h3>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <Label htmlFor="contact_enviar_correo" className="text-base font-semibold">
+                ¿Desea recibir resumen por correo?
+              </Label>
+              <Select
+                value={wantsEmail}
+                onValueChange={(value) => {
+                  setWantsEmail(value)
+                  if (value === 'No') {
+                    setEmail('')
+                  }
+                }}
+              >
+                <SelectTrigger id="contact_enviar_correo">
+                  <SelectValue placeholder="Seleccione una opción" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="No">No, gracias</SelectItem>
+                  <SelectItem value="Si">Sí, por favor</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {wantsEmail === 'Si' && (
+              <div className="space-y-2">
+                <Label htmlFor="contact_email" className="text-base font-semibold">
+                  Correo Electrónico <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="contact_email"
+                  type="email"
+                  placeholder="ejemplo@correo.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required={wantsEmail === 'Si'}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Recibirás un resumen de tu pedido en este correo
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

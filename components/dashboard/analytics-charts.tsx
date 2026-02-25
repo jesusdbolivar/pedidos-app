@@ -260,7 +260,7 @@ export function OrdersByStatusChart({ data, loading }: ChartProps & { data: Stat
     confirmed: 'Confirmado',
     preparing: 'En Preparación',
     ready: 'Listo',
-    delivered: 'Entregado',
+    delivered: 'En camino',
     completed: 'Completado',
     cancelled: 'Cancelado',
   }

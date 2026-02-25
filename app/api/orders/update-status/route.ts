@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { getCurrentUser } from '@/lib/auth-server'
+import { getCurrentUser, isAdmin } from '@/lib/auth-server'
 
 export async function POST(req: Request) {
   try {
@@ -14,9 +14,10 @@ export async function POST(req: Request) {
     const supabase = await createClient()
 
     // Load order with nested form_template -> business (tenant_id)
+    // Also include form_template_id to allow fallback queries if nested relation is missing
     const { data: order, error: fetchError } = await supabase
       .from('orders')
-      .select(`id, form_template:form_templates(business:businesses(tenant_id))`)
+      .select(`id, form_template_id, form_template:form_templates(id, business:businesses(tenant_id))`)
       .eq('id', orderId)
       .single()
 
@@ -24,16 +25,59 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Pedido no encontrado' }, { status: 404 })
     }
 
-    // Supabase returns nested arrays for relationships, so pick first element if present.
-    // Using `any` because types from Supabase are too loose here.
-    const business: any = (order as any).form_template?.business ? (order as any).form_template.business[0] : null
+    // Supabase may return nested arrays for relationships. Normalize to extract business.
+    // Using `any` because types from Supabase are loose here.
+    let business: any = null
+    try {
+      const formTemplate = (order as any).form_template
+      if (Array.isArray(formTemplate)) {
+        const ft = formTemplate[0]
+        if (ft?.business && Array.isArray(ft.business)) business = ft.business[0]
+        else if (ft?.business) business = ft.business
+      } else if (formTemplate) {
+        if (formTemplate.business && Array.isArray(formTemplate.business)) business = formTemplate.business[0]
+        else business = formTemplate.business ?? null
+      }
+    } catch (err) {
+      business = null
+    }
+
+    // Fallback: if we couldn't get business tenant_id from nested relations, fetch directly
+    if (!business && (order as any).form_template_id) {
+      const { data: ft, error: ftError } = await supabase
+        .from('form_templates')
+        .select('business:businesses(tenant_id)')
+        .eq('id', (order as any).form_template_id)
+        .single()
+
+      if (!ftError && ft?.business && Array.isArray(ft.business)) {
+        business = ft.business[0]
+      }
+    }
 
     const { user, tenant } = await getCurrentUser()
     if (!tenant || !user) {
       return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
     }
 
-    if (!business || tenant.id !== business.tenant_id) {
+    // Allow superadmins to update any order
+    const superAdmin = await isAdmin(user.id)
+    if (!business || (!superAdmin && tenant.id !== business.tenant_id)) {
+      const wantsDebug = req.headers.get('x-debug') === '1'
+      if (wantsDebug || process.env.NODE_ENV !== 'production') {
+        return NextResponse.json(
+          {
+            error: 'Forbidden',
+            debug: {
+              userId: user.id,
+              tenantId: tenant.id,
+              businessTenantId: business?.tenant_id ?? null,
+            },
+          },
+          { status: 403 }
+        )
+      }
+
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

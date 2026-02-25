@@ -37,7 +37,7 @@ const ORDER_STATUSES = [
   { value: 'confirmed', label: 'Confirmado' },
   { value: 'preparing', label: 'En Preparación' },
   { value: 'ready', label: 'Listo' },
-  { value: 'delivered', label: 'Entregado' },
+  { value: 'delivered', label: 'En camino' },
   { value: 'completed', label: 'Completado' },
   { value: 'cancelled', label: 'Cancelado' },
 ]
