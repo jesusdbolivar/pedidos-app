@@ -131,8 +131,6 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         description: data.description || null,
         price_normal: data.price_normal,
         price_wholesale: data.price_wholesale || null,
-        wholesale_min_quantity: data.wholesale_min_quantity || null,
-        wholesale_min_quantity_specific: data.wholesale_min_quantity_specific || null,
         is_active: data.is_active,
         order_index: data.order_index ?? null,
         image_url: imageUrl,
@@ -149,8 +147,6 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         description: '',
         price_normal: 0,
         price_wholesale: null,
-        wholesale_min_quantity: null,
-        wholesale_min_quantity_specific: null,
         order_index: null,
         is_active: true,
       })
@@ -175,8 +171,6 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         description: '',
         price_normal: 0,
         price_wholesale: null,
-        wholesale_min_quantity: null,
-        wholesale_min_quantity_specific: null,
         order_index: null,
         is_active: true,
       })
@@ -333,33 +327,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="wholesale_min_quantity">Cantidad Mínima General</Label>
-                <Input
-                  id="wholesale_min_quantity"
-                  type="number"
-                  placeholder="10"
-                  {...register('wholesale_min_quantity')}
-                  disabled={isLoading}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Cantidad mínima total para activar precio mayorista
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="wholesale_min_quantity_specific">Cantidad Mínima Específica</Label>
-                <Input
-                  id="wholesale_min_quantity_specific"
-                  type="number"
-                  placeholder="5"
-                  {...register('wholesale_min_quantity_specific')}
-                  disabled={isLoading}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Cantidad mínima de este producto específico
-                </p>
-              </div>
+              {/* wholesale_min_quantity and wholesale_min_quantity_specific removed to simplify UI */}
 
             <div className="space-y-2">
             <Label htmlFor="order_index">Posición (opcional)</Label>

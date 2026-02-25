@@ -59,8 +59,6 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
         description: product.description || '',
         price_normal: product.price_normal,
         price_wholesale: product.price_wholesale,
-        wholesale_min_quantity: product.wholesale_min_quantity,
-        wholesale_min_quantity_specific: product.wholesale_min_quantity_specific,
         order_index: (product as any).order_index ?? null,
         is_active: product.is_active,
       })
@@ -177,8 +175,6 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
           description: data.description || null,
           price_normal: data.price_normal,
           price_wholesale: data.price_wholesale || null,
-          wholesale_min_quantity: data.wholesale_min_quantity || null,
-          wholesale_min_quantity_specific: data.wholesale_min_quantity_specific || null,
           order_index: data.order_index ?? null,
           is_active: data.is_active,
           image_url: imageUrl,
@@ -316,27 +312,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="edit-wholesale_min_quantity">Cantidad Mínima General</Label>
-                <Input
-                  id="edit-wholesale_min_quantity"
-                  type="number"
-                  placeholder="10"
-                  {...register('wholesale_min_quantity')}
-                  disabled={isLoading}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-wholesale_min_quantity_specific">Cantidad Mínima Específica</Label>
-                <Input
-                  id="edit-wholesale_min_quantity_specific"
-                  type="number"
-                  placeholder="5"
-                  {...register('wholesale_min_quantity_specific')}
-                  disabled={isLoading}
-                />
-              </div>
+              {/* wholesale_min_quantity and wholesale_min_quantity_specific removed from edit form */}
 
 <div className="space-y-2">
   <Label htmlFor="edit-order_index">Posición (opcional)</Label>

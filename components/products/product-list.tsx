@@ -386,11 +386,7 @@ export function ProductList({ products, businessId }: ProductListProps) {
                   </div>
                 )}
                 
-                {product.wholesale_min_quantity_specific && (
-                  <div className="text-xs text-muted-foreground mt-2">
-                    Mínimo por mayor: {product.wholesale_min_quantity_specific} unidades
-                  </div>
-                )}
+                {/* wholesale minimum display removed to reduce UI noise */}
               </div>
             </CardContent>
           </Card>
@@ -491,11 +487,7 @@ export function ProductList({ products, businessId }: ProductListProps) {
                       </div>
                     )}
                     
-                    {product.wholesale_min_quantity_specific && (
-                      <div className="text-sm text-muted-foreground">
-                        Mínimo: {product.wholesale_min_quantity_specific} unidades
-                      </div>
-                    )}
+                    {/* wholesale minimum display removed to reduce UI noise */}
                   </div>
                 </div>
               </div>

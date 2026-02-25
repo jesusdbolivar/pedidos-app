@@ -121,8 +121,7 @@ export interface Product {
   image_url: string | null
   price_normal: number
   price_wholesale: number | null
-  wholesale_min_quantity: number | null
-  wholesale_min_quantity_specific: number | null
+  // wholesale_min_quantity and wholesale_min_quantity_specific removed to simplify product model
   is_active: boolean
   // Opcional: lista de IDs de formularios donde este producto debe mostrarse.
   // Si es null o vacío, el producto se mostrará en todos los formularios.
