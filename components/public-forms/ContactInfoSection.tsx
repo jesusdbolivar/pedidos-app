@@ -95,6 +95,13 @@ export function ContactInfoSection({
     }
     return null
   })
+
+  // Clear address when user says no domicilio
+  useEffect(() => {
+    if (requiereDomicilio === false) {
+      setDireccion('')
+    }
+  }, [requiereDomicilio])
   const [deliveryDate, setDeliveryDate] = useState(watchedData?.delivery_date || initialData?.delivery_date || '')
   const [wantsEmail, setWantsEmail] = useState<string>(watchedData?.contact_enviar_correo || 'No')
   const [email, setEmail] = useState<string>(watchedData?.contact_email || '')
@@ -103,7 +110,6 @@ export function ContactInfoSection({
   const [showAdditional, setShowAdditional] = useState(() => {
     return !!(watchedObservaciones || watchedData?.contact_payment_proof_name)
   })
-  const [showObservaciones, setShowObservaciones] = useState(() => !!watchedObservaciones)
   const [nextValidDateTime, setNextValidDateTime] = useState<string>('')
   const [showDateWarning, setShowDateWarning] = useState(false)
   const [selectedFileName, setSelectedFileName] = useState<string>(
@@ -161,14 +167,6 @@ export function ContactInfoSection({
     }
   }, [watch?.('customer_data')])
 
-  // Sincronizar observaciones
-  useEffect(() => {
-    const obs = watch ? watch('observaciones') : undefined
-    if (obs && !showObservaciones) {
-      setShowObservaciones(true)
-      setShowAdditional(true)
-    }
-  }, [watch?.('observaciones')])
 
   // Calcular fecha mínima y próxima fecha válida
   useEffect(() => {
@@ -370,7 +368,39 @@ export function ContactInfoSection({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          
+          {/* ¿Requiere domicilio? */}
+          <div className="space-y-2">
+            <Label htmlFor="contact_requiere_domicilio" className="text-base font-semibold">
+              ¿Requiere Domicilio?
+              {deliveryPrice > 0 && (
+                <span className="text-pink-600 ml-1">
+                  (+${deliveryPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })})
+                </span>
+              )}
+            </Label>
+            <Select
+              value={requiereDomicilio === null ? undefined : requiereDomicilio ? 'Si' : 'No'}
+              onValueChange={(value) => {
+                const needsDelivery = value === 'Si'
+                setRequiereDomicilio(needsDelivery)
+                if (onDeliveryChange) {
+                  onDeliveryChange(needsDelivery, needsDelivery ? deliveryPrice : 0)
+                }
+              }}
+            >
+              <SelectTrigger id="contact_requiere_domicilio">
+                <SelectValue placeholder="Seleccione una opción" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="No">No, lo recojo</SelectItem>
+                <SelectItem value="Si">Sí, por favor</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-pink-500 mt-1 italic">
+              <strong>Importante:</strong> El costo final puede variar según la zona de entrega, el horario u otras condiciones.
+            </p>
+          </div>
+
           {/* Nombre Completo */}
           <div className="space-y-2">
             <Label htmlFor="contact_nombre" className="text-base font-semibold">
@@ -417,32 +447,52 @@ export function ContactInfoSection({
             )}
           </div>
 
+
           {/* Dirección */}
-          <div className="space-y-2">
-            <Label htmlFor="contact_direccion" className="text-base font-semibold">
-              Dirección de Entrega <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="contact_direccion"
-              type="text"
-              placeholder="Calle 123 #45-67, Apto 101"
-              value={direccion}
-              onChange={(e) => setDireccion(e.target.value)}
-            />
-          </div>
+          {requiereDomicilio && (
+            <div className="space-y-2">
+              <Label htmlFor="contact_direccion" className="text-base font-semibold">
+                Dirección de Entrega <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="contact_direccion"
+                type="text"
+                placeholder="Calle 123 #45-67, Apto 101"
+                value={direccion}
+                onChange={(e) => setDireccion(e.target.value)}
+              />
+            </div>
+          )}
           {/* Fecha y Horario de Entrega */}          
           <div className="">
             <div className="space-y-2">
               <Label htmlFor="delivery_date" className="text-base font-semibold">
                 {form.delivery_date_type === 'date' ? 'Fecha de Entrega' : 'Fecha y Hora de Entrega'} <span className="text-red-500">*</span>
               </Label>
-              <Input
-                id="delivery_date"
-                type={form.delivery_date_type === 'date' ? 'date' : 'datetime-local'}
-                min={form.delivery_date_type === 'date' ? minDateTimeString.split('T')[0] : minDateTimeString}
-                value={deliveryDate}
-                onChange={(e) => setDeliveryDate(e.target.value)}
-              />
+              <div className="flex items-center gap-2">
+                <Input
+                  id="delivery_date"
+                  type={form.delivery_date_type === 'date' ? 'date' : 'datetime-local'}
+                  min={form.delivery_date_type === 'date' ? minDateTimeString.split('T')[0] : minDateTimeString}
+                  value={deliveryDate}
+                  onChange={(e) => setDeliveryDate(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (form.delivery_date_type === 'date') {
+                      const todayStr = format(new Date(), "yyyy-MM-dd")
+                      setDeliveryDate(todayStr)
+                    } else {
+                      setDeliveryDate(minDateTimeString)
+                    }
+                  }}
+                >
+                  Hoy
+                </Button>
+              </div>
               {showDateWarning ? (
                 <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-800 text-sm mt-2">
                   <p className="font-medium">
@@ -495,48 +545,12 @@ export function ContactInfoSection({
 
         </div>
 
-        <div className="border-t pt-6 mt-6">
-          {/* Requiere Domicilio */}
-          <div className="space-y-2">
-            <Label htmlFor="contact_requiere_domicilio" className="text-base font-semibold">
-              ¿Requiere Domicilio?
-              {deliveryPrice > 0 && (
-                <span className="text-pink-600 ml-1">
-                  (+${deliveryPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })})
-                </span>
-              )}
-            </Label>
-            <Select
-              value={requiereDomicilio === null ? undefined : requiereDomicilio ? 'Si' : 'No'}
-              onValueChange={(value) => {
-                const needsDelivery = value === 'Si'
-                setRequiereDomicilio(needsDelivery)
-                if (onDeliveryChange) {
-                  onDeliveryChange(needsDelivery, needsDelivery ? deliveryPrice : 0)
-                }
-              }}
-            >
-              <SelectTrigger id="contact_requiere_domicilio">
-                <SelectValue placeholder="Seleccione una opción" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="No">No, lo recojo</SelectItem>
-                <SelectItem value="Si">Sí, por favor</SelectItem>
-              </SelectContent>
-            </Select>           
-            <p className="text-xs text-pink-500 mt-1 italic">
-              <strong>Importante:</strong> El costo final puede variar según la zona de entrega, el horario u otras condiciones.
-            </p>
-          </div>
-        </div>
         {/* Campos de Email */}
         <div className="border-t pt-6 mt-6">
-          <h3 className="text-lg font-semibold mb-4">Resumen por Correo (Opcional)</h3>
-          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <Label htmlFor="contact_enviar_correo" className="text-base font-semibold">
-                ¿Desea recibir resumen por correo?
+                ¿Desea recibir resumen por correo? (Opcional)
               </Label>
               <Select
                 value={wantsEmail}
@@ -595,39 +609,11 @@ export function ContactInfoSection({
 
           {showAdditional && (
             <div className="space-y-6 bg-gray-50 p-4 rounded-lg border">
-              {/* Observaciones */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="agregar_obs" className="text-base font-semibold">
-                    ¿Desea agregar observaciones?
-                  </Label>
-                  <Switch
-                    checked={showObservaciones}
-                    onCheckedChange={setShowObservaciones}
-                  />
-                </div>
-              </div>
-
-              {showObservaciones && (
-                <div className="space-y-2">
-                  <Label htmlFor="observaciones" className="text-base font-semibold">
-                    Observaciones
-                  </Label>
-                  <Textarea
-                    id="observaciones"
-                    rows={3}
-                    placeholder="Ej: Dejar el paquete en la portería"
-                    {...register('observaciones')}
-                    className="resize-vertical"
-                  />
-                </div>
-              )}
-
               {/* Comprobante de pago */}
               {showPaymentProof && (
                 <div className="space-y-2">
                   <Label htmlFor="comprobante" className="text-base font-semibold">
-                    Comprobante de Pago (Opcional)
+                    Comprobante de Pago
                   </Label>
                   <p className="text-sm text-muted-foreground">
                     Máximo 10MB. Formatos: JPG, PNG, WEBP, PDF
@@ -725,6 +711,10 @@ export function ContactInfoSection({
                       </Button>
                     )}
                   </div>
+                  <p className="text-sm text-gray-700">
+                    <strong>Nota:</strong> Puede enviar el formulario sin haber pagado. 
+                    Nos comunicaremos para validar su pedido.
+                  </p>
                   {selectedFileName && (
                     <p className="text-sm text-green-600 flex items-center gap-2">
                       <Badge variant="secondary" className="bg-green-100 text-green-700">
@@ -734,6 +724,19 @@ export function ContactInfoSection({
                   )}
                 </div>
               )}
+              {/* Observaciones */}
+              <div className="space-y-2">
+                <Label htmlFor="observaciones" className="text-base font-semibold">
+                  Observaciones
+                </Label>
+                <Textarea
+                  id="observaciones"
+                  rows={3}
+                  placeholder="Ej: Dejar el paquete en la portería"
+                  {...register('observaciones')}
+                  className="resize-vertical"
+                />
+              </div>
             </div>
           )}
         </div>

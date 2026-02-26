@@ -386,8 +386,20 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
       toast.success('¡Pedido enviado exitosamente!')
       
       // Redirigir a página de confirmación usando la nueva estructura de URL
-      // form.business debería tener el slug, aseguramos acceso seguro
-      const businessSlug = form.business?.slug || 'unknown'
+      // form.business puede venir embebido o no; intentamos sacar slug de varias maneras
+      let businessSlug = 'unknown'
+      if (form.business) {
+        if (typeof form.business === 'string') {
+          businessSlug = form.business
+        } else if (Array.isArray(form.business)) {
+          businessSlug = form.business[0]?.slug || 'unknown'
+        } else if (form.business.slug) {
+          businessSlug = form.business.slug
+        }
+      }
+      if (businessSlug === 'unknown') {
+        console.warn('No se encontró slug de negocio en form.business, usando fallback')
+      }
       router.push(`/f/${businessSlug}/${form.slug}/success?order=${orderNumber || orderId}`)
     } catch (error) {
       console.error('Error:', error)
