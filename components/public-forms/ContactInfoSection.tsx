@@ -119,6 +119,13 @@ export function ContactInfoSection({
     ''
   )
 
+  // etiqueta legible para anticipación mínima (ej. "8 horas" o "2 días")
+  const minAnticipationLabel = form.delivery_min_hours >= 24
+    ? `${(form.delivery_min_hours / 24)
+        .toFixed(2)
+        .replace(/\.00$/, '')} días`
+    : `${form.delivery_min_hours} horas`;
+
   // Sincronizar estados locales con los valores del formulario cuando cambien
   useEffect(() => {
     const watchedCustomer = watch ? watch('customer_data') : undefined
@@ -368,39 +375,6 @@ export function ContactInfoSection({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* ¿Requiere domicilio? */}
-          <div className="space-y-2">
-            <Label htmlFor="contact_requiere_domicilio" className="text-base font-semibold">
-              ¿Requiere Domicilio?
-              {deliveryPrice > 0 && (
-                <span className="text-pink-600 ml-1">
-                  (+${deliveryPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })})
-                </span>
-              )}
-            </Label>
-            <Select
-              value={requiereDomicilio === null ? undefined : requiereDomicilio ? 'Si' : 'No'}
-              onValueChange={(value) => {
-                const needsDelivery = value === 'Si'
-                setRequiereDomicilio(needsDelivery)
-                if (onDeliveryChange) {
-                  onDeliveryChange(needsDelivery, needsDelivery ? deliveryPrice : 0)
-                }
-              }}
-            >
-              <SelectTrigger id="contact_requiere_domicilio">
-                <SelectValue placeholder="Seleccione una opción" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="No">No, lo recojo</SelectItem>
-                <SelectItem value="Si">Sí, por favor</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-pink-500 mt-1 italic">
-              <strong>Importante:</strong> El costo final puede variar según la zona de entrega, el horario u otras condiciones.
-            </p>
-          </div>
-
           {/* Nombre Completo */}
           <div className="space-y-2">
             <Label htmlFor="contact_nombre" className="text-base font-semibold">
@@ -446,24 +420,7 @@ export function ContactInfoSection({
               <p className="text-xs text-red-600 mt-1" aria-live="polite">{whatsappError}</p>
             )}
           </div>
-
-
-          {/* Dirección */}
-          {requiereDomicilio && (
-            <div className="space-y-2">
-              <Label htmlFor="contact_direccion" className="text-base font-semibold">
-                Dirección de Entrega <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="contact_direccion"
-                type="text"
-                placeholder="Calle 123 #45-67, Apto 101"
-                value={direccion}
-                onChange={(e) => setDireccion(e.target.value)}
-              />
-            </div>
-          )}
-          {/* Fecha y Horario de Entrega */}          
+            {/* Fecha y Horario de Entrega */}          
           <div className="">
             <div className="space-y-2">
               <Label htmlFor="delivery_date" className="text-base font-semibold">
@@ -503,7 +460,9 @@ export function ContactInfoSection({
                       <li>La fecha debe ser hoy o en el futuro</li>
                     ) : (
                       <>
-                        <li>Mínimo {form.delivery_min_hours / 24} días de anticipación ({form.delivery_min_hours} horas)</li>
+                        <li>
+                          Mínimo {minAnticipationLabel} de anticipación ({form.delivery_min_hours} horas)
+                        </li>
                         <li>Horarios de atención: {
                           form.delivery_time_slots && form.delivery_time_slots.length > 0
                             ? form.delivery_time_slots.map((slot, idx) => (
@@ -527,7 +486,7 @@ export function ContactInfoSection({
                 <p className="text-sm text-muted-foreground mt-2">
                   {form.delivery_date_type === 'date' 
                     ? 'Selecciona la fecha deseada para tu entrega'
-                    : `Mínimo ${form.delivery_min_hours / 24} días de anticipación. Horarios: ${
+                    : `Mínimo ${minAnticipationLabel} de anticipación. Horarios: ${
                         form.delivery_time_slots && form.delivery_time_slots.length > 0
                           ? form.delivery_time_slots.map((slot, idx) => (
                               idx === form.delivery_time_slots!.length - 1
@@ -535,12 +494,59 @@ export function ContactInfoSection({
                                 : `${formatTime12h(slot.start)}-${formatTime12h(slot.end)}, `
                             ))
                           : '7:00am-11:00am y 2:00pm-7:00pm'
-                      }`
-                  }.
+                      }`                  }.
                 </p>
               )}
             </div>
           </div>
+          {/* ¿Requiere domicilio? */}
+          <div className="space-y-2">
+            <Label htmlFor="contact_requiere_domicilio" className="text-base font-semibold">
+              ¿Requiere Domicilio?
+              {deliveryPrice > 0 && (
+                <span className="text-pink-600 ml-1">
+                  (+${deliveryPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })})
+                </span>
+              )}
+            </Label>
+            <Select
+              value={requiereDomicilio === null ? undefined : requiereDomicilio ? 'Si' : 'No'}
+              onValueChange={(value) => {
+                const needsDelivery = value === 'Si'
+                setRequiereDomicilio(needsDelivery)
+                if (onDeliveryChange) {
+                  onDeliveryChange(needsDelivery, needsDelivery ? deliveryPrice : 0)
+                }
+              }}
+            >
+              <SelectTrigger id="contact_requiere_domicilio">
+                <SelectValue placeholder="Seleccione una opción" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="No">No, lo recojo</SelectItem>
+                <SelectItem value="Si">Sí, por favor</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-pink-500 mt-1 italic">
+              <strong>Importante:</strong> El costo final puede variar según la zona de entrega, el horario u otras condiciones.
+            </p>
+          </div>
+          {/* Dirección */}
+          {requiereDomicilio && (
+            <div className="space-y-2">
+              <Label htmlFor="contact_direccion" className="text-base font-semibold">
+                Dirección de Entrega <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="contact_direccion"
+                type="text"
+                placeholder="Calle 123 #45-67, Apto 101"
+                value={direccion}
+                onChange={(e) => setDireccion(e.target.value)}
+              />
+            </div>
+          )}
+          
           
 
         </div>
