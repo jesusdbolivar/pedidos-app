@@ -3,6 +3,7 @@ import createDOMPurify from 'dompurify'
 import { JSDOM } from 'jsdom'
 import PublicFormHeader from '@/components/public-forms/PublicFormHeader'
 import { PublicOrderForm } from '@/components/public-forms/PublicOrderForm'
+import { PublicFormLoader } from '@/components/public-forms/PublicFormLoader'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { AlertCircle } from 'lucide-react'
 
@@ -116,26 +117,28 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 px-4">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-6">
-          <PublicFormHeader
-            business={business}
-            form={form}
-            sanitizedDescription={sanitizedDescription}
-            rawDescription={form.description}
+    <PublicFormLoader>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 px-4">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-6">
+            <PublicFormHeader
+              business={business}
+              form={form}
+              sanitizedDescription={sanitizedDescription}
+              rawDescription={form.description}
+            />
+          </div>
+
+          <hr className="my-8 border-t border-gray-300" />
+
+          <PublicOrderForm
+            form={formWithBusiness}
+            fields={fields || []}
+            products={finalProducts || []}
           />
         </div>
-
-        <hr className="my-8 border-t border-gray-300" />
-
-        <PublicOrderForm
-          form={formWithBusiness}
-          fields={fields || []}
-          products={finalProducts || []}
-        />
       </div>
-    </div>
+    </PublicFormLoader>
   )
 }
 
@@ -154,3 +157,4 @@ function NotFoundCard({ message }: { message: string }) {
     </div>
   )
 }
+
