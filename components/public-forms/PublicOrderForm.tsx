@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -34,6 +34,23 @@ export function PublicOrderForm({ form, fields }: PublicOrderFormProps) {
   const [isDesktopOpen, setIsDesktopOpen] = useState(true)
   // keep track of products that have been fetched by ProductSelection
   const [allProducts, setAllProducts] = useState<Product[]>([])
+  // stable handler to merge incoming product pages; declared at top-level to keep hooks order stable
+  const handleProductsChange = useCallback((list: Product[]) => {
+    setAllProducts(prev => {
+      const map = new Map<string, Product>()
+      prev.forEach(p => map.set(p.id, p))
+      let changed = false
+      list.forEach(p => {
+        const existing = map.get(p.id)
+        if (!existing || JSON.stringify(existing) !== JSON.stringify(p)) {
+          map.set(p.id, p)
+          changed = true
+        }
+      })
+      if (!changed) return prev
+      return Array.from(map.values())
+    })
+  }, [])
   
   // Filtrar solo campos personalizados (no bloqueados)
   const customFields = fields.filter(f => !f.is_locked)
@@ -594,7 +611,7 @@ export function PublicOrderForm({ form, fields }: PublicOrderFormProps) {
               formType={form.type}
               wholesaleMinQuantity={form.wholesale_min_total_quantity}
               totalQuantity={totalQuantity}
-              onProductsChange={(list) => setAllProducts(list)}
+              onProductsChange={handleProductsChange}
             />
           )}
 

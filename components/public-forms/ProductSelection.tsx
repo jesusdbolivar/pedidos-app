@@ -97,8 +97,9 @@ export function ProductSelection({
   ).current
 
   // notify parent of current product list so it can compute totals / lookup prices
+  // Only notify when we actually have products to avoid clearing parent's cache
   useEffect(() => {
-    if (onProductsChange) {
+    if (onProductsChange && products && products.length > 0) {
       onProductsChange(products)
     }
   }, [products, onProductsChange])
