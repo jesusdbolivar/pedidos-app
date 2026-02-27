@@ -40,6 +40,11 @@ export function ProductSelection({
   const [started, setStarted] = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
 
+  const [localResults, setLocalResults] = useState<Product[] | null>(null)
+  const productsRef = useRef<Product[] | null>(null)
+  const [waitingServer, setWaitingServer] = useState(false)
+  const [initialProductsCount, setInitialProductsCount] = useState<number | null>(null)
+  const [totalProducts, setTotalProducts] = useState<number | 0>(0)
   // hook for infinite loading
   const {
     products,
@@ -48,23 +53,51 @@ export function ProductSelection({
     init,
     loadMore,
     search: doSearch,
+    total,
   } = useInfiniteProducts({ businessId, formTemplateId })
 
   const sentinelRef = useRef<HTMLDivElement>(null)
 
+  // keep a ref of current products so debounced function reads latest
+  useEffect(() => {
+    productsRef.current = products
+  }, [products])
+
+  // capture and log the initial totals once (do not log on subsequent searches)
+  useEffect(() => {
+    if (!loading && products && products.length > 0 && initialProductsCount === null) {
+      const totalProducts = typeof total === 'number' ? total : products.length
+      setInitialProductsCount(products.length)
+      setTotalProducts(totalProducts)
+      console.log({ totalProduct: totalProducts, initialProducts: products.length })
+    }
+  }, [loading, products, total, initialProductsCount])
+
+  const displayedProducts = localResults ?? products
+
   // debounce helper
   function debounce<T extends (...args: any[]) => void>(fn: T, ms: number) {
-    let timer: NodeJS.Timeout
-    return (...args: Parameters<T>) => {
-      clearTimeout(timer)
-      timer = setTimeout(() => fn(...args), ms)
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const wrapped: any = (...args: Parameters<T>) => {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => {
+        timer = null
+        fn(...args)
+      }, ms)
     }
+    wrapped.cancel = () => {
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+    }
+    return wrapped
   }
 
   // initialize on mount
   useEffect(() => {
     setStarted(true)
-    init()
+    doSearch('')
   }, [init])
 
   // hide the initial loading indicator when the hook finishes loading
@@ -77,7 +110,7 @@ export function ProductSelection({
     let ticking = false
     const handleScroll = () => {
       if (loading || !hasMore) return
-      if (!products || products.length === 0) return // wait until initial results
+      if (!displayedProducts || displayedProducts.length === 0) return // wait until initial results
       if (ticking) return
       ticking = true
       window.requestAnimationFrame(() => {
@@ -91,18 +124,87 @@ export function ProductSelection({
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [hasMore, loading, loadMore, products])
+  }, [hasMore, loading, loadMore, displayedProducts])
 
   const handleSearchChange = (value: string) => {
+    const trimmed = value.trim()
     setSearch(value)
+
+    // if we've already loaded all products, perform a purely local filter
+    if (!(totalProducts != products.length)) {
+      if ((debouncedSearch as any)?.cancel) (debouncedSearch as any).cancel()
+      const q = trimmed.toLowerCase()
+      const list = productsRef.current || []
+      const matches = list.filter((p) => p.name.toLowerCase().includes(q))
+      setLocalResults(matches)
+      setWaitingServer(false)
+      return
+    }
+    // whenever the user clears the field we want to reload the *entire*
+    // product list, even if we've already fetched all pages or we're
+    // currently viewing search results.  Calling `doSearch(term)` resets the hook
+    // state and triggers a fresh request.
+    if (trimmed === '') {
+      if ((debouncedSearch as any)?.cancel) 
+      (debouncedSearch as any).cancel()
+      setWaitingServer(true)
+      doSearch('')
+      return
+    }
+
+    
+
+    // otherwise debounce the search term and let the logic in `debouncedSearch`
+    // handle the network request.
     debouncedSearch(value)
   }
 
   const debouncedSearch = useRef(
     debounce((term: string) => {
-      doSearch(term)
+      const trimmed = term.trim()
+      if (trimmed === '') {
+        // user erased the input; reinitialize list fully regardless of
+        // whether we previously fetched all pages.
+        setLocalResults(null)
+        setWaitingServer(true)
+        doSearch('')
+        return
+      }
+
+      const list = productsRef.current || []
+      const q = trimmed.toLowerCase()
+      const matches = list.filter((p) => p.name.toLowerCase().includes(q))
+      if (matches.length > 0) {
+        // show local matches immediately so the user gets instant feedback
+        setLocalResults(matches)
+      } else {
+        // no local matches
+        if (hasMore) {
+          // we may have more on the server, clear local results and query
+          setLocalResults(null)
+        } else {
+          // we've loaded everything and there are no matches
+          setLocalResults([])
+        }
+      }
+
+      // only query server if there may be more products to fetch
+      if (hasMore) {
+        setWaitingServer(true)
+        doSearch(term)
+      } else {
+        setWaitingServer(false)
+      }
     }, 400)
   ).current
+
+  // when a server search completes, replace localResults with server results
+  useEffect(() => {
+    if (!loading && waitingServer) {
+      setLocalResults(null)
+      setWaitingServer(false)
+    }
+  }, [loading, waitingServer])
 
   // notify parent of current product list so it can compute totals / lookup prices
   // Only notify when we actually have products to avoid clearing parent's cache
@@ -158,7 +260,12 @@ export function ProductSelection({
                   const next = !s
                   if (!next) {
                     setSearch('')
-                    doSearch('')
+                    setLocalResults(null)
+                    // if we haven't loaded all products yet, refresh from server
+                    if ((totalProducts != products.length)) {
+                      setWaitingServer(true)
+                      doSearch('')
+                    }
                   }
                   return next
                 })
@@ -188,11 +295,23 @@ export function ProductSelection({
                 value={search}
                 onChange={(e) => handleSearchChange(e.target.value)}
               />
+
+              {/* clear button shown when there's text */}
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Borrar búsqueda"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1"
+                  onClick={() => handleSearchChange('')}
+                >
+                  <X className="h-4 w-4 text-muted-foreground" />
+                </button>
+              )}
             </div>
           )}
         </div>
 
-        {products.length === 0 && search && !loading && (
+        {displayedProducts.length === 0 && search && !loading && (
           <CardContent className="py-12 text-center text-muted-foreground">
           <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p>No se encontraron productos que coincidan con "{search}"</p>
@@ -200,7 +319,7 @@ export function ProductSelection({
         )}
 
         <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => {
+          {displayedProducts.map((product) => {
             const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
             const quantity = selectedProducts[product.id] || 0
 
@@ -296,15 +415,16 @@ export function ProductSelection({
             )
           })}
         </div>
-        {/* sentinel div (kept for layout but no longer observed) */}
+        {/* sentinel div (kept for layout but nouantitr observed) */}
         <div ref={sentinelRef} className="h-1" />
 
-        {(initialLoading && products.length === 0) || (loading && products.length > 0) ? (
+        {(initialLoading && displayedProducts.length === 0) || (loading) ? (
           <div className="py-4 text-center text-sm text-muted-foreground">
             <Loader2 className="mx-auto h-6 w-6 animate-spin" />
           </div>
         ) : null}
-        {!hasMore && products.length > 0 && (
+        {totalProducts}
+        {!hasMore && displayedProducts.length > 0 && (totalProducts == products.length) && (
           <div className="py-4 text-center text-sm text-muted-foreground">No hay más productos</div>
         )}
 

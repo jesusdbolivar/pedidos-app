@@ -6,6 +6,7 @@ interface UseInfiniteProductsResult {
   page: number
   hasMore: boolean
   loading: boolean
+  total: number
   init: () => void
   loadMore: () => void
   search: (term: string) => void
@@ -16,12 +17,15 @@ export function useInfiniteProducts(options: {
   formTemplateId: string
   initialLimit?: number
 }) {
-  const { businessId, formTemplateId, initialLimit = 20 } = options
+  const { businessId, formTemplateId, initialLimit = 4 } = options
 
   const [products, setProducts] = useState<Product[]>([])
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(true)
   const [loading, setLoading] = useState(false)
+  const [total, setTotal] = useState(0)
+  // track whether we've captured the initial total (global count)
+  const initialTotalRef = useRef<number | null>(null)
 
   // hold the active search term in a ref
   const searchRef = useRef('')
@@ -52,7 +56,15 @@ export function useInfiniteProducts(options: {
         const res = await fetch(`/api/products?${params.toString()}`, { signal: controller.signal })
         if (!res.ok) throw new Error('Error fetching products')
         const json = await res.json()
-        const { products: fetched = [], hasMore: h, positions = [] } = json
+        const { products: fetched = [], hasMore: h, positions = [], total: count = 0 } = json
+
+        // capture the initial total (global product count) once when
+        // not performing a search. Do not overwrite this value on
+        // subsequent search requests so callers keep the initial count.
+        if (!searchRef.current && initialTotalRef.current === null) {
+          initialTotalRef.current = count
+          setTotal(count)
+        }
 
         // build positions map
         const posMap: Record<string, number> = {}
@@ -133,6 +145,7 @@ export function useInfiniteProducts(options: {
     page,
     hasMore,
     loading,
+    total,
     init,
     loadMore,
     search,
