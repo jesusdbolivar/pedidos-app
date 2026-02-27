@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/popover'
 import { Label } from '@/components/ui/label'
 import { X, Filter, RotateCcw } from 'lucide-react'
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import type { Business } from '@/types/database'
 
 interface DashboardFiltersProps {
@@ -43,12 +43,66 @@ const ORDER_STATUSES = [
 ]
 
 export function DashboardFilters({ businesses, onFiltersChange }: DashboardFiltersProps) {
+  // always start with today's date to avoid loading all orders
+  const todayStr = new Date().toISOString().split('T')[0]
+
   const [filters, setFilters] = useState<DashboardFilters>({
     businessId: null,
     statuses: [],
-    fromDate: null,
+    fromDate: todayStr,
     toDate: null,
   })
+
+  // keep track of which quick range (if any) is selected
+  const [quickRange, setQuickRange] = useState<string | null>('none')
+
+  const QUICK_RANGES: { value: string; label: string }[] = [
+    { value: 'current_month', label: 'Mes actual' },
+    { value: 'last_month', label: 'Mes pasado' },
+    { value: 'last_7_days', label: 'Últimos 7 días' },
+    { value: 'last_30_days', label: 'Últimos 30 días' },
+    { value: 'last_90_days', label: 'Últimos 90 días' },
+    { value: 'year_to_date', label: 'En lo que va del año' },
+  ]
+
+  const formatDate = (d: Date) => d.toISOString().split('T')[0]
+
+  const computeQuickRange = (range: string) => {
+    const today = new Date()
+    let from: Date
+    let to: Date = today
+
+    switch (range) {
+      case 'current_month':
+        from = new Date(today.getFullYear(), today.getMonth(), 1)
+        break
+      case 'last_month': {
+        const m = new Date(today.getFullYear(), today.getMonth() - 1, 1)
+        from = m
+        to = new Date(m.getFullYear(), m.getMonth() + 1, 0)
+        break
+      }
+      case 'last_7_days':
+        from = new Date(today)
+        from.setDate(from.getDate() - 6)
+        break
+      case 'last_30_days':
+        from = new Date(today)
+        from.setDate(from.getDate() - 29)
+        break
+      case 'last_90_days':
+        from = new Date(today)
+        from.setDate(from.getDate() - 89)
+        break
+      case 'year_to_date':
+        from = new Date(today.getFullYear(), 0, 1)
+        break
+      default:
+        from = new Date(today)
+    }
+
+    return { from: formatDate(from), to: formatDate(to) }
+  }
 
   const handleFilterChange = useCallback(
     (newFilters: Partial<DashboardFilters>) => {
@@ -73,24 +127,39 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
   }
 
   const handleDateChange = (field: 'fromDate' | 'toDate', value: string) => {
-    handleFilterChange({ [field]: value || null })
+    // if user manually edits date, clear quick range
+    setQuickRange('none')
+
+    // keep fromDate set to today if user clears it
+    if (field === 'fromDate' && !value) {
+      handleFilterChange({ fromDate: todayStr })
+    } else {
+      handleFilterChange({ [field]: value || null })
+    }
   }
 
   const handleReset = () => {
     const resetFilters: DashboardFilters = {
       businessId: null,
       statuses: [],
-      fromDate: null,
+      fromDate: todayStr,
       toDate: null,
     }
     setFilters(resetFilters)
     onFiltersChange(resetFilters)
   }
 
+  // when component mounts, send the default filters so parent can fetch
+  // (prevents loading all records on first render)
+  useEffect(() => {
+    onFiltersChange(filters)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const hasActiveFilters =
     filters.businessId ||
     filters.statuses.length > 0 ||
-    filters.fromDate ||
+    // fromDate is always set (today) so treat only others as active
     filters.toDate
 
   return (
@@ -115,7 +184,7 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
         </div>
       </CardHeader>
       <CardContent>
-        <div className="grid gap-4 md:grid-cols-4 grid-cols-1 sm:grid-cols-2">
+        <div className="grid gap-2 md:grid-cols-5 grid-cols-1 sm:grid-cols-2">
           {/* Business Filter */}
           <div className="space-y-2">
             <Label htmlFor="business-select">Negocio</Label>
@@ -128,6 +197,37 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
                 {businesses.map((business) => (
                   <SelectItem key={business.id} value={business.id}>
                     {business.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          {/* Quick Range Selector */}
+          <div className="space-y-2">
+            <Label htmlFor="quick-range">Rango rápido</Label>
+            <Select
+              value={quickRange ?? 'none'}
+              onValueChange={(val) => {
+                if (val === 'none') {
+                  setQuickRange('none')
+                  // if clearing, leave fromDate as today but clear toDate
+                  handleFilterChange({ toDate: null })
+                  return
+                }
+                setQuickRange(val)
+                const { from, to } = computeQuickRange(val)
+                handleFilterChange({ fromDate: from, toDate: to })
+              }}
+            >
+              <SelectTrigger id="quick-range">
+                <SelectValue placeholder="Seleccionar rango" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Ninguno</SelectItem>
+                {QUICK_RANGES.map((r) => (
+                  <SelectItem key={r.value} value={r.value}>
+                    {r.label}
                   </SelectItem>
                 ))}
               </SelectContent>
