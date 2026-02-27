@@ -1,4 +1,4 @@
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import createDOMPurify from 'dompurify'
 import { JSDOM } from 'jsdom'
 import PublicFormHeader from '@/components/public-forms/PublicFormHeader'
@@ -54,46 +54,6 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
     .eq('form_template_id', form.id)
     .order('order_index')
 
-  // 4. Obtener productos activos del negocio
-  const { data: products } = await supabase
-    .from('products')
-    .select('*')
-    .is('deleted_at', null)
-    .eq('business_id', business.id)
-    .eq('is_active', true)
-    .order('order_index', { ascending: true })
-    .order('name')
-
-  // Filtrar productos que estén asociados sólo a formularios específicos
-  const filteredProducts = (products || []).filter((p: any) => {
-    // Si no existe la propiedad form_template_ids o está vacía, mostrar en todos
-    if (!p.form_template_ids || (Array.isArray(p.form_template_ids) && p.form_template_ids.length === 0)) return true
-    return (p.form_template_ids as string[]).includes(form.id)
-  })
-
-  // 5. Obtener posiciones por formulario (server-side, usando service role)
-  const service = createServiceClient()
-  const { data: positions } = await service
-    .from('product_form_positions')
-    .select('product_id,order_index')
-    .eq('business_id', business.id)
-    .eq('form_template_id', form.id)
-
-  // Si hay posiciones, aplicar override al ordering local
-  let finalProducts = filteredProducts
-  if (positions && Array.isArray(positions) && positions.length > 0) {
-    const map: Record<string, number> = {}
-    positions.forEach((p: any) => { map[p.product_id] = p.order_index })
-    finalProducts = [...filteredProducts]
-    finalProducts.sort((a: any, b: any) => {
-      const ai = map[a.id] ?? a.order_index
-      const bi = map[b.id] ?? b.order_index
-      if (ai === null || ai === undefined) return 1
-      if (bi === null || bi === undefined) return -1
-      if (ai !== bi) return ai - bi
-      return a.name.localeCompare(b.name)
-    })
-  }
 
   // Combinar datos para pasar al componente
   const formWithBusiness = {
@@ -134,7 +94,6 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
           <PublicOrderForm
             form={formWithBusiness}
             fields={fields || []}
-            products={finalProducts || []}
           />
         </div>
       </div>

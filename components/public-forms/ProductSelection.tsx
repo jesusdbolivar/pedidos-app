@@ -7,35 +7,101 @@ import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
 import { Package, Search, X, Plus, Minus, Maximize } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
+import { useInfiniteProducts } from '@/hooks/useInfiniteProducts'
 import { Button } from '@/components/ui/button'
 
 interface ProductSelectionProps {
-  products: Product[]
+  // instead of receiving an array, we fetch them lazily using a custom hook
+  businessId: string
+  formTemplateId: string
   selectedProducts: Record<string, number>
   setSelectedProducts: (products: Record<string, number>) => void
   formType: 'normal' | 'wholesale'
   wholesaleMinQuantity?: number | null
   totalQuantity?: number
+  // optional callback so parent can be aware of product data (for totals / submission)
+  onProductsChange?: (products: Product[]) => void
 }
 
 export function ProductSelection({
-  products,
+  businessId,
+  formTemplateId,
   selectedProducts,
   setSelectedProducts,
   formType,
   wholesaleMinQuantity,
   totalQuantity = 0,
+  onProductsChange,
 }: ProductSelectionProps) {
   const [search, setSearch] = useState('')
   const [showSearch, setShowSearch] = useState(false)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null)
-  // visible products for lazy loading
-  const [visibleCount, setVisibleCount] = useState(10)
-  const loadMoreRef = useRef<HTMLDivElement>(null)
 
-  // products filtered by search term
-  const filteredProducts = products.filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
+  // hook for infinite loading
+  const {
+    products,
+    hasMore,
+    loading,
+    init,
+    loadMore,
+    search: doSearch,
+  } = useInfiniteProducts({ businessId, formTemplateId })
+
+  const sentinelRef = useRef<HTMLDivElement>(null)
+
+  // debounce helper
+  function debounce<T extends (...args: any[]) => void>(fn: T, ms: number) {
+    let timer: NodeJS.Timeout
+    return (...args: Parameters<T>) => {
+      clearTimeout(timer)
+      timer = setTimeout(() => fn(...args), ms)
+    }
+  }
+
+  // initialize on mount
+  useEffect(() => {
+    init()
+  }, [init])
+
+  // replace observer with window scroll detection to avoid repeated triggers
+  useEffect(() => {
+    let ticking = false
+    const handleScroll = () => {
+      if (loading || !hasMore) return
+      if (!products || products.length === 0) return // wait until initial results
+      if (ticking) return
+      ticking = true
+      window.requestAnimationFrame(() => {
+        const scrollY = window.scrollY
+        const bottom = document.body.offsetHeight - window.innerHeight
+        if (scrollY >= bottom - 100) {
+          loadMore()
+        }
+        ticking = false
+      })
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [hasMore, loading, loadMore, products])
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value)
+    debouncedSearch(value)
+  }
+
+  const debouncedSearch = useRef(
+    debounce((term: string) => {
+      doSearch(term)
+    }, 400)
+  ).current
+
+  // notify parent of current product list so it can compute totals / lookup prices
+  useEffect(() => {
+    if (onProductsChange) {
+      onProductsChange(products)
+    }
+  }, [products, onProductsChange])
 
   const handleQuantityChange = (productId: string, value: string) => {
     const quantity = parseInt(value) || 0
@@ -61,34 +127,8 @@ export function ProductSelection({
     })
   }
 
-  // reset visible count when filtered list changes; if there's an active search show all matches immediately
-  useEffect(() => {
-    if (search) {
-      setVisibleCount(filteredProducts.length)
-    } else {
-      setVisibleCount(10)
-    }
-  }, [filteredProducts.length, search])
 
-  // intersection observer to load more items when sentinel is visible; active only when not searching
-  useEffect(() => {
-    if (search) return // don't lazy load while searching
-    if (!loadMoreRef.current) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setVisibleCount((prev) => Math.min(prev + 10, filteredProducts.length))
-          }
-        })
-      },
-      { rootMargin: '100px' }
-    )
-    observer.observe(loadMoreRef.current)
-    return () => observer.disconnect()
-  }, [loadMoreRef.current, filteredProducts.length, search])
-
-  if (products.length === 0) {
+  if (products.length === 0 && !loading) {
     return (
       <Card>
         <CardContent className="py-12 text-center text-muted-foreground">
@@ -114,7 +154,10 @@ export function ProductSelection({
               onClick={() => {
                 setShowSearch((s) => {
                   const next = !s
-                  if (!next) setSearch('')
+                  if (!next) {
+                    setSearch('')
+                    doSearch('')
+                  }
                   return next
                 })
               }}
@@ -131,20 +174,18 @@ export function ProductSelection({
               <Input
                 placeholder="Buscar producto por nombre..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
               />
             </div>
           )}
         </div>
 
-        {filteredProducts.length === 0 && search && (
+        {products.length === 0 && search && !loading && (
           <p className="text-sm text-muted-foreground mb-4">No se encontraron productos que coincidan con "{search}"</p>
         )}
 
         <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-3">
-          {(
-            search ? filteredProducts : filteredProducts.slice(0, visibleCount)
-          ).map((product) => {
+          {products.map((product) => {
             const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
             const quantity = selectedProducts[product.id] || 0
 
@@ -240,10 +281,16 @@ export function ProductSelection({
             )
           })}
         </div>
-        {/* sentinel for lazy loading additional products */}
-        {visibleCount < filteredProducts.length && (
-          <div ref={loadMoreRef} className="h-1" />
+        {/* sentinel div (kept for layout but no longer observed) */}
+        <div ref={sentinelRef} className="h-1" />
+
+        {loading && (
+          <div className="py-4 text-center text-sm text-muted-foreground">Cargando...</div>
         )}
+        {!hasMore && products.length > 0 && (
+          <div className="py-4 text-center text-sm text-muted-foreground">No hay más productos</div>
+        )}
+
         {formType === 'wholesale' && wholesaleMinQuantity && (
           <div className="mt-6 bg-muted/50 p-4 rounded-lg border">
             <p className="text-sm font-medium">

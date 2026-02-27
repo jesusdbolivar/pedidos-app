@@ -128,7 +128,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: upsertErr.message || 'Error saving positions' }, { status: 500 })
     }
 
-    return NextResponse.json({ success: true, positions: payloads })
+    // Re-query the positions from the DB to return the authoritative ordering
+    const { data: savedPositions, error: fetchSavedErr } = await service
+      .from('product_form_positions')
+      .select('product_id,order_index')
+      .eq('business_id', business_id)
+      .eq('form_template_id', form_template_id)
+      .order('order_index', { ascending: true, nullsFirst: false })
+
+    if (fetchSavedErr) {
+      console.error('Error fetching saved positions after upsert', fetchSavedErr)
+      // still return success but include payloads as a fallback
+      return NextResponse.json({ success: true, positions: payloads })
+    }
+
+    return NextResponse.json({ success: true, positions: savedPositions || [] })
   } catch (err) {
     console.error('POST /api/products/positions error', err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })

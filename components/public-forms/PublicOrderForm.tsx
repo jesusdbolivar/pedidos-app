@@ -22,10 +22,9 @@ import { es } from 'date-fns/locale'
 interface PublicOrderFormProps {
   form: FormTemplate & { business: any }
   fields: FormField[]
-  products: Product[]
 }
 
-export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps) {
+export function PublicOrderForm({ form, fields }: PublicOrderFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [selectedProducts, setSelectedProducts] = useState<Record<string, number>>({})
   const [isMounted, setIsMounted] = useState(false)
@@ -33,6 +32,8 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
   const [currentStep, setCurrentStep] = useState<'products' | 'contact' | 'customer'>('products')
   const [isSummaryOpen, setIsSummaryOpen] = useState(false)
   const [isDesktopOpen, setIsDesktopOpen] = useState(true)
+  // keep track of products that have been fetched by ProductSelection
+  const [allProducts, setAllProducts] = useState<Product[]>([])
   
   // Filtrar solo campos personalizados (no bloqueados)
   const customFields = fields.filter(f => !f.is_locked)
@@ -70,7 +71,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
 
     Object.entries(selectedProducts).forEach(([productId, quantity]) => {
       if (quantity > 0) {
-        const product = products.find(p => p.id === productId)
+        const product = allProducts.find(p => p.id === productId)
         if (product) {
           totalQuantity += quantity
           const price = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
@@ -89,7 +90,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
     const items = Object.entries(selectedProducts)
       .filter(([_, qty]) => qty > 0)
       .map(([productId, qty]) => {
-        const product = products.find(p => p.id === productId)
+        const product = allProducts.find(p => p.id === productId)
         if (!product) return null
         const unitPrice = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
         return {
@@ -320,7 +321,7 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
       const orderItems = Object.entries(selectedProducts)
         .filter(([_, quantity]) => quantity > 0)
         .map(([productId, quantity]) => {
-          const product = products.find(p => p.id === productId)!
+          const product = allProducts.find(p => p.id === productId)!
           const price = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
           return {
             order_id: orderId,
@@ -586,12 +587,14 @@ export function PublicOrderForm({ form, fields, products }: PublicOrderFormProps
           {/* Paso 1: Selección de productos */}
           {currentStep === 'products' && (
             <ProductSelection
-              products={products}
+              businessId={form.business_id}
+              formTemplateId={form.id}
               selectedProducts={selectedProducts}
               setSelectedProducts={setSelectedProducts}
               formType={form.type}
               wholesaleMinQuantity={form.wholesale_min_total_quantity}
               totalQuantity={totalQuantity}
+              onProductsChange={(list) => setAllProducts(list)}
             />
           )}
 
