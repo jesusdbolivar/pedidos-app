@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
-import { Package, Search, X, Plus, Minus, Maximize } from 'lucide-react'
+import { Package, Search, X, Plus, Minus, Maximize, Loader2 } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { useInfiniteProducts } from '@/hooks/useInfiniteProducts'
 import { Button } from '@/components/ui/button'
@@ -37,6 +37,8 @@ export function ProductSelection({
   const [showSearch, setShowSearch] = useState(false)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null)
+  const [started, setStarted] = useState(false)
+  const [initialLoading, setInitialLoading] = useState(true)
 
   // hook for infinite loading
   const {
@@ -61,8 +63,14 @@ export function ProductSelection({
 
   // initialize on mount
   useEffect(() => {
+    setStarted(true)
     init()
   }, [init])
+
+  // hide the initial loading indicator when the hook finishes loading
+  useEffect(() => {
+    if (!loading) setInitialLoading(false)
+  }, [loading])
 
   // replace observer with window scroll detection to avoid repeated triggers
   useEffect(() => {
@@ -129,17 +137,6 @@ export function ProductSelection({
   }
 
 
-  if (products.length === 0 && !loading) {
-    return (
-      <Card>
-        <CardContent className="py-12 text-center text-muted-foreground">
-          <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
-          <p>No hay productos disponibles en este momento</p>
-        </CardContent>
-      </Card>
-    )
-  }
-
   return (
     <Card>
       <CardHeader>
@@ -171,7 +168,7 @@ export function ProductSelection({
       <CardContent>
         <div className="mb-4">
           {showSearch && (
-            <div className="mt-2">
+            <div className="mt-2 relative">
               <Input
                 placeholder="Buscar producto por nombre..."
                 value={search}
@@ -182,7 +179,10 @@ export function ProductSelection({
         </div>
 
         {products.length === 0 && search && !loading && (
-          <p className="text-sm text-muted-foreground mb-4">No se encontraron productos que coincidan con "{search}"</p>
+          <CardContent className="py-12 text-center text-muted-foreground">
+          <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <p>No se encontraron productos que coincidan con "{search}"</p>
+          </CardContent>
         )}
 
         <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -285,9 +285,11 @@ export function ProductSelection({
         {/* sentinel div (kept for layout but no longer observed) */}
         <div ref={sentinelRef} className="h-1" />
 
-        {loading && (
-          <div className="py-4 text-center text-sm text-muted-foreground">Cargando...</div>
-        )}
+        {(initialLoading && products.length === 0) || (loading && products.length > 0) ? (
+          <div className="py-4 text-center text-sm text-muted-foreground">
+            <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+          </div>
+        ) : null}
         {!hasMore && products.length > 0 && (
           <div className="py-4 text-center text-sm text-muted-foreground">No hay más productos</div>
         )}

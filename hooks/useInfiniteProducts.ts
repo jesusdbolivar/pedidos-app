@@ -16,7 +16,7 @@ export function useInfiniteProducts(options: {
   formTemplateId: string
   initialLimit?: number
 }) {
-  const { businessId, formTemplateId, initialLimit = 10 } = options
+  const { businessId, formTemplateId, initialLimit = 20 } = options
 
   const [products, setProducts] = useState<Product[]>([])
   const [page, setPage] = useState(0)

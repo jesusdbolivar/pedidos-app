@@ -77,7 +77,6 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
   }
 
   return (
-    <PublicFormLoader>
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 px-4">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-6">
@@ -97,7 +96,6 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
           />
         </div>
       </div>
-    </PublicFormLoader>
   )
 }
 
