@@ -147,8 +147,12 @@ export function ProductSelection({
               <Badge variant="secondary">Precios por Mayor</Badge>
             )}
             <Button
-              variant="ghost"
+              type="button"
+              variant="outline"
               size="sm"
+              className="flex items-center gap-2 bg-primary text-white border-primary shadow-md px-3 py-2 rounded-md hover:brightness-90"
+              title={showSearch ? 'Cerrar búsqueda' : 'Buscar productos'}
+              aria-label={showSearch ? 'Cerrar búsqueda' : 'Buscar productos'}
               onClick={() => {
                 setShowSearch((s) => {
                   const next = !s
@@ -160,7 +164,17 @@ export function ProductSelection({
                 })
               }}
             >
-              {showSearch ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+              {showSearch ? (
+                <>
+                  <X className="h-4 w-4" />
+                  <span className="inline">Cerrar</span>
+                </>
+              ) : (
+                <>
+                  <Search className="h-4 w-4" />
+                  <span className="inline">Buscar</span>
+                </>
+              )}
             </Button>
           </div>
         </div>
