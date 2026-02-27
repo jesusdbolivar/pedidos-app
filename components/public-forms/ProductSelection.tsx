@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
 import { Package, Search, X, Plus, Minus, Maximize } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 
 interface ProductSelectionProps {
@@ -30,7 +30,13 @@ export function ProductSelection({
   const [showSearch, setShowSearch] = useState(false)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null)
-  
+  // visible products for lazy loading
+  const [visibleCount, setVisibleCount] = useState(10)
+  const loadMoreRef = useRef<HTMLDivElement>(null)
+
+  // products filtered by search term
+  const filteredProducts = products.filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
+
   const handleQuantityChange = (productId: string, value: string) => {
     const quantity = parseInt(value) || 0
     setSelectedProducts({
@@ -54,6 +60,33 @@ export function ProductSelection({
       [productId]: Math.max(0, current - 1),
     })
   }
+
+  // reset visible count when filtered list changes; if there's an active search show all matches immediately
+  useEffect(() => {
+    if (search) {
+      setVisibleCount(filteredProducts.length)
+    } else {
+      setVisibleCount(10)
+    }
+  }, [filteredProducts.length, search])
+
+  // intersection observer to load more items when sentinel is visible; active only when not searching
+  useEffect(() => {
+    if (search) return // don't lazy load while searching
+    if (!loadMoreRef.current) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setVisibleCount((prev) => Math.min(prev + 10, filteredProducts.length))
+          }
+        })
+      },
+      { rootMargin: '100px' }
+    )
+    observer.observe(loadMoreRef.current)
+    return () => observer.disconnect()
+  }, [loadMoreRef.current, filteredProducts.length, search])
 
   if (products.length === 0) {
     return (
@@ -104,14 +137,14 @@ export function ProductSelection({
           )}
         </div>
 
-        {products.filter(p => p.name.toLowerCase().includes(search.toLowerCase())).length === 0 && search && (
+        {filteredProducts.length === 0 && search && (
           <p className="text-sm text-muted-foreground mb-4">No se encontraron productos que coincidan con "{search}"</p>
         )}
 
         <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-3">
-          {products
-            .filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
-            .map((product) => {
+          {(
+            search ? filteredProducts : filteredProducts.slice(0, visibleCount)
+          ).map((product) => {
             const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
             const quantity = selectedProducts[product.id] || 0
 
@@ -207,6 +240,10 @@ export function ProductSelection({
             )
           })}
         </div>
+        {/* sentinel for lazy loading additional products */}
+        {visibleCount < filteredProducts.length && (
+          <div ref={loadMoreRef} className="h-1" />
+        )}
         {formType === 'wholesale' && wholesaleMinQuantity && (
           <div className="mt-6 bg-muted/50 p-4 rounded-lg border">
             <p className="text-sm font-medium">
