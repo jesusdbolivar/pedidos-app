@@ -9,6 +9,7 @@ import { Package, Search, X, Plus, Minus, Maximize, Loader2 } from 'lucide-react
 import { useState, useEffect, useRef } from 'react'
 import { useInfiniteProducts } from '@/hooks/useInfiniteProducts'
 import { Button } from '@/components/ui/button'
+import { LazyImage } from '../ui/LazyImage'
 
 interface ProductSelectionProps {
   // instead of receiving an array, we fetch them lazily using a custom hook
@@ -69,7 +70,6 @@ export function ProductSelection({
       const totalProducts = typeof total === 'number' ? total : products.length
       setInitialProductsCount(products.length)
       setTotalProducts(totalProducts)
-      console.log({ totalProduct: totalProducts, initialProducts: products.length })
     }
   }, [loading, products, total, initialProductsCount])
 
@@ -332,10 +332,11 @@ export function ProductSelection({
                 >
                 {product.image_url && (
                   <div className="cursor-pointer relative" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
-                    <img
+                    <LazyImage
                       src={product.image_url}
                       alt={product.name}
                       className="w-full h-28 md:h-40 object-cover rounded-lg mb-3"
+                      placeholder={<div className="w-full h-28 md:h-40 bg-muted/30 rounded-lg mb-3" />}
                     />
 
                     <div className="absolute left-2 bottom-2 bg-black/60 text-white text-xs px-2 py-1 rounded-md flex items-center gap-1">
@@ -423,7 +424,6 @@ export function ProductSelection({
             <Loader2 className="mx-auto h-6 w-6 animate-spin" />
           </div>
         ) : null}
-        {totalProducts}
         {!hasMore && displayedProducts.length > 0 && (totalProducts == products.length) && (
           <div className="py-4 text-center text-sm text-muted-foreground">No hay más productos</div>
         )}
@@ -454,7 +454,7 @@ export function ProductSelection({
             <div className="space-y-4">
               {previewProduct?.image_url && (
                 <div className="flex justify-center">
-                  <img
+                  <LazyImage
                     src={previewProduct.image_url}
                     alt={previewProduct.name}
                     className="w-full max-w-full h-auto max-h-[70vh] object-contain rounded-md"
