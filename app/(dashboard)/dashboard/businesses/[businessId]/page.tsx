@@ -15,6 +15,7 @@ import {
   Settings,
 } from 'lucide-react'
 import Link from 'next/link'
+import { FormattedDate } from '@/components/ui/formatted-date'
 import { EditBusinessButton } from '@/components/businesses/edit-business-button'
 
 interface BusinessDetailPageProps {
@@ -174,11 +175,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
               <div className="min-w-0">
                 <div className="font-medium text-sm md:text-base">Fecha de Creación</div>
                 <div className="text-xs md:text-sm text-muted-foreground">
-                  {new Date(business.created_at).toLocaleDateString('es-ES', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  })}
+                  <FormattedDate date={business.created_at} formatStr="d 'de' MMMM, yyyy" />
                 </div>
               </div>
             </div>

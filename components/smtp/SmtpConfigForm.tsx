@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { SmtpConfig } from '@/types/smtp';
+import { formatFechaColombia } from '@/lib/fecha';
 
 export default function SmtpConfigForm({
   businessId,
@@ -167,7 +168,7 @@ export default function SmtpConfigForm({
             )}
             {existingConfig.last_test_at && (
               <span className="block text-sm mt-1" suppressHydrationWarning>
-                Última prueba: {new Date(existingConfig.last_test_at).toLocaleString('es-CO')}
+                Última prueba: {formatFechaColombia(existingConfig.last_test_at)}
               </span>
             )}
           </AlertDescription>

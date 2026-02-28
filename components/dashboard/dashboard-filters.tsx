@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label'
 import { X, Filter, RotateCcw } from 'lucide-react'
 import { useState, useCallback, useEffect } from 'react'
 import type { Business } from '@/types/database'
+import { formatDateInput, parseDateInputBogota } from '@/lib/fecha'
 
 interface DashboardFiltersProps {
   businesses: Business[]
@@ -43,8 +44,8 @@ const ORDER_STATUSES = [
 ]
 
 export function DashboardFilters({ businesses, onFiltersChange }: DashboardFiltersProps) {
-  // always start with today's date to avoid loading all orders
-  const todayStr = new Date().toISOString().split('T')[0]
+  // always start with today's date (Bogotá) to avoid loading all orders
+  const todayStr = formatDateInput(new Date())
 
   const [filters, setFilters] = useState<DashboardFilters>({
     businessId: null,
@@ -65,10 +66,16 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
     { value: 'year_to_date', label: 'En lo que va del año' },
   ]
 
-  const formatDate = (d: Date) => d.toISOString().split('T')[0]
+  // format a Date as YYYY-MM-DD in Bogotá timezone
+  const formatDate = (d: Date) => formatDateInput(d)
+
+  // helper that returns a Date object corresponding to the current
+  // time in Bogotá, parsed back into a JS Date so that arithmetic uses the
+  // correct day regardless of the user's local timezone.
+  const getBogotaNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Bogota' }))
 
   const computeQuickRange = (range: string) => {
-    const today = new Date()
+    const today = getBogotaNow()
     let from: Date
     let to: Date = today
 

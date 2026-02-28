@@ -22,6 +22,7 @@ import {
 import { MoreVertical, Eye, Calendar, Clock, DollarSign, Package, ExternalLink, FileText, Truck, MessageCircle, ShoppingCart, RefreshCw } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { toBogotaDate } from '@/lib/fecha'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { OrderDetailsDialog } from './order-details-dialog'
@@ -297,7 +298,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
     const list: Array<{ type: 'separator'; date: string } | { type: 'order'; order: any }> = []
     let lastDate: string | null = null
     paginatedOrders.forEach((order) => {
-      const dateStr = format(new Date(order.created_at), "d MMM yyyy", { locale: es })
+      const dateStr = format(toBogotaDate(order.created_at), "d MMM yyyy", { locale: es })
       if (dateStr !== lastDate) {
         list.push({ type: 'separator', date: dateStr })
         lastDate = dateStr

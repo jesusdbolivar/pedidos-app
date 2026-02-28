@@ -51,9 +51,20 @@ export async function GET(request: NextRequest) {
     }
 
     // Build date filters
+    // convert incoming YYYY-MM-DD or ISO strings (converted on client)
+    // to proper UTC boundaries considering Bogotá timezone.
     const dateFilters: any = {
-      from: fromDate ? new Date(fromDate) : new Date(new Date().getFullYear(), 0, 1),
-      to: toDate ? new Date(toDate) : new Date(),
+      from: fromDate
+        ? new Date(fromDate)
+        : new Date(new Date().getFullYear(), 0, 1),
+      to: toDate
+        ? (() => {
+            const dt = new Date(toDate)
+            // client already sent end-of-day adjustment, but if not we can
+            // ensure inclusive by adding 1ms less than a day
+            return new Date(dt.getTime())
+          })()
+        : new Date(),
     }
 
     // Get form templates for the filtered businesses
@@ -253,7 +264,9 @@ export async function GET(request: NextRequest) {
     // Revenue over time (daily aggregation)
     const revenueByDay = new Map<string, any>()
     orders?.forEach((order) => {
-      const date = new Date(order.created_at).toISOString().split('T')[0]
+      // convert UTC timestamp to Bogotá local date string (YYYY-MM-DD)
+      const date = new Date(order.created_at)
+        .toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
       const current = revenueByDay.get(date) || { date, revenue: 0, orders: 0 }
       current.revenue += order.total_amount || 0
       current.orders += 1

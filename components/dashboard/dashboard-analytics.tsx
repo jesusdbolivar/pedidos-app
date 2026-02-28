@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DashboardFilters, type DashboardFilters as DashboardFiltersType } from '@/components/dashboard/dashboard-filters'
+import { parseDateInputBogota } from '@/lib/fecha'
 import {
   RevenueByBusinessChart,
   RevenueByFormChart,
@@ -72,11 +73,18 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
       })
 
       if (filters.fromDate) {
-        params.append('fromDate', filters.fromDate)
+        // convert local YYYY-MM-DD to UTC start-of-day Bogota
+        const dt = parseDateInputBogota(filters.fromDate)
+        if (dt) params.append('fromDate', dt.toISOString())
       }
 
       if (filters.toDate) {
-        params.append('toDate', filters.toDate)
+        // convert and then extend to end of day
+        const dt = parseDateInputBogota(filters.toDate)
+        if (dt) {
+          const end = new Date(dt.getTime() + 24 * 60 * 60 * 1000 - 1)
+          params.append('toDate', end.toISOString())
+        }
       }
 
       const response = await fetch(`/api/dashboard/analytics?${params.toString()}`)

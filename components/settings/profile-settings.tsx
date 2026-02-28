@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { formatFechaColombia } from '@/lib/fecha'
 
 interface ProfileSettingsProps {
   user: any
@@ -92,11 +93,7 @@ export function ProfileSettings({ user, tenant }: ProfileSettingsProps) {
             <Label>Fecha de Registro</Label>
             <Input
               type="text"
-              value={new Date(tenant?.created_at).toLocaleDateString('es-ES', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-              })}
+              value={formatFechaColombia(tenant?.created_at)}
               disabled
               className="bg-muted"
             />
