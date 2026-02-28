@@ -13,14 +13,6 @@ interface Props {
 export default function PublicFormHeader({ business, form, sanitizedDescription, rawDescription }: Props) {
   const [open, setOpen] = useState(true)
 
-  function handleToggleFromCard(e: React.MouseEvent) {
-    const target = e.target as HTMLElement | null
-    if (!target) return
-    // don't toggle when clicking interactive elements
-    if (target.closest && target.closest('a,button,input,textarea,select,label')) return
-    setOpen(prev => !prev)
-  }
-
   // When collapsed, pin the header to the top center of the viewport
   const outerWrapperClass = open
     ? 'w-full'
@@ -30,11 +22,10 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
     <div className={outerWrapperClass}>
       <div className="w-full max-w-4xl pointer-events-auto">
         <div
-          onClick={handleToggleFromCard}
           role="button"
           title={open ? 'Haz clic para ocultar' : 'Haz clic para mostrar'}
           className={`w-full bg-white shadow-sm rounded-xl border border-gray-100 overflow-hidden transition-all duration-300 ease-in-out ${
-            open ? 'p-4 sm:p-6 cursor-auto' : 'p-2 cursor-pointer'
+            open ? 'p-4 sm:p-6 cursor-auto' : 'p-2'
           }`}
           style={{ maxHeight: open ? 1000 : 68 }}
         >
