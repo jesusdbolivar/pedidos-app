@@ -40,32 +40,29 @@ export function ProductList({ products, businessId }: ProductListProps) {
   const [formsList, setFormsList] = useState<{ id: string; name: string }[]>([])
   const [selectedFormId, setSelectedFormId] = useState<string | null>(null)
   const [positionsMap, setPositionsMap] = useState<Record<string, number | null>>({})
+  const [stagedPositionsMap, setStagedPositionsMap] = useState<Record<string, number | null>>({})
   const supabase = createClient()
   const router = useRouter()
 
   const [localProducts, setLocalProducts] = useState<Product[]>(products || [])
   const [loadingIds, setLoadingIds] = useState<Record<string, boolean>>({})
+  const [savingPositions, setSavingPositions] = useState(false)
 
   useEffect(() => {
     if (!products) return
 
-    if (!selectedFormId) {
-      setLocalProducts(products || [])
-      return
-    }
-
-    // Cuando hay un formulario seleccionado, aplicar el ordering por formulario
+    // Siempre aplicar ordering usando `stagedPositionsMap` si existe (incluye "Todos" y formularios)
     const updated = [...products]
     updated.sort((a, b) => {
-      const ai = positionsMap[a.id] ?? a.order_index
-      const bi = positionsMap[b.id] ?? b.order_index
+      const ai = stagedPositionsMap[a.id] ?? a.order_index
+      const bi = stagedPositionsMap[b.id] ?? b.order_index
       if (ai === null || ai === undefined) return 1
       if (bi === null || bi === undefined) return -1
       if (ai !== bi) return ai - bi
       return a.name.localeCompare(b.name)
     })
     setLocalProducts(updated)
-  }, [products, selectedFormId, positionsMap])
+  }, [products, selectedFormId, stagedPositionsMap])
 
   useEffect(() => {
     ;(async () => {
@@ -92,8 +89,11 @@ export function ProductList({ products, businessId }: ProductListProps) {
   // Fetch positions for selected form
   useEffect(() => {
     if (!selectedFormId) {
-      // Reset positions map and restore ordering to global order_index when no form selected
-      setPositionsMap({})
+      // Initialize positions/staged positions from global order_index when no form selected (enable staging for "Todos")
+      const globalMap: Record<string, number | null> = {}
+      ;(products || []).forEach(p => { globalMap[p.id] = p.order_index ?? null })
+      setPositionsMap(globalMap)
+      setStagedPositionsMap(globalMap)
       const restored = [...(products || [])]
       restored.sort((a, b) => {
         const ai = a.order_index
@@ -120,6 +120,7 @@ export function ProductList({ products, businessId }: ProductListProps) {
         const map: Record<string, number | null> = {}
         ;(data || []).forEach((r: any) => { map[r.product_id] = r.order_index })
         setPositionsMap(map)
+        setStagedPositionsMap(map)
 
         // Apply ordering locally based on positions for this form
         const updated = [...localProducts]
@@ -167,52 +168,47 @@ export function ProductList({ products, businessId }: ProductListProps) {
     setLoadingIds((s) => ({ ...s, [productId]: true }))
 
     try {
-      // Determine current index (form-specific override if selected)
-      const current = (selectedFormId ? positionsMap[productId] ?? product.order_index : product.order_index) ?? 0
+      // Determine current index (use staged override when in batch mode: form selected OR "Todos")
+      const batchMode = (selectedFormId === null || !!selectedFormId)
+      const current = (batchMode ? stagedPositionsMap[productId] ?? product.order_index : product.order_index) ?? 0
       const newIndex = Math.max(0, current + delta)
 
-      if (selectedFormId) {
-        // Upsert into product_form_positions via API route to enforce ownership/server logic
-        const res = await fetch('/api/products/positions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ business_id: businessId, product_id: productId, form_template_id: selectedFormId, order_index: newIndex })
+      if (batchMode) {
+        // Reorder staged positions to keep them unique: move product within the ordered list
+        const ordered = [...localProducts].sort((a, b) => {
+          const ai = stagedPositionsMap[a.id] ?? a.order_index
+          const bi = stagedPositionsMap[b.id] ?? b.order_index
+          if (ai === null || ai === undefined) return 1
+          if (bi === null || bi === undefined) return -1
+          if (ai !== bi) return ai - bi
+          return a.name.localeCompare(b.name)
         })
 
-        const json = await res.json()
-        if (!res.ok) throw new Error(json?.error || 'Error saving position')
-
-        // If API returned full positions list, build map and reorder locally
-        if (json?.positions && Array.isArray(json.positions)) {
-          const map: Record<string, number> = {}
-          json.positions.forEach((p: any) => { map[p.product_id] = p.order_index })
-          setPositionsMap(map)
-
-          const updated = [...localProducts]
-          updated.sort((a, b) => {
-            const ai = map[a.id] ?? a.order_index
-            const bi = map[b.id] ?? b.order_index
-            if (ai === null || ai === undefined) return 1
-            if (bi === null || bi === undefined) return -1
-            if (ai !== bi) return ai - bi
-            return a.name.localeCompare(b.name)
-          })
-          setLocalProducts(updated)
-        } else {
-          const updatedMap = { ...positionsMap, [productId]: newIndex }
-          setPositionsMap(updatedMap)
-
-          const updated = localProducts.map(p => p.id === productId ? { ...p } : p)
-          updated.sort((a, b) => {
-            const ai = updatedMap[a.id] ?? a.order_index
-            const bi = updatedMap[b.id] ?? b.order_index
-            if (ai === null || ai === undefined) return 1
-            if (bi === null || bi === undefined) return -1
-            if (ai !== bi) return ai - bi
-            return a.name.localeCompare(b.name)
-          })
-          setLocalProducts(updated)
+        const ids = ordered.map(p => p.id)
+        const currentIdx = ids.indexOf(productId)
+        if (currentIdx === -1) {
+          setLoadingIds((s) => ({ ...s, [productId]: false }))
+          return
         }
+
+        const targetIdx = Math.max(0, Math.min(ids.length - 1, currentIdx + delta))
+        if (targetIdx === currentIdx) {
+          // nothing to do
+          setLoadingIds((s) => ({ ...s, [productId]: false }))
+          return
+        }
+
+        const newIds = ids.slice()
+        newIds.splice(currentIdx, 1)
+        newIds.splice(targetIdx, 0, productId)
+
+        const newMap: Record<string, number | null> = {}
+        newIds.forEach((id, i) => { newMap[id] = i })
+        setStagedPositionsMap(newMap)
+
+        const updated = newIds.map(id => ordered.find(p => p.id === id)!).filter(Boolean as any)
+        setLocalProducts(updated)
+        toast.success('Posición ajustada (sin guardar)')
       } else {
         const { error } = await supabase
           .from('products')
@@ -234,14 +230,92 @@ export function ProductList({ products, businessId }: ProductListProps) {
         setLocalProducts(updated)
       }
 
-      router.refresh()
-      toast.success('Posición actualizada')
+      if (!selectedFormId) {
+        router.refresh()
+        toast.success('Posición actualizada')
+      }
     } catch (err) {
       console.error('Error updating order_index', err)
       toast.error(err instanceof Error ? err.message : 'Error actualizando posición')
     } finally {
       setLoadingIds((s) => ({ ...s, [productId]: false }))
     }
+  }
+
+  const hasStagedChanges = useMemo(() => {
+    const keys = new Set<string>([...Object.keys(positionsMap), ...Object.keys(stagedPositionsMap)])
+    for (const k of keys) {
+      const a = positionsMap[k]
+      const b = stagedPositionsMap[k]
+      if (a !== b) return true
+    }
+    return false
+  }, [positionsMap, stagedPositionsMap])
+
+  const savePositions = async () => {
+    setSavingPositions(true)
+    try {
+      const positions = Object.entries(stagedPositionsMap).map(([product_id, order_index]) => ({ product_id, order_index }))
+      const body: any = { business_id: businessId, positions }
+      if (selectedFormId) body.form_template_id = selectedFormId
+
+      const res = await fetch('/api/products/positions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      })
+
+      const json = await res.json()
+      if (!res.ok) throw new Error(json?.error || 'Error saving positions')
+
+      if (json?.positions && Array.isArray(json.positions)) {
+        const map: Record<string, number> = {}
+        json.positions.forEach((p: any) => {
+          const pid = p.product_id ?? p.id
+          map[pid] = p.order_index
+        })
+        setPositionsMap(map)
+        setStagedPositionsMap(map)
+
+        const updated = [...localProducts]
+        updated.sort((a, b) => {
+          const ai = map[a.id] ?? a.order_index
+          const bi = map[b.id] ?? b.order_index
+          if (ai === null || ai === undefined) return 1
+          if (bi === null || bi === undefined) return -1
+          if (ai !== bi) return ai - bi
+          return a.name.localeCompare(b.name)
+        })
+        setLocalProducts(updated)
+      } else {
+        // If API doesn't return full list, assume server accepted our staged map
+        setPositionsMap(stagedPositionsMap)
+        setStagedPositionsMap(stagedPositionsMap)
+      }
+
+      router.refresh()
+      toast.success('Posiciones guardadas')
+    } catch (err) {
+      console.error('Error saving positions', err)
+      toast.error(err instanceof Error ? err.message : 'Error guardando posiciones')
+    } finally {
+      setSavingPositions(false)
+    }
+  }
+
+  const cancelStagedChanges = () => {
+    setStagedPositionsMap(positionsMap)
+    const updated = [...(products || [])]
+    updated.sort((a, b) => {
+      const ai = positionsMap[a.id] ?? a.order_index
+      const bi = positionsMap[b.id] ?? b.order_index
+      if (ai === null || ai === undefined) return 1
+      if (bi === null || bi === undefined) return -1
+      if (ai !== bi) return ai - bi
+      return a.name.localeCompare(b.name)
+    })
+    setLocalProducts(updated)
+    toast.success('Cambios descartados')
   }
 
   return (
@@ -262,23 +336,36 @@ export function ProductList({ products, businessId }: ProductListProps) {
           </select>
         </div>
 
-        <div className="inline-flex rounded-md shadow-sm" role="group">
-          <Button
-            variant={viewMode === 'grid' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setViewMode('grid')}
-            className="rounded-r-none"
-          >
-            <Grid3x3 className="h-4 w-4" />
-          </Button>
-          <Button
-            variant={viewMode === 'list' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setViewMode('list')}
-            className="rounded-l-none"
-          >
-            <List className="h-4 w-4" />
-          </Button>
+        <div className="flex items-center gap-3">
+          {(selectedFormId === null || !!selectedFormId) && (
+            <div className="inline-flex items-center gap-2">
+              <Button size="sm" variant="outline" onClick={cancelStagedChanges} disabled={!hasStagedChanges || savingPositions}>
+                Cancelar cambios
+              </Button>
+              <Button size="sm" onClick={savePositions} disabled={!hasStagedChanges || savingPositions}>
+                {savingPositions ? 'Guardando...' : 'Guardar posiciones'}
+              </Button>
+            </div>
+          )}
+
+          <div className="inline-flex rounded-md shadow-sm" role="group">
+            <Button
+              variant={viewMode === 'grid' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('grid')}
+              className="rounded-r-none"
+            >
+              <Grid3x3 className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'list' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('list')}
+              className="rounded-l-none"
+            >
+              <List className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -307,8 +394,8 @@ export function ProductList({ products, businessId }: ProductListProps) {
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold text-lg">{product.name}</h3>
-                    {((selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index) !== undefined) && ((selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index) !== null) && (
-                      <Badge variant="secondary">Pos: {selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index}</Badge>
+                    {((stagedPositionsMap[product.id] ?? product.order_index) !== undefined) && ((stagedPositionsMap[product.id] ?? product.order_index) !== null) && (
+                      <Badge variant="secondary">Pos: {stagedPositionsMap[product.id] ?? product.order_index}</Badge>
                     )}
                     <div className="ml-2 inline-flex items-center gap-1">
                       <Button
@@ -419,8 +506,8 @@ export function ProductList({ products, businessId }: ProductListProps) {
                     <div className="flex-1">
                         <div className="flex items-center gap-2">
                           <h3 className="font-semibold text-lg">{product.name}</h3>
-                          {((selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index) !== undefined) && ((selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index) !== null) && (
-                            <Badge variant="secondary" className="mt-0.5">Pos: {selectedFormId ? (positionsMap[product.id] ?? product.order_index) : product.order_index}</Badge>
+                          {((stagedPositionsMap[product.id] ?? product.order_index) !== undefined) && ((stagedPositionsMap[product.id] ?? product.order_index) !== null) && (
+                            <Badge variant="secondary" className="mt-0.5">Pos: {stagedPositionsMap[product.id] ?? product.order_index}</Badge>
                           )}
                           <div className="ml-2 inline-flex items-center gap-1">
                             <Button

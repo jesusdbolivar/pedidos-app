@@ -39,10 +39,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { business_id, product_id, form_template_id, order_index } = body
+    const { business_id, product_id, form_template_id, order_index, positions } = body
 
-    if (!business_id || !product_id || !form_template_id) {
-      return NextResponse.json({ error: 'business_id, product_id and form_template_id are required' }, { status: 400 })
+    if (!business_id) {
+      return NextResponse.json({ error: 'business_id is required' }, { status: 400 })
     }
 
     const supabase = await createClient()
@@ -63,12 +63,70 @@ export async function POST(request: NextRequest) {
     if (!business) {
       return NextResponse.json({ error: 'Business not found' }, { status: 404 })
     }
-    // Rebuild ordering for the form to avoid conflicts:
+    const service = createServiceClient()
+
+    // If client sent a bulk `positions` array, handle batch upsert
+    if (positions && Array.isArray(positions)) {
+      // positions: [{ product_id, order_index }, ...]
+      if (form_template_id) {
+        // Upsert into product_form_positions
+        const payloads = positions.map((p: any) => ({ business_id, product_id: p.product_id, form_template_id, order_index: Number(p.order_index) }))
+        const { error: upsertErr } = await service
+          .from('product_form_positions')
+          .upsert(payloads, { onConflict: 'product_id,form_template_id' })
+
+        if (upsertErr) {
+          console.error('Error upserting reordered positions', upsertErr)
+          return NextResponse.json({ error: upsertErr.message || 'Error saving positions' }, { status: 500 })
+        }
+
+        const { data: savedPositions, error: fetchSavedErr } = await service
+          .from('product_form_positions')
+          .select('product_id,order_index')
+          .eq('business_id', business_id)
+          .eq('form_template_id', form_template_id)
+          .order('order_index', { ascending: true, nullsFirst: false })
+
+        if (fetchSavedErr) {
+          console.error('Error fetching saved positions after upsert', fetchSavedErr)
+          return NextResponse.json({ success: true, positions: payloads })
+        }
+
+        return NextResponse.json({ success: true, positions: savedPositions || [] })
+      } else {
+        // Global ordering: update products.order_index in batch by issuing updates per id.
+        // Avoid using upsert here to prevent accidental inserts requiring other NOT NULL fields.
+        const payloads = positions.map((p: any) => ({ id: p.product_id, order_index: Number(p.order_index) }))
+
+        const updatePromises = payloads.map((p) =>
+          service
+            .from('products')
+            .update({ order_index: p.order_index })
+            .eq('id', p.id)
+            .eq('business_id', business_id)
+        )
+
+        const results = await Promise.all(updatePromises)
+        const firstError = results.find((r: any) => r.error)
+        if (firstError && firstError.error) {
+          console.error('Error updating product order_index', firstError.error)
+          return NextResponse.json({ error: firstError.error.message || 'Error saving positions' }, { status: 500 })
+        }
+
+        return NextResponse.json({ success: true, positions: payloads })
+      }
+    }
+
+    // Backwards-compatible single-move handling (form-specific)
+    if (!product_id || !form_template_id) {
+      return NextResponse.json({ error: 'product_id and form_template_id are required for single-move requests' }, { status: 400 })
+    }
+
+    // Rebuild ordering for the form to avoid conflicts (single move):
     // 1) Fetch all existing positions for this business+form
     // 2) Remove the moved product from the list
     // 3) Insert it at the requested index (or remove if order_index is null)
     // 4) Recompute sequential order_index (0-based) and upsert all
-    const service = createServiceClient()
 
     const { data: existingPositions, error: fetchErr } = await service
       .from('product_form_positions')

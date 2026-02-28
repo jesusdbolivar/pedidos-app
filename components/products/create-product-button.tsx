@@ -125,6 +125,25 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         imageUrl = publicUrl
       }
 
+      // Compute next order_index based on current max in products for this business
+      let nextOrderIndex: number | null = null
+      try {
+        const { data: maxRow, error: maxErr } = await supabase
+          .from('products')
+          .select('order_index')
+          .eq('business_id', businessId)
+          .order('order_index', { ascending: false, nullsFirst: false })
+          .limit(1)
+          .maybeSingle()
+
+        if (maxErr) throw maxErr
+        const maxIndex = (maxRow as any)?.order_index
+        nextOrderIndex = (maxIndex != null ? maxIndex + 1 : 0)
+      } catch (err) {
+        console.warn('Could not compute next order_index, falling back to null', err)
+        nextOrderIndex = null
+      }
+
       const { error } = await supabase.from('products').insert({
         business_id: businessId,
         name: data.name,
@@ -132,7 +151,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         price_normal: data.price_normal,
         price_wholesale: data.price_wholesale || null,
         is_active: data.is_active,
-        // order_index is managed externally; do not set from the form
+        order_index: nextOrderIndex,
         image_url: imageUrl,
         form_template_ids: selectedFormIds.length > 0 ? selectedFormIds : null,
       })
