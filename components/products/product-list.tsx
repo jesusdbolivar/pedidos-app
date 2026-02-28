@@ -19,6 +19,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { MoreVertical, Pencil, Trash2, Package, Grid3x3, List, Plus, Minus } from 'lucide-react'
+import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { SortableContext, arrayMove, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { DeleteProductDialog } from './delete-product-dialog'
 import { EditProductDialog } from './edit-product-dialog'
 import { Pagination } from '@/components/ui/pagination'
@@ -31,6 +34,20 @@ interface ProductListProps {
 }
 
 export function ProductList({ products, businessId }: ProductListProps) {
+
+  function SortableProduct({ id, children }: { id: string; children: React.ReactNode }) {
+    const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id })
+    const style = {
+      transform: CSS.Transform.toString(transform),
+      transition,
+    }
+
+    return (
+      <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+        {children}
+      </div>
+    )
+  }
   const [productToDelete, setProductToDelete] = useState<Product | null>(null)
   const [productToEdit, setProductToEdit] = useState<Product | null>(null)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
@@ -242,6 +259,32 @@ export function ProductList({ products, businessId }: ProductListProps) {
     }
   }
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
+  )
+
+  const handleDragEnd = (event: any) => {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+
+    // Reorder based on current localProducts (which reflect staged order)
+    const ids = localProducts.map(p => p.id)
+    const oldIndex = ids.indexOf(active.id)
+    const newIndex = ids.indexOf(over.id)
+    if (oldIndex === -1 || newIndex === -1) return
+
+    const newIds = arrayMove(ids, oldIndex, newIndex)
+    const newMap: Record<string, number | null> = {}
+    newIds.forEach((id, i) => { newMap[id] = i })
+
+    // Rebuild ordered products array
+    const ordered = newIds.map(id => localProducts.find(p => p.id === id)!).filter(Boolean as any)
+
+    setStagedPositionsMap(newMap)
+    setLocalProducts(ordered)
+    toast.success('Posición ajustada (sin guardar)')
+  }
+
   const hasStagedChanges = useMemo(() => {
     const keys = new Set<string>([...Object.keys(positionsMap), ...Object.keys(stagedPositionsMap)])
     for (const k of keys) {
@@ -371,9 +414,12 @@ export function ProductList({ products, businessId }: ProductListProps) {
 
       {/* Grid View */}
       {viewMode === 'grid' && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {paginatedProducts.map((product) => (
-          <Card key={product.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+        <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <SortableContext items={localProducts.map(p => p.id)}>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {paginatedProducts.map((product) => (
+            <SortableProduct key={product.id} id={product.id}>
+              <Card className="overflow-hidden hover:shadow-lg transition-shadow">
             <CardHeader className="p-0">
               {product.image_url ? (
                 <div className="h-48 w-full bg-slate-100 overflow-hidden">
@@ -476,16 +522,22 @@ export function ProductList({ products, businessId }: ProductListProps) {
                 {/* wholesale minimum display removed to reduce UI noise */}
               </div>
             </CardContent>
-          </Card>
-        ))}
-        </div>
+              </Card>
+            </SortableProduct>
+          ))}
+          </div>
+        </SortableContext>
+        </DndContext>
       )}
 
       {/* List View */}
       {viewMode === 'list' && (
-        <div className="space-y-4">
-          {paginatedProducts.map((product) => (
-            <Card key={product.id} className="hover:shadow-lg transition-shadow">
+        <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <SortableContext items={localProducts.map(p => p.id)}>
+          <div className="space-y-4">
+            {paginatedProducts.map((product) => (
+              <SortableProduct key={product.id} id={product.id}>
+                <Card className="hover:shadow-lg transition-shadow">
               <div className="flex">
                 {product.image_url ? (
                   <div className="h-32 w-32 flex-shrink-0 bg-slate-100 overflow-hidden">
@@ -578,9 +630,12 @@ export function ProductList({ products, businessId }: ProductListProps) {
                   </div>
                 </div>
               </div>
-            </Card>
-          ))}
-        </div>
+                </Card>
+              </SortableProduct>
+            ))}
+          </div>
+        </SortableContext>
+        </DndContext>
       )}
 
       {products.length > 0 && (
