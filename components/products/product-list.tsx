@@ -381,7 +381,7 @@ export function ProductList({ products, businessId }: ProductListProps) {
 
         <div className="flex items-center gap-3">
           {(selectedFormId === null || !!selectedFormId) && (
-            <div className="inline-flex items-center gap-2">
+            <div className="hidden md:inline-flex items-center gap-2">
               <Button size="sm" variant="outline" onClick={cancelStagedChanges} disabled={!hasStagedChanges || savingPositions}>
                 Cancelar cambios
               </Button>
