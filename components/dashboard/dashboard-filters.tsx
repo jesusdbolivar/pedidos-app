@@ -218,8 +218,8 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
               onValueChange={(val) => {
                 if (val === 'none') {
                   setQuickRange('none')
-                  // if clearing, leave fromDate as today but clear toDate
-                  handleFilterChange({ toDate: null })
+                  // reset both dates: fromDate vuelve al día actual y se borra toDate
+                  handleFilterChange({ fromDate: todayStr, toDate: null })
                   return
                 }
                 setQuickRange(val)
