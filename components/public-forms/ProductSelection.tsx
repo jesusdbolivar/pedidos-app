@@ -339,9 +339,9 @@ export function ProductSelection({
                       placeholder={<div className="w-full h-28 md:h-40 bg-muted/30 rounded-lg mb-3" />}
                     />
 
-                    <div className="absolute left-2 bottom-2 bg-black/60 text-white text-xs px-2 py-1 rounded-md flex items-center gap-1">
+                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white text-[11px] md:text-sm px-2 py-0.5 rounded-md flex items-center gap-1">
                       <Maximize className="h-3 w-3" />
-                      <span>Toca para ampliar</span>
+                      <span className="whitespace-nowrap">Toca para ampliar</span>
                     </div>
                   </div>
                 )}
