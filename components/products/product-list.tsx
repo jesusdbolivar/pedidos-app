@@ -18,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreVertical, Pencil, Trash2, Package, Grid3x3, List, Plus, Minus } from 'lucide-react'
+import { MoreVertical, Pencil, Trash2, Package, Grid3x3, List, Plus, Minus, GripVertical } from 'lucide-react'
 import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -419,7 +419,7 @@ export function ProductList({ products, businessId }: ProductListProps) {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {paginatedProducts.map((product) => (
             <SortableProduct key={product.id} id={product.id}>
-              <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+              <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-grab active:cursor-grabbing">
             <CardHeader className="p-0">
               {product.image_url ? (
                 <div className="h-48 w-full bg-slate-100 overflow-hidden">
@@ -439,7 +439,10 @@ export function ProductList({ products, businessId }: ProductListProps) {
               <div className="flex items-start justify-between mb-2">
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-semibold text-lg">{product.name}</h3>
+                    <h3 className="font-semibold text-lg flex items-center gap-2">
+                      {product.name}
+                      <GripVertical className="h-4 w-4 text-slate-400" />
+                    </h3>
                     {((stagedPositionsMap[product.id] ?? product.order_index) !== undefined) && ((stagedPositionsMap[product.id] ?? product.order_index) !== null) && (
                       <Badge variant="secondary">Pos: {stagedPositionsMap[product.id] ?? product.order_index}</Badge>
                     )}
@@ -537,7 +540,7 @@ export function ProductList({ products, businessId }: ProductListProps) {
           <div className="space-y-4">
             {paginatedProducts.map((product) => (
               <SortableProduct key={product.id} id={product.id}>
-                <Card className="hover:shadow-lg transition-shadow">
+                <Card className="hover:shadow-lg transition-shadow cursor-grab active:cursor-grabbing">
               <div className="flex">
                 {product.image_url ? (
                   <div className="h-32 w-32 flex-shrink-0 bg-slate-100 overflow-hidden">
@@ -557,7 +560,10 @@ export function ProductList({ products, businessId }: ProductListProps) {
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                         <div className="flex items-center gap-2">
-                          <h3 className="font-semibold text-lg">{product.name}</h3>
+                          <h3 className="font-semibold text-lg flex items-center gap-2">
+                            {product.name}
+                            <GripVertical className="h-4 w-4 text-slate-400" />
+                          </h3>
                           {((stagedPositionsMap[product.id] ?? product.order_index) !== undefined) && ((stagedPositionsMap[product.id] ?? product.order_index) !== null) && (
                             <Badge variant="secondary" className="mt-0.5">Pos: {stagedPositionsMap[product.id] ?? product.order_index}</Badge>
                           )}
