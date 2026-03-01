@@ -42,6 +42,8 @@ export function ProductSelection({
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null)
   const [started, setStarted] = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false)
+  const [showOnlyImage, setShowOnlyImage] = useState(false)
 
   const [localResults, setLocalResults] = useState<Product[] | null>(null)
   const productsRef = useRef<Product[] | null>(null)
@@ -220,6 +222,14 @@ export function ProductSelection({
       onProductsChange(products)
     }
   }, [products, onProductsChange])
+
+  // reset expanded state when dialog closes
+  useEffect(() => {
+    if (!isPreviewOpen) {
+      setIsDescriptionExpanded(false)
+      setShowOnlyImage(false)
+    }
+  }, [isPreviewOpen])
 
   const handleQuantityChange = (productId: string, value: string) => {
     const quantity = parseInt(value) || 0
@@ -559,25 +569,79 @@ export function ProductSelection({
           </div>
         )}
         <Dialog open={isPreviewOpen} onOpenChange={(open) => { setIsPreviewOpen(open); if (!open) setPreviewProduct(null) }}>
-          <DialogContent className="max-w-3xl">
-            <DialogHeader>
-              <DialogTitle>{previewProduct?.name}</DialogTitle>
-              <DialogDescription />
-            </DialogHeader>
+          <DialogContent className="max-w-3xl p-0">
+            <div>
+              <DialogHeader className="sr-only">
+                <DialogTitle>{previewProduct?.name}</DialogTitle>
+                <DialogDescription>{previewProduct?.description || ''}</DialogDescription>
+              </DialogHeader>
 
-            <div className="space-y-4">
-              {previewProduct?.image_url && (
-                <div className="flex justify-center">
+              <div className="relative w-full h-[70vh] md:h-[60vh] rounded-md overflow-hidden">
+                {previewProduct?.image_url ? (
                   <LazyImage
                     src={previewProduct.image_url}
                     alt={previewProduct.name}
-                    className="w-full max-w-full h-auto max-h-[70vh] object-contain rounded-md"
+                    className="w-full h-full object-cover"
+                    placeholder={<div className="w-full h-full bg-muted/30" />}
                   />
+                ) : (
+                  <div className="w-full h-full bg-muted/20 flex items-center justify-center">
+                    <span className="text-sm text-muted-foreground">Sin imagen</span>
+                  </div>
+                )}
+
+                {/* degradado y contenido superpuesto */}
+                {!showOnlyImage && (
+                  <>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/60 to-transparent pointer-events-none" />
+
+                    <div className="absolute left-0 bottom-0 p-6 w-full text-white pointer-events-auto">
+                  <h2 className="text-2xl md:text-3xl font-bold leading-tight break-words">{previewProduct?.name}</h2>
+                  <div className="text-lg font-semibold mt-1">
+                    ${((formType === 'wholesale' ? previewProduct?.price_wholesale : previewProduct?.price_normal) ?? 0).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                  </div>
+                  <div>
+                    <p className={`mt-3 text-sm text-white/90 whitespace-pre-line break-words ${isDescriptionExpanded ? '' : 'line-clamp-4'}`}>
+                      {previewProduct?.description || 'Sin descripción'}
+                    </p>
+
+                    {previewProduct?.description && previewProduct.description.length > 150 && (
+                      <button
+                        type="button"
+                        className="mt-2 text-sm font-medium text-white/90 underline underline-offset-2"
+                        onClick={(e) => { e.stopPropagation(); setIsDescriptionExpanded((v) => !v) }}
+                        aria-expanded={isDescriptionExpanded}
+                      >
+                        {isDescriptionExpanded ? 'Mostrar menos' : 'Mostrar más'}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              )}
-              <p className="text-sm text-muted-foreground whitespace-pre-line">{previewProduct?.description || 'Sin descripción'}</p>
-              <div className="text-lg font-bold">
-                ${((formType === 'wholesale' ? previewProduct?.price_wholesale : previewProduct?.price_normal) ?? 0).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                  </>
+                )}
+
+                {/* botón para alternar vista */}
+                <button
+                  type="button"
+                  onClick={() => setShowOnlyImage((v) => !v)}
+                  className="absolute top-3 left-3 bg-black/50 hover:bg-black/70 rounded-full p-2 transition-colors"
+                  aria-label={showOnlyImage ? 'Mostrar información' : 'Ocultar información'}
+                  title={showOnlyImage ? 'Mostrar información' : 'Ocultar información'}
+                >
+                  {showOnlyImage ? (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white">
+                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  ) : (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white">
+                      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                      <line x1="2" x2="22" y1="2" y2="22"/>
+                    </svg>
+                  )}
+                </button>
               </div>
             </div>
           </DialogContent>
