@@ -160,6 +160,7 @@ export interface FormTemplate {
   gdrive_folder_id: string | null
   delivery_price: number
   show_payment_proof: boolean
+  default_view_mode?: 'grid' | 'list' | null
   created_at: string
   updated_at: string
 }

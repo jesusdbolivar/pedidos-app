@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
-import { Package, Search, X, Plus, Minus, Maximize, Loader2 } from 'lucide-react'
+import { Package, Search, X, Plus, Minus, Maximize, Loader2, List, LayoutGrid } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { useInfiniteProducts } from '@/hooks/useInfiniteProducts'
 import { Button } from '@/components/ui/button'
@@ -22,6 +22,7 @@ interface ProductSelectionProps {
   totalQuantity?: number
   // optional callback so parent can be aware of product data (for totals / submission)
   onProductsChange?: (products: Product[]) => void
+  initialViewMode?: 'grid' | 'list'
 }
 
 export function ProductSelection({
@@ -33,6 +34,7 @@ export function ProductSelection({
   wholesaleMinQuantity,
   totalQuantity = 0,
   onProductsChange,
+  initialViewMode,
 }: ProductSelectionProps) {
   const [search, setSearch] = useState('')
   const [showSearch, setShowSearch] = useState(false)
@@ -46,6 +48,11 @@ export function ProductSelection({
   const [waitingServer, setWaitingServer] = useState(false)
   const [initialProductsCount, setInitialProductsCount] = useState<number | null>(null)
   const [totalProducts, setTotalProducts] = useState<number | 0>(0)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(initialViewMode ?? 'grid')
+
+  useEffect(() => {
+    if (initialViewMode) setViewMode(initialViewMode)
+  }, [initialViewMode])
   // hook for infinite loading
   const {
     products,
@@ -248,6 +255,19 @@ export function ProductSelection({
             {formType === 'wholesale' && (
               <Badge variant="secondary">Precios por Mayor</Badge>
             )}
+            <button
+              type="button"
+              className="p-2 rounded-md hover:bg-muted/20"
+              title={viewMode === 'grid' ? 'Cambiar a lista' : 'Cambiar a cuadrícula'}
+              aria-label={viewMode === 'grid' ? 'Cambiar a lista' : 'Cambiar a cuadrícula'}
+              onClick={() => setViewMode((m) => (m === 'grid' ? 'list' : 'grid'))}
+            >
+              {viewMode === 'grid' ? (
+                <List className="h-4 w-4" />
+              ) : (
+                <LayoutGrid className="h-4 w-4" />
+              )}
+            </button>
             <Button
               type="button"
               variant="outline"
@@ -318,104 +338,198 @@ export function ProductSelection({
           </CardContent>
         )}
 
-        <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-3">
-          {displayedProducts.map((product) => {
+        {viewMode === 'grid' ? (
+          <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-3">
+            {displayedProducts.map((product) => {
+              const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
+              const quantity = selectedProducts[product.id] || 0
+
+              return (
+                <div
+                  key={product.id}
+                  className={`border rounded-lg p-3 transition-all ${
+                    quantity > 0 ? 'border-primary bg-primary/5 shadow-md' : 'border-border'
+                  }`}
+                  >
+                  {product.image_url && (
+                    <div className="cursor-pointer relative" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
+                      <LazyImage
+                        src={product.image_url}
+                        alt={product.name}
+                        className="w-full h-28 md:h-40 object-cover rounded-lg mb-3"
+                        placeholder={<div className="w-full h-28 md:h-40 bg-muted/30 rounded-lg mb-3" />}
+                      />
+
+                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white text-[11px] md:text-sm px-2 py-0.5 rounded-md flex items-center gap-1">
+                        <Maximize className="h-3 w-3" />
+                        <span className="whitespace-nowrap">Toca para ampliar</span>
+                      </div>
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    <h3 className="font-semibold text-sm md:text-lg truncate">{product.name}</h3>
+                    {product.description && (
+                      <p className="text-xs text-muted-foreground line-clamp-2">
+                        {product.description}
+                      </p>
+                    )}
+                    <div className="w-full">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                        <div className="mb-2 text-center sm:text-left sm:mb-0">
+                          <p className="text-xl md:text-2xl font-bold text-primary">
+                            ${price?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}
+                          </p>
+                          {formType === 'normal' && product.price_wholesale && product.price_wholesale < product.price_normal && (
+                            <p className="text-sm text-muted-foreground">
+                              Por mayor: ${product.price_wholesale.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center">
+                          <div className="hidden sm:flex items-center gap-2">
+                            <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
+                              <Minus className="h-4 w-4" />
+                            </Button>
+                            <Input
+                              type="number"
+                              min="0"
+                              placeholder="0"
+                              value={quantity || ''}
+                              onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                              className="w-16 text-center border-0 bg-transparent focus:outline-none focus:ring-0"
+                              aria-label={`Cantidad de ${product.name}`}
+                            />
+                            <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
+
+                          <div className="flex flex-col items-center sm:hidden gap-2 w-full">
+                            <Input
+                              type="number"
+                              min="0"
+                              placeholder="0"
+                              value={quantity || ''}
+                              onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                              className="w-full max-w-[120px] text-center mx-auto border-0 bg-transparent focus:outline-none focus:ring-0"
+                              aria-label={`Cantidad de ${product.name}`}
+                            />
+                            <div className="flex gap-2 justify-center w-full">
+                              <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
+                                <Minus className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
+                                <Plus className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    {quantity > 0 && (
+                      <p className="text-sm text-primary font-medium">
+                        Subtotal: ${((price ?? 0) * quantity).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {displayedProducts.map((product) => {
             const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
             const quantity = selectedProducts[product.id] || 0
 
             return (
               <div
-                key={product.id}
-                className={`border rounded-lg p-3 transition-all ${
-                  quantity > 0 ? 'border-primary bg-primary/5 shadow-md' : 'border-border'
-                }`}
-                >
-                {product.image_url && (
-                  <div className="cursor-pointer relative" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
-                    <LazyImage
-                      src={product.image_url}
-                      alt={product.name}
-                      className="w-full h-28 md:h-40 object-cover rounded-lg mb-3"
-                      placeholder={<div className="w-full h-28 md:h-40 bg-muted/30 rounded-lg mb-3" />}
-                    />
+                  key={product.id}
+                  className={`relative rounded-lg overflow-hidden transition-all ${
+                    quantity > 0 ? 'ring-2 ring-primary shadow-md' : ''
+                  }`}
+                  >
+                  {product.image_url ? (
+                    <div className="relative cursor-pointer" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
+                      <LazyImage
+                        src={product.image_url}
+                        alt={product.name}
+                        className="w-full h-40 md:h-56 object-cover"
+                        placeholder={<div className="w-full h-40 md:h-56 bg-muted/30" />}
+                      />
 
-                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white text-[11px] md:text-sm px-2 py-0.5 rounded-md flex items-center gap-1">
-                      <Maximize className="h-3 w-3" />
-                      <span className="whitespace-nowrap">Toca para ampliar</span>
-                    </div>
-                  </div>
-                )}
-                <div className="space-y-2">
-                  <h3 className="font-semibold text-sm md:text-lg truncate">{product.name}</h3>
-                  {product.description && (
-                    <p className="text-xs text-muted-foreground line-clamp-2">
-                      {product.description}
-                    </p>
-                  )}
-                  <div className="w-full">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                      <div className="mb-2 text-center sm:text-left sm:mb-0">
-                        <p className="text-xl md:text-2xl font-bold text-primary">
-                          ${price?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}
-                        </p>
-                        {formType === 'normal' && product.price_wholesale && product.price_wholesale < product.price_normal && (
-                          <p className="text-sm text-muted-foreground">
-                            Por mayor: ${product.price_wholesale.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                          </p>
-                        )}
-                      </div>
+                      {/* degradado negro de abajo hacia arriba */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/60 to-transparent pointer-events-none" />
 
-                      <div className="flex items-center">
-                        <div className="hidden sm:flex items-center gap-2">
-                          <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
-                            <Minus className="h-4 w-4" />
-                          </Button>
-                          <Input
-                            type="number"
-                            min="0"
-                            placeholder="0"
-                            value={quantity || ''}
-                            onChange={(e) => handleQuantityChange(product.id, e.target.value)}
-                            className="w-16 text-center border-0 bg-transparent focus:outline-none focus:ring-0"
-                            aria-label={`Cantidad de ${product.name}`}
-                          />
-                          <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
-                            <Plus className="h-4 w-4" />
-                          </Button>
-                        </div>
-
-                        <div className="flex flex-col items-center sm:hidden gap-2 w-full">
-                          <Input
-                            type="number"
-                            min="0"
-                            placeholder="0"
-                            value={quantity || ''}
-                            onChange={(e) => handleQuantityChange(product.id, e.target.value)}
-                            className="w-full max-w-[120px] text-center mx-auto border-0 bg-transparent focus:outline-none focus:ring-0"
-                            aria-label={`Cantidad de ${product.name}`}
-                          />
-                          <div className="flex gap-2 justify-center w-full">
-                            <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
-                              <Minus className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
-                              <Plus className="h-4 w-4" />
-                            </Button>
+                      {/* contenido superpuesto (nombre, precio y controles) */}
+                        <div className="absolute inset-0 p-3 text-white flex flex-row flex-wrap items-end justify-between gap-2">
+                          <div className="flex-1 flex items-end">
+                            <h3 className="text-xl">{product.name}</h3>
                           </div>
+
+                        <div className="flex-shrink-0 text-right">
+                          <div className="mt-2 flex items-center justify-end">
+                            <div
+                              className="inline-flex items-center gap-0.5 bg-black/30 rounded-md p-1"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <input
+                                type="number"
+                                min="0"
+                                value={quantity || ''}
+                                onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-10 text-center bg-transparent text-white text-sm border-0 outline-none"
+                                aria-label={`Cantidad de ${product.name}`}
+                              />
+
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); decrementQuantity(product.id) }}
+                                aria-label={`Disminuir cantidad de ${product.name}`}
+                                className="p-1 bg-transparent border border-border rounded-md text-white flex items-center justify-center"
+                              >
+                                <Minus className="h-3 w-3" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); incrementQuantity(product.id) }}
+                                aria-label={`Aumentar cantidad de ${product.name}`}
+                                className="p-1 bg-transparent border border-border rounded-md text-white flex items-center justify-center"
+                              >
+                                <Plus className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="mt-2 text-2xl font-semibold">${price?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}</div>
                         </div>
                       </div>
+                      {/* subtle enlarge icon */}
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); setPreviewProduct(product); setIsPreviewOpen(true) }}
+                        className="absolute top-3 right-3 bg-black/30 rounded-full p-1"
+                        aria-label={`Ampliar ${product.name}`}
+                      >
+                        <Maximize className="h-4 w-4 text-white/80" />
+                      </button>
                     </div>
-                  </div>
-                  {quantity > 0 && (
-                    <p className="text-sm text-primary font-medium">
-                      Subtotal: ${((price ?? 0) * quantity).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                    </p>
+                  ) : (
+                    // fallback cuando no hay imagen: mantener layout simple
+                    <div className="p-3 border border-border rounded-lg">
+                      <h3 className="font-semibold">{product.name}</h3>
+                      {product.description && <p className="text-sm text-muted-foreground">{product.description}</p>}
+                      <div className="mt-2 text-xl font-bold">${price?.toLocaleString('es-CO') || '0'}</div>
+                    </div>
                   )}
                 </div>
-              </div>
             )
           })}
-        </div>
+          </div>
+        )}
         {/* sentinel div (kept for layout but nouantitr observed) */}
         <div ref={sentinelRef} className="h-1" />
 

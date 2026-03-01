@@ -65,6 +65,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       delivery_price: existingForm.delivery_price || 0,
       show_payment_proof: existingForm.show_payment_proof ?? true,
       is_active: existingForm.is_active,
+      default_view_mode: existingForm.default_view_mode ?? 'grid',
       whatsapp_message_template: existingForm.whatsapp_message_template || 'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?',
     } : {
       type: 'normal' as const,
@@ -74,6 +75,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       delivery_price: 0,
       show_payment_proof: true,
       is_active: true,
+      default_view_mode: 'grid' as const,
       whatsapp_message_template: 'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?',
       description: '',
     },
@@ -188,6 +190,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             delivery_price: data.delivery_price,
             show_payment_proof: data.show_payment_proof,
             is_active: data.is_active,
+            default_view_mode: data.default_view_mode,
             whatsapp_message_template: data.whatsapp_message_template,
           })
           .eq('id', existingForm.id)
@@ -270,6 +273,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             wholesale_min_total_quantity: data.type === 'wholesale' ? data.wholesale_min_total_quantity : null,
             gdrive_folder_id: data.gdrive_folder_id || null,
             delivery_price: data.delivery_price,
+            default_view_mode: data.default_view_mode,
             show_payment_proof: data.show_payment_proof,
             is_active: data.is_active,
             whatsapp_message_template: data.whatsapp_message_template,
@@ -349,7 +353,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                 <CardDescription>Define las propiedades básicas del formulario</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-4 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="name">Nombre del Formulario *</Label>
                     <Input
@@ -395,7 +399,23 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                     </Select>
                   </div>
 
-                  <div className="space-y-2 col-span-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="default_view_mode">Vista por defecto</Label>
+                    <Select
+                      value={watch('default_view_mode')}
+                      onValueChange={(value: any) => setValue('default_view_mode', value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="grid">Cuadrícula</SelectItem>
+                        <SelectItem value="list">Lista</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2 col-span-4">
                     <Label htmlFor="description">Descripción (opcional)</Label>
                     <Textarea
                       id="description"

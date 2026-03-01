@@ -633,6 +633,7 @@ export function PublicOrderForm({ form, fields }: PublicOrderFormProps) {
               wholesaleMinQuantity={form.wholesale_min_total_quantity}
               totalQuantity={totalQuantity}
               onProductsChange={handleProductsChange}
+              initialViewMode={form.default_view_mode ?? 'grid'}
             />
           )}
 
