@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
 import { Loader2, Plus, Trash2, Eye, Lock, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -88,6 +89,10 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
 
   const formType = watch('type')
   const formName = watch('name')
+
+  const descriptionHtml = watch('description') || ''
+  const stripHtml = (html: string) => html.replace(/<[^>]*>/g, '')
+  const descriptionCount = stripHtml(descriptionHtml).length
 
   const generateSlug = (name: string) => {
     return name
@@ -417,15 +422,25 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
 
                   <div className="space-y-2 col-span-4">
                     <Label htmlFor="description">Descripción (opcional)</Label>
-                    <Textarea
-                      id="description"
+                    <RichTextEditor
+                      value={watch('description') || ''}
+                      onChange={(html) => {
+                        const plain = stripHtml(html)
+                        if (plain.length <= 2000) {
+                          setValue('description', html)
+                        }
+                      }}
                       placeholder="Descripción breve del formulario para tus clientes"
-                      rows={3}
-                      {...register('description')}
                     />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {descriptionCount}/2000 caracteres
+                    </p>
                     {errors.description && (
                       <p className="text-sm text-red-500">{errors.description.message}</p>
                     )}
+                    <p className="text-xs text-muted-foreground">
+                      Puedes usar negrita, cursiva, subrayado, enlaces e imágenes
+                    </p>
                   </div>
 
                   <div className="space-y-2">

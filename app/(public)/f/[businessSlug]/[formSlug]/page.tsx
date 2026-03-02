@@ -68,8 +68,9 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
       const window = new JSDOM('').window as any
       const DOMPurify = createDOMPurify(window)
       sanitizedDescription = DOMPurify.sanitize(form.description as string, {
-        ALLOWED_TAGS: ['p','br','strong','em','b','i','ul','ol','li','a','h2','h3','h4','code','pre'],
-        ALLOWED_ATTR: ['href','target','rel']
+        ALLOWED_TAGS: ['img','p','br','strong','em','b','i','u','ul','ol','li','a','h2','h3','h4','code','pre'],
+        ALLOWED_ATTR: ['href','target','rel', 'src', 'width', 'height', 'style', 'alt'],
+        ADD_ATTR: ['target'],
       })
     } catch (e) {
       sanitizedDescription = null

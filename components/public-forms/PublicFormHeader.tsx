@@ -82,7 +82,10 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
           {open && (
             <div className="mt-3 text-sm text-muted-foreground text-left">
               {sanitizedDescription ? (
-                <div dangerouslySetInnerHTML={{ __html: sanitizedDescription }} />
+                <div 
+                  className="prose prose-sm max-w-none [&_a]:text-primary [&_a]:underline [&_img]:inline-block [&_img]:align-middle" 
+                  dangerouslySetInnerHTML={{ __html: sanitizedDescription }} 
+                />
               ) : (
                 rawDescription && (
                   <div>

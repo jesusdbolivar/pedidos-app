@@ -20,7 +20,7 @@ export const formTemplateSchema = z.object({
   is_active: z.boolean().default(true),
   default_view_mode: z.enum(['grid', 'list']).default('grid'),
   whatsapp_message_template: z.string().optional().nullable(),
-  description: z.string().max(1000, 'La descripción no puede exceder 1000 caracteres').optional().nullable(),
+  description: z.string().max(2000, 'La descripción no puede exceder 2000 caracteres').optional().nullable(),
 })
 
 export const formFieldSchema = z.object({

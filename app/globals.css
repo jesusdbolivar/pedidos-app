@@ -125,6 +125,39 @@
   }
 }
 
+/* Estilos para el editor de texto enriquecido */
+.ProseMirror {
+  @apply outline-none;
+}
+
+.ProseMirror p {
+  @apply my-2;
+}
+
+.ProseMirror strong,
+.ProseMirror b {
+  @apply font-bold;
+}
+
+.ProseMirror em,
+.ProseMirror i {
+  @apply italic;
+}
+
+.ProseMirror u {
+  @apply underline;
+}
+
+.ProseMirror a {
+  @apply text-primary underline cursor-pointer;
+}
+
+.ProseMirror img {
+  @apply inline-block align-middle;
+  width: 16px !important;
+  height: 16px !important;
+}
+
 /* Animación para nuevos pedidos: palpitación suave + cambio de color (prende/apaga) */
 @keyframes order-pulse-shadow {
   0% { box-shadow: 0 0 0 0 rgba(0,0,0, 0); }
