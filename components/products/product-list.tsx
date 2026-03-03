@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import type { Product } from '@/types/database'
@@ -12,13 +12,17 @@ import {
 } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreVertical, Pencil, Trash2, Package, Grid3x3, List, Plus, Minus, GripVertical } from 'lucide-react'
+import { MoreVertical, Pencil, Trash2, Package, Grid3x3, List, Plus, Minus, GripVertical, ChevronDown, ChevronUp } from 'lucide-react'
 import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -28,12 +32,160 @@ import { Pagination } from '@/components/ui/pagination'
 import { createClient } from '@/lib/supabase/client'
 import type { FormTemplate } from '@/types/database'
 
+// component for managing categories so typing inside modal doesn't rerender the entire product list
+interface CategoryManagerProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  categories: { id: string; name: string }[]
+  setCategories: React.Dispatch<React.SetStateAction<{ id: string; name: string }[]>>
+  loadProductCategoriesMap: () => Promise<void>
+  businessId: string
+}
+
+function CategoryManager({ open, onOpenChange, categories, setCategories, loadProductCategoriesMap, businessId }: CategoryManagerProps) {
+  const [newCatName, setNewCatName] = useState('')
+  const [editingCatId, setEditingCatId] = useState<string | null>(null)
+  const [editingCatName, setEditingCatName] = useState('')
+  const [modalLoading, setModalLoading] = useState(false)
+
+  const createCategory = async () => {
+    if (!newCatName.trim()) return toast.error('El nombre de la categoría no puede estar vacío')
+    setModalLoading(true)
+    try {
+      const res = await fetch('/api/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ business_id: businessId, name: newCatName.trim() }) })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json?.error || 'Error creating category')
+      const created = json.category
+      setCategories(s => {
+        const next = [...s, created]
+        next.sort((a, b) => a.name.localeCompare(b.name))
+        return next
+      })
+      setNewCatName('')
+      await loadProductCategoriesMap()
+      toast.success('Categoría creada')
+    } catch (e) {
+      console.error('Error creating category', e)
+      toast.error(e instanceof Error ? e.message : 'Error creando categoría')
+    } finally { setModalLoading(false) }
+  }
+
+  const startEdit = (id: string, name: string) => { setEditingCatId(id); setEditingCatName(name) }
+  const cancelEdit = () => { setEditingCatId(null); setEditingCatName('') }
+
+  const confirmEdit = async () => {
+    if (!editingCatId) return
+    if (!editingCatName.trim()) return toast.error('El nombre no puede estar vacío')
+    setModalLoading(true)
+    try {
+      const res = await fetch(`/api/categories/${editingCatId}?id=${editingCatId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: editingCatName.trim() }) })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json?.error || 'Error updating category')
+      const updated = json.category
+      setCategories(s => {
+        const next = s.map(c => c.id === updated.id ? updated : c)
+        next.sort((a, b) => a.name.localeCompare(b.name))
+        return next
+      })
+      setEditingCatId(null)
+      setEditingCatName('')
+      toast.success('Categoría actualizada')
+    } catch (e) {
+      console.error('Error updating category', e)
+      toast.error(e instanceof Error ? e.message : 'Error actualizando categoría')
+    } finally { setModalLoading(false) }
+  }
+
+  const deleteCategory = async (id: string, name: string) => {
+    if (!confirm(`¿Eliminar categoría '${name}'? Los productos asociados no serán eliminados.`)) return
+    setModalLoading(true)
+    try {
+      const res = await fetch(`/api/categories/${id}?id=${id}`, { method: 'DELETE' })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json?.error || 'Error deleting category')
+      setCategories(s => s.filter(c => c.id !== id))
+      await loadProductCategoriesMap()
+      toast.success('Categoría eliminada')
+    } catch (e) {
+      console.error('Error deleting category', e)
+      toast.error(e instanceof Error ? e.message : 'Error eliminando categoría')
+    } finally { setModalLoading(false) }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[70vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Categorías</DialogTitle>
+          <div className="mt-2 w-full">
+            <div className="flex gap-2">
+              <Input placeholder="Nueva categoría" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} />
+              <Button onClick={createCategory} disabled={modalLoading}>+ Crear categoría</Button>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <div className="mt-4">
+          {categories.length === 0 ? (
+            <div className="text-sm text-muted-foreground">No hay categorías creadas. Crea la primera.</div>
+          ) : (
+            <div className="space-y-2">
+              <div className="max-h-[50vh] overflow-y-auto space-y-2 pr-2">
+                {categories.map((c) => (
+                  <div key={c.id} className="flex items-center justify-between border rounded p-2">
+                    <div>
+                      {editingCatId === c.id ? (
+                        <Input value={editingCatName} onChange={(e) => setEditingCatName(e.target.value)} />
+                      ) : (
+                        <div className="font-medium">{c.name}</div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {editingCatId === c.id ? (
+                        <>
+                          <Button size="sm" onClick={confirmEdit} disabled={modalLoading}>Confirmar</Button>
+                          <Button size="sm" variant="outline" onClick={cancelEdit} disabled={modalLoading}>Cancelar</Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button size="sm" variant="ghost" onClick={() => startEdit(c.id, c.name)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => deleteCategory(c.id, c.name)}>
+                            <Trash2 className="h-4 w-4 text-red-600" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cerrar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 interface ProductListProps {
   products: Product[]
   businessId: string
 }
 
 export function ProductList({ products, businessId }: ProductListProps) {
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null)
+  const [assignOpen, setAssignOpen] = useState(false)
+  const [assignCategoryId, setAssignCategoryId] = useState<string | null>(null)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [productCategoriesMap, setProductCategoriesMap] = useState<Record<string, string[]>>({})
 
   function SortableProduct({ id, children }: { id: string; children: React.ReactNode }) {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id })
@@ -43,11 +195,19 @@ export function ProductList({ products, businessId }: ProductListProps) {
     }
 
     return (
-      <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+      <div
+        ref={setNodeRef}
+        style={{ ...style, touchAction: 'none', userSelect: 'none' }}
+        className="touch-none select-none"
+        {...attributes}
+        {...listeners}
+        aria-describedby="DndDescribedBy"
+      >
         {children}
       </div>
     )
   }
+
   const [productToDelete, setProductToDelete] = useState<Product | null>(null)
   const [productToEdit, setProductToEdit] = useState<Product | null>(null)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
@@ -58,12 +218,23 @@ export function ProductList({ products, businessId }: ProductListProps) {
   const [selectedFormId, setSelectedFormId] = useState<string | null>(null)
   const [positionsMap, setPositionsMap] = useState<Record<string, number | null>>({})
   const [stagedPositionsMap, setStagedPositionsMap] = useState<Record<string, number | null>>({})
+  const [formDropdownOpen, setFormDropdownOpen] = useState(false)
+  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false)
   const supabase = createClient()
   const router = useRouter()
 
   const [localProducts, setLocalProducts] = useState<Product[]>(products || [])
   const [loadingIds, setLoadingIds] = useState<Record<string, boolean>>({})
   const [savingPositions, setSavingPositions] = useState(false)
+
+  // Helper function to preserve scroll position during state updates
+  const preserveScrollAndUpdate = (updateFn: () => void) => {
+    const scrollY = window.scrollY
+    updateFn()
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: scrollY, behavior: 'instant' })
+    })
+  }
 
   useEffect(() => {
     if (!products) return
@@ -101,7 +272,40 @@ export function ProductList({ products, businessId }: ProductListProps) {
         console.error('Error fetching forms for product list', e)
       }
     })()
+    // load categories
+    ;(async () => {
+      try {
+        const res = await fetch(`/api/categories?business_id=${encodeURIComponent(businessId)}`)
+        if (!res.ok) throw new Error('Error fetching categories')
+        const json = await res.json()
+        setCategories(json.categories || [])
+      } catch (e) {
+        console.error('Error fetching categories', e)
+      }
+    })()
   }, [businessId])
+
+  // load product->categories mapping
+  const loadProductCategoriesMap = async () => {
+    try {
+      const res = await fetch(`/api/product-categories?business_id=${encodeURIComponent(businessId)}`)
+      if (!res.ok) throw new Error('Error fetching product-categories')
+      const json = await res.json()
+      const pairs = json.pairs || []
+      const map: Record<string, string[]> = {}
+      pairs.forEach((p: any) => {
+        const prod = p.product_id
+        const cid = p.category_id
+        if (!map[prod]) map[prod] = []
+        map[prod].push(cid)
+      })
+      setProductCategoriesMap(map)
+    } catch (e) {
+      console.error('Error loading product categories map', e)
+    }
+  }
+
+  useEffect(() => { loadProductCategoriesMap() }, [businessId])
 
   // Fetch positions for selected form
   useEffect(() => {
@@ -158,9 +362,18 @@ export function ProductList({ products, businessId }: ProductListProps) {
 
   // Calcular paginación usando el estado local que se actualiza tras cambios
   const filteredProducts = useMemo(() => {
-    if (!selectedFormId) return localProducts
-    return localProducts.filter(p => !p.form_template_ids || p.form_template_ids.length === 0 || p.form_template_ids.includes(selectedFormId))
-  }, [localProducts, selectedFormId])
+    let list = localProducts
+    if (selectedFormId) {
+      list = list.filter(p => !p.form_template_ids || p.form_template_ids.length === 0 || p.form_template_ids.includes(selectedFormId))
+    }
+    if (selectedCategoryId) {
+      list = list.filter(p => {
+        const assigned = productCategoriesMap[p.id] || []
+        return assigned.includes(selectedCategoryId)
+      })
+    }
+    return list
+  }, [localProducts, selectedFormId, selectedCategoryId, productCategoriesMap])
 
   const totalPages = Math.ceil(filteredProducts.length / pageSize)
   const paginatedProducts = useMemo(() => {
@@ -221,10 +434,14 @@ export function ProductList({ products, businessId }: ProductListProps) {
 
         const newMap: Record<string, number | null> = {}
         newIds.forEach((id, i) => { newMap[id] = i })
-        setStagedPositionsMap(newMap)
-
+        
         const updated = newIds.map(id => ordered.find(p => p.id === id)!).filter(Boolean as any)
-        setLocalProducts(updated)
+        
+        preserveScrollAndUpdate(() => {
+          setStagedPositionsMap(newMap)
+          setLocalProducts(updated)
+        })
+        
         toast.success('Posición ajustada (sin guardar)')
       } else {
         const { error } = await supabase
@@ -244,7 +461,10 @@ export function ProductList({ products, businessId }: ProductListProps) {
           if (ai !== bi) return ai - bi
           return a.name.localeCompare(b.name)
         })
-        setLocalProducts(updated)
+        
+        preserveScrollAndUpdate(() => {
+          setLocalProducts(updated)
+        })
       }
 
       if (!selectedFormId) {
@@ -280,8 +500,11 @@ export function ProductList({ products, businessId }: ProductListProps) {
     // Rebuild ordered products array
     const ordered = newIds.map(id => localProducts.find(p => p.id === id)!).filter(Boolean as any)
 
-    setStagedPositionsMap(newMap)
-    setLocalProducts(ordered)
+    preserveScrollAndUpdate(() => {
+      setStagedPositionsMap(newMap)
+      setLocalProducts(ordered)
+    })
+    
     toast.success('Posición ajustada (sin guardar)')
   }
 
@@ -361,22 +584,101 @@ export function ProductList({ products, businessId }: ProductListProps) {
     toast.success('Cambios descartados')
   }
 
+
+
   return (
     <>
+      {/* Bulk selection toolbar */}
+      {selectedIds.length > 0 && (
+        <div className="mb-4 flex items-center justify-between">
+          <div className="text-sm">{selectedIds.length} seleccionado(s)</div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => setSelectedIds([])}>
+              Deseleccionar todo
+            </Button>
+            <select value={assignCategoryId ?? ''} onChange={(e) => setAssignCategoryId(e.target.value || null)} className="border rounded px-2 py-1 text-sm">
+              <option value="">Seleccionar categoría...</option>
+              {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <Button size="sm" onClick={async () => {
+              if (!assignCategoryId) return
+              try {
+                const pairs = selectedIds.map(id => ({ product_id: id, category_id: assignCategoryId }))
+                const res = await fetch('/api/product-categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pairs }) })
+                const json = await res.json()
+                if (!res.ok) throw new Error(json?.error || 'Error assigning categories')
+                // reload mapping so filters reflect new assignments
+                await loadProductCategoriesMap()
+                setSelectedIds([])
+                setAssignCategoryId(null)
+                router.refresh()
+              } catch (e) {
+                console.error('Error assigning categories', e)
+                toast.error(e instanceof Error ? e.message : 'Error asignando categoría')
+              }
+            }}>Asignar categoría</Button>
+          </div>
+        </div>
+      )}
       {/* Filter by form + Toggle View Mode */}
+      {/* Category filter removed from top; replaced with dropdown next to Formulario select below */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <label className="text-sm text-muted-foreground">Formulario:</label>
-          <select
-            value={selectedFormId ?? ''}
-            onChange={(e) => setSelectedFormId(e.target.value || null)}
-            className="border rounded px-2 py-1 text-sm"
-          >
-            <option value="">Todos</option>
-            {formsList.map(f => (
-              <option key={f.id} value={f.id}>{f.name}</option>
-            ))}
-          </select>
+          <div>
+            <DropdownMenu open={formDropdownOpen} onOpenChange={setFormDropdownOpen}>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline" className="flex items-center gap-2">
+                  {selectedFormId ? (formsMap[selectedFormId] || 'Formulario') : 'Formulario'}
+                  {formDropdownOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={() => setSelectedFormId(null)}>Todos</DropdownMenuItem>
+                {formsList.map(f => (
+                  <DropdownMenuItem key={f.id} onClick={() => setSelectedFormId(s => s === f.id ? null : f.id)}>{f.name}</DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          {/* Categories dropdown next to the form selector */}
+          <div className="ml-2">
+            <DropdownMenu open={categoryDropdownOpen} onOpenChange={setCategoryDropdownOpen}>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline" className="flex items-center gap-2">
+                  {selectedCategoryId ? (categories.find(c => c.id === selectedCategoryId)?.name || 'Categorías') : 'Categorías'}
+                  {categoryDropdownOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <div className="p-3 max-h-64 w-56 overflow-auto">
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      className={`px-3 py-1 rounded-full text-sm w-full text-left ${selectedCategoryId === null ? 'bg-primary text-white' : 'bg-muted/20'}`}
+                      onClick={() => { setSelectedCategoryId(null); setCategoryDropdownOpen(false) }}
+                    >
+                      Todas
+                    </button>
+
+                    {categories.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={`px-3 py-1 rounded-full text-sm w-full text-left ${selectedCategoryId === c.id ? 'bg-primary text-white' : 'bg-muted/20'}`}
+                        onClick={() => { setSelectedCategoryId(s => s === c.id ? null : c.id); setCategoryDropdownOpen(false) }}
+                      >
+                        {c.name}
+                      </button>
+                    ))}
+
+                    <div className="pt-2 border-t">
+                      <DropdownMenuItem onClick={() => { setModalOpen(true); setCategoryDropdownOpen(false) }}>Gestionar categorías</DropdownMenuItem>
+                    </div>
+                  </div>
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
 
         <div className="flex items-center gap-3">
@@ -412,17 +714,31 @@ export function ProductList({ products, businessId }: ProductListProps) {
         </div>
       </div>
 
+      {/* Categories management modal */}
+      <CategoryManager
+        open={modalOpen}
+        onOpenChange={(o) => setModalOpen(o)}
+        categories={categories}
+        setCategories={setCategories}
+        loadProductCategoriesMap={loadProductCategoriesMap}
+        businessId={businessId}
+      />
+
       {/* Grid View */}
       {viewMode === 'grid' && (
-        <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <DndContext sensors={sensors} onDragEnd={handleDragEnd} autoScroll={false}>
         <SortableContext items={localProducts.map(p => p.id)}>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {paginatedProducts.map((product) => (
             <SortableProduct key={product.id} id={product.id}>
-              <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-grab active:cursor-grabbing">
+              <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-grab active:cursor-grabbing relative">
             <CardHeader className="p-0">
               {product.image_url ? (
-                <div className="h-48 w-full bg-slate-100 overflow-hidden">
+                <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
+                  <Checkbox className="absolute top-2 left-2 z-20" checked={selectedIds.includes(product.id)} onCheckedChange={(checked) => {
+                    if (checked) setSelectedIds(s => Array.from(new Set([...s, product.id])))
+                    else setSelectedIds(s => s.filter(id => id !== product.id))
+                  }} onMouseDown={(e)=>e.preventDefault()} />
                   <img
                     src={product.image_url}
                     alt={product.name}
@@ -430,7 +746,11 @@ export function ProductList({ products, businessId }: ProductListProps) {
                   />
                 </div>
               ) : (
-                <div className="h-48 w-full bg-slate-100 flex items-center justify-center">
+                <div className="relative h-48 w-full bg-slate-100 flex items-center justify-center">
+                  <Checkbox className="absolute top-2 left-2 z-20" checked={selectedIds.includes(product.id)} onCheckedChange={(checked) => {
+                    if (checked) setSelectedIds(s => Array.from(new Set([...s, product.id])))
+                    else setSelectedIds(s => s.filter(id => id !== product.id))
+                  }} onMouseDown={(e)=>e.preventDefault()} />
                   <Package className="h-12 w-12 text-slate-400" />
                 </div>
               )}
@@ -439,9 +759,9 @@ export function ProductList({ products, businessId }: ProductListProps) {
               <div className="flex items-start justify-between mb-2">
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-semibold text-lg flex items-center gap-2">
+                      <h3 className="font-semibold text-lg flex items-center gap-2">
                       {product.name}
-                      <GripVertical className="h-4 w-4 text-slate-400" />
+                      <GripVertical onMouseDown={(e) => e.preventDefault()} className="h-4 w-4 text-slate-400" />
                     </h3>
                     {((stagedPositionsMap[product.id] ?? product.order_index) !== undefined) && ((stagedPositionsMap[product.id] ?? product.order_index) !== null) && (
                       <Badge variant="secondary">Pos: {stagedPositionsMap[product.id] ?? product.order_index}</Badge>
@@ -535,13 +855,17 @@ export function ProductList({ products, businessId }: ProductListProps) {
 
       {/* List View */}
       {viewMode === 'list' && (
-        <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <DndContext sensors={sensors} onDragEnd={handleDragEnd} autoScroll={false}>
         <SortableContext items={localProducts.map(p => p.id)}>
           <div className="space-y-4">
             {paginatedProducts.map((product) => (
               <SortableProduct key={product.id} id={product.id}>
                 <Card className="hover:shadow-lg transition-shadow cursor-grab active:cursor-grabbing">
-              <div className="flex">
+              <div className="flex relative">
+                    <Checkbox className="absolute top-2 left-2 z-20" checked={selectedIds.includes(product.id)} onCheckedChange={(checked) => {
+                      if (checked) setSelectedIds(s => Array.from(new Set([...s, product.id])))
+                      else setSelectedIds(s => s.filter(id => id !== product.id))
+                    }} onMouseDown={(e)=>e.preventDefault()} />
                 {product.image_url ? (
                   <div className="h-32 w-32 flex-shrink-0 bg-slate-100 overflow-hidden">
                     <img
@@ -562,7 +886,7 @@ export function ProductList({ products, businessId }: ProductListProps) {
                         <div className="flex items-center gap-2">
                           <h3 className="font-semibold text-lg flex items-center gap-2">
                             {product.name}
-                            <GripVertical className="h-4 w-4 text-slate-400" />
+                            <GripVertical onMouseDown={(e) => e.preventDefault()} className="h-4 w-4 text-slate-400" />
                           </h3>
                           {((stagedPositionsMap[product.id] ?? product.order_index) !== undefined) && ((stagedPositionsMap[product.id] ?? product.order_index) !== null) && (
                             <Badge variant="secondary" className="mt-0.5">Pos: {stagedPositionsMap[product.id] ?? product.order_index}</Badge>
@@ -665,7 +989,8 @@ export function ProductList({ products, businessId }: ProductListProps) {
         product={productToEdit}
         businessId={businessId}
         open={!!productToEdit}
-        onOpenChange={(open: boolean) => !open && setProductToEdit(null)}
+          onOpenChange={(open: boolean) => !open && setProductToEdit(null)}
+          onSaved={async () => { await loadProductCategoriesMap() }}
       />
     </>
   )

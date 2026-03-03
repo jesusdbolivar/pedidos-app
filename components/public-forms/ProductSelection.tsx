@@ -5,11 +5,16 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
-import { Package, Search, X, Plus, Minus, Maximize, Loader2, List, LayoutGrid } from 'lucide-react'
+import { Package, Search, X, Plus, Minus, Maximize, Loader2, List, LayoutGrid, ChevronDown, ChevronUp } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { useInfiniteProducts } from '@/hooks/useInfiniteProducts'
 import { Button } from '@/components/ui/button'
 import { LazyImage } from '../ui/LazyImage'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+} from '@/components/ui/dropdown-menu'
 
 interface ProductSelectionProps {
   // instead of receiving an array, we fetch them lazily using a custom hook
@@ -56,6 +61,13 @@ export function ProductSelection({
     if (initialViewMode) setViewMode(initialViewMode)
   }, [initialViewMode])
   // hook for infinite loading
+
+  // categories for filter
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
+  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false)
+
+  // hook for infinite loading (depends on selectedCategory)
   const {
     products,
     hasMore,
@@ -64,7 +76,29 @@ export function ProductSelection({
     loadMore,
     search: doSearch,
     total,
-  } = useInfiniteProducts({ businessId, formTemplateId })
+  } = useInfiniteProducts({ businessId, formTemplateId, categoryId: selectedCategory })
+
+  // refetch products when selectedCategory changes
+  useEffect(() => {
+    // re-init product hook when category toggles
+    init()
+  }, [selectedCategory])
+
+  // fetch categories for this business
+  useEffect(() => {
+    let mounted = true
+    ;(async () => {
+      try {
+        const res = await fetch(`/api/categories?business_id=${encodeURIComponent(businessId)}`)
+        if (!res.ok) throw new Error('Error fetching categories')
+        const json = await res.json()
+        if (mounted) setCategories(json.categories || [])
+      } catch (err) {
+        console.error('Error loading categories', err)
+      }
+    })()
+    return () => { mounted = false }
+  }, [businessId])
 
   const sentinelRef = useRef<HTMLDivElement>(null)
 
@@ -318,6 +352,56 @@ export function ProductSelection({
       </CardHeader>
       <CardContent>
         <div className="mb-4">
+          {/* Category filter dropdown */}
+          {categories.length > 0 && (
+            <div className="mb-3">
+              <DropdownMenu open={categoryDropdownOpen} onOpenChange={setCategoryDropdownOpen}>
+                <DropdownMenuTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    className="w-full sm:w-auto flex items-center justify-between gap-2 px-4 py-2 h-auto min-h-[44px] text-sm md:text-base font-medium shadow-sm hover:shadow-md transition-all"
+                  >
+                    <span className="truncate">
+                      {selectedCategory ? (categories.find(c => c.id === selectedCategory)?.name || 'Categorías') : 'Todas las categorías'}
+                    </span>
+                    {categoryDropdownOpen ? <ChevronUp className="h-4 w-4 flex-shrink-0" /> : <ChevronDown className="h-4 w-4 flex-shrink-0" />}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-[calc(100vw-2rem)] sm:w-64 md:w-72 max-w-sm">
+                  <div className="p-2 max-h-[60vh] sm:max-h-80 overflow-y-auto">
+                    <div className="flex flex-col gap-1">
+                      <button
+                        type="button"
+                        className={`px-4 py-2.5 rounded-lg text-sm md:text-base w-full text-left transition-all duration-200 ${
+                          selectedCategory === null 
+                            ? 'bg-primary text-white shadow-sm' 
+                            : 'bg-muted/20 hover:bg-muted/40 hover:shadow-sm'
+                        }`}
+                        onClick={() => { setSelectedCategory(null); setCategoryDropdownOpen(false) }}
+                      >
+                        <span className="font-medium">Todas las categorías</span>
+                      </button>
+
+                      {categories.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          className={`px-4 py-2.5 rounded-lg text-sm md:text-base w-full text-left transition-all duration-200 ${
+                            selectedCategory === c.id 
+                              ? 'bg-primary text-white shadow-sm' 
+                              : 'bg-muted/20 hover:bg-muted/40 hover:shadow-sm'
+                          }`}
+                          onClick={() => { setSelectedCategory(s => s === c.id ? null : c.id); setCategoryDropdownOpen(false) }}
+                        >
+                          <span className="block truncate">{c.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
           {showSearch && (
             <div className="mt-2 relative">
               <Input

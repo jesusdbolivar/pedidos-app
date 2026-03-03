@@ -5,6 +5,7 @@ import type { FormTemplate } from '@/types/database'
 import { useRouter } from 'next/navigation'
 import type { Product } from '@/types/database'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import {
   Dialog,
   DialogContent,
@@ -17,13 +18,18 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
-import { Loader2, Upload } from 'lucide-react'
+import { Loader2, Upload, ChevronDown, ChevronUp } from 'lucide-react'
 import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { productSchema, type ProductFormData } from '@/lib/validations/product'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+} from '@/components/ui/dropdown-menu'
 
 interface EditProductDialogProps {
   product: Product | null
@@ -31,13 +37,21 @@ interface EditProductDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
 }
+ 
+ interface EditProductDialogSavedProps {
+   onSaved?: () => void
+ }
 
-export function EditProductDialog({ product, businessId, open, onOpenChange }: EditProductDialogProps) {
+export function EditProductDialog({ product, businessId, open, onOpenChange, onSaved }: EditProductDialogProps & EditProductDialogSavedProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [forms, setForms] = useState<FormTemplate[]>([])
   const [selectedFormIds, setSelectedFormIds] = useState<string[]>([])
+  const [formsDropdownOpen, setFormsDropdownOpen] = useState(false)
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
+  const [catQuery, setCatQuery] = useState('')
   const router = useRouter()
   const supabase = createClient()
 
@@ -65,6 +79,30 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
       setImagePreview(product.image_url)
       setImageFile(null)
       setSelectedFormIds(product.form_template_ids || [])
+      // load categories and assigned categories
+      ;(async () => {
+        try {
+          const res = await fetch(`/api/categories?business_id=${encodeURIComponent(businessId)}`)
+          if (!res.ok) throw new Error('Error fetching categories')
+          const json = await res.json()
+          const cats = json.categories || []
+          setCategories(cats)
+
+          // fetch assigned categories for product
+          const { data: assigned, error: assignedErr } = await supabase
+            .from('product_categories')
+            .select('category_id')
+            .eq('product_id', product.id)
+
+          if (assignedErr) {
+            console.error('Error fetching assigned categories', assignedErr)
+          } else {
+            setSelectedCategoryIds((assigned || []).map((r: any) => r.category_id))
+          }
+        } catch (e) {
+          console.error('Error loading categories', e)
+        }
+      })()
       // Cargar formularios del negocio
       ;(async () => {
         try {
@@ -84,6 +122,8 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
       setImagePreview(null)
       setSelectedFormIds([])
       setForms([])
+      setSelectedCategoryIds([])
+      setCatQuery('')
     }
   }, [product, open, reset])
 
@@ -184,7 +224,39 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
 
       if (error) throw error
 
+      // Synchronize categories: compute existing vs selected
+      try {
+        const { data: existing = [], error: exErr } = await supabase
+          .from('product_categories')
+          .select('category_id')
+          .eq('product_id', product.id)
+
+        if (exErr) {
+          console.error('Error fetching existing product categories', exErr)
+        } else {
+          const existingIds = (existing as any[]).map((r) => r.category_id)
+          const toAdd = selectedCategoryIds.filter(id => !existingIds.includes(id))
+          const toRemove = existingIds.filter(id => !selectedCategoryIds.includes(id))
+
+          if (toAdd.length > 0) {
+            const pairs = toAdd.map(id => ({ product_id: product.id, category_id: id }))
+            const { error: addErr } = await supabase.from('product_categories').upsert(pairs, { onConflict: 'product_id,category_id' })
+            if (addErr) console.error('Error adding categories', addErr)
+          }
+
+          if (toRemove.length > 0) {
+            for (const id of toRemove) {
+              await supabase.from('product_categories').delete().eq('product_id', product.id).eq('category_id', id)
+            }
+          }
+        }
+      } catch (e) {
+        console.error('Error syncing categories', e)
+      }
+
       toast.success('Producto actualizado exitosamente')
+      // Notify parent to refresh mappings if needed
+      try { onSaved && onSaved() } catch (e) { /* ignore */ }
       onOpenChange(false)
       router.refresh()
     } catch (error) {
@@ -328,26 +400,105 @@ export function EditProductDialog({ product, businessId, open, onOpenChange }: E
            </div>
            <div className="px-4 pb-4">
              <div className="space-y-2">
-               <Label>Mostrar en formularios</Label>
-               <p className="text-xs text-muted-foreground">Seleccione en qué formularios debe aparecer este producto. Dejar vacío para mostrar en todos.</p>
-               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 max-h-40 overflow-y-auto">
-                 {forms.length === 0 && (
-                   <div className="text-sm text-muted-foreground">No hay formularios disponibles</div>
+               <Label>Categorías (opcional)</Label>
+               <p className="text-xs text-muted-foreground">Asigna una o varias categorías al producto.</p>
+               <div className="mt-2">
+                 <div className="flex items-center gap-2 flex-wrap mb-2">
+                   {selectedCategoryIds.map((cid) => {
+                     const c = categories.find(x => x.id === cid)
+                     return (
+                       <Badge key={cid} className="inline-flex items-center gap-2">
+                         <span>{c?.name || cid}</span>
+                         <button type="button" onClick={() => setSelectedCategoryIds(s => s.filter(id => id !== cid))} aria-label="Eliminar categoría">✕</button>
+                       </Badge>
+                     )
+                   })}
+                 </div>
+                 <Input
+                   placeholder="Buscar o crear categoría..."
+                   value={catQuery}
+                   onChange={(e) => setCatQuery(e.target.value)}
+                   disabled={isLoading}
+                 />
+                 {catQuery && (
+                   <div className="mt-1 bg-white border rounded shadow-sm p-2 max-h-40 overflow-y-auto">
+                     {(() => {
+                       const q = catQuery.toLowerCase()
+                       const matches = categories.filter(c => c.name.toLowerCase().includes(q) && !selectedCategoryIds.includes(c.id))
+                       return (
+                         <div>
+                           {matches.map(m => (
+                             <div key={m.id} className="py-1 px-2 hover:bg-muted/30 rounded cursor-pointer" onClick={() => { setSelectedCategoryIds(s => Array.from(new Set([...s, m.id]))); setCatQuery('') }}>
+                               {m.name}
+                             </div>
+                           ))}
+                           {matches.length === 0 && (
+                             <div className="py-1 px-2 text-sm text-muted-foreground">No hay coincidencias.</div>
+                           )}
+                           <div className="mt-1 border-t pt-1">
+                             <button type="button" className="text-sm text-primary" onClick={async () => {
+                               try {
+                                 const res = await fetch('/api/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ business_id: businessId, name: catQuery }) })
+                                 const json = await res.json()
+                                 if (!res.ok) throw new Error(json?.error || 'Error creating category')
+                                 const created = json.category
+                                 setCategories(s => Array.from(new Map([...s, created].map(c => [c.id, c])).values()))
+                                 setSelectedCategoryIds(s => Array.from(new Set([...s, created.id])))
+                                 setCatQuery('')
+                               } catch (e) {
+                                 console.error('Error creating category', e)
+                                 toast.error(e instanceof Error ? e.message : 'Error creando categoría')
+                               }
+                             }}>Crear "{catQuery}"</button>
+                           </div>
+                         </div>
+                       )
+                     })()}
+                   </div>
                  )}
-                 {forms.map((f) => (
-                   <label key={f.id} className="inline-flex items-center gap-2 text-sm">
-                     <input
-                       type="checkbox"
-                       checked={selectedFormIds.includes(f.id)}
-                       onChange={(e) => {
-                         if (e.target.checked) setSelectedFormIds((s) => Array.from(new Set([...s, f.id])))
-                         else setSelectedFormIds((s) => s.filter(id => id !== f.id))
-                       }}
-                       disabled={isLoading}
-                     />
-                     <span>{f.name}</span>
-                   </label>
-                 ))}
+               </div>
+
+               <Label className="mt-4">Mostrar en formularios</Label>
+               <p className="text-xs text-muted-foreground">Seleccione en qué formularios debe aparecer este producto. Dejar vacío para mostrar en todos.</p>
+               <div className="mt-2">
+                 <DropdownMenu open={formsDropdownOpen} onOpenChange={setFormsDropdownOpen}>
+                   <DropdownMenuTrigger asChild>
+                     <Button size="sm" variant="outline" className="flex items-center gap-2">
+                       {selectedFormIds.length > 0 ? `${selectedFormIds.length} seleccionado(s)` : 'Formularios'}
+                       {formsDropdownOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                     </Button>
+                   </DropdownMenuTrigger>
+                   <DropdownMenuContent>
+                     <div className="p-3 max-h-64 w-64 overflow-auto">
+                       <div className="flex flex-col gap-2">
+                         <button
+                           type="button"
+                           className={`px-3 py-1 rounded-full text-sm w-full text-left ${selectedFormIds.length === 0 ? 'bg-primary text-white' : 'bg-muted/20'}`}
+                           onClick={() => { setSelectedFormIds([]); setFormsDropdownOpen(false) }}
+                         >
+                           Todos
+                         </button>
+
+                         {forms.length === 0 ? (
+                           <div className="text-sm text-muted-foreground">No hay formularios disponibles</div>
+                         ) : (
+                           forms.map((f) => (
+                             <button
+                               key={f.id}
+                               type="button"
+                               className={`px-3 py-1 rounded-full text-sm w-full text-left ${selectedFormIds.includes(f.id) ? 'bg-primary text-white' : 'bg-muted/20'}`}
+                               onClick={() => {
+                                 setSelectedFormIds(s => s.includes(f.id) ? s.filter(id => id !== f.id) : [...s, f.id])
+                               }}
+                             >
+                               {f.name}
+                             </button>
+                           ))
+                         )}
+                       </div>
+                     </div>
+                   </DropdownMenuContent>
+                 </DropdownMenu>
                </div>
              </div>
            </div>

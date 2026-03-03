@@ -34,8 +34,32 @@ export async function GET(request: NextRequest) {
       .eq('business_id', business_id)
       .eq('is_active', true)
 
+    // If filtering by category, prefetch product ids in that category
+    const category_id = searchParams.get('category_id')
+    let categoryProductIds: string[] | null = null
+    if (category_id) {
+      const { data: pcData, error: pcErr } = await supabase
+        .from('product_categories')
+        .select('product_id')
+        .eq('category_id', category_id)
+
+      if (pcErr) {
+        console.error('Error fetching product_categories for category filter', pcErr)
+      } else {
+        categoryProductIds = (pcData || []).map((r: any) => r.product_id)
+      }
+    }
+
     if (search) {
       query = query.ilike('name', `%${search}%`)
+    }
+
+    if (categoryProductIds) {
+      if (categoryProductIds.length === 0) {
+        // no products in this category
+        return NextResponse.json({ products: [], total: 0, hasMore: false, positions: [] })
+      }
+      query = query.in('id', categoryProductIds)
     }
 
     // apply ordering by the default order_index + name. we'll resort results later

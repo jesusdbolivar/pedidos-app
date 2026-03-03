@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import type { FormTemplate } from '@/types/database'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import {
   Dialog,
   DialogContent,
@@ -17,13 +18,18 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
-import { Plus, Loader2, Upload } from 'lucide-react'
+import { Plus, Loader2, Upload, ChevronDown, ChevronUp } from 'lucide-react'
 import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { productSchema, type ProductFormData } from '@/lib/validations/product'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+} from '@/components/ui/dropdown-menu'
 
 interface CreateProductButtonProps {
   businessId: string
@@ -39,6 +45,10 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [forms, setForms] = useState<FormTemplate[]>([])
   const [selectedFormIds, setSelectedFormIds] = useState<string[]>([])
+  const [formsDropdownOpen, setFormsDropdownOpen] = useState(false)
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
+  const [catQuery, setCatQuery] = useState('')
   const router = useRouter()
   const supabase = createClient()
 
@@ -144,7 +154,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         nextOrderIndex = null
       }
 
-      const { error } = await supabase.from('products').insert({
+      const { data: inserted, error } = await supabase.from('products').insert({
         business_id: businessId,
         name: data.name,
         description: data.description || null,
@@ -154,9 +164,20 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         order_index: nextOrderIndex,
         image_url: imageUrl,
         form_template_ids: selectedFormIds.length > 0 ? selectedFormIds : null,
-      })
+      }).select().maybeSingle()
 
       if (error) throw error
+
+      // Assign categories (if any) to created product
+      if (inserted && selectedCategoryIds.length > 0) {
+        try {
+          const pairs = selectedCategoryIds.map(cid => ({ product_id: inserted.id, category_id: cid }))
+          const { error: relErr } = await supabase.from('product_categories').upsert(pairs, { onConflict: 'product_id,category_id' })
+          if (relErr) console.warn('Error assigning categories', relErr)
+        } catch (e) {
+          console.error('Error assigning categories', e)
+        }
+      }
 
       toast.success('Producto creado exitosamente')
       
@@ -171,6 +192,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
       })
       setImageFile(null)
       setImagePreview(null)
+      setSelectedCategoryIds([])
       
       setOpen(false)
       router.refresh()
@@ -196,6 +218,8 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
       setImageFile(null)
       setImagePreview(null)
       setSelectedFormIds([])
+      setSelectedCategoryIds([])
+      setCatQuery('')
       setForms([])
     }
   }
@@ -213,6 +237,16 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
           setForms((data as any) || [])
         } catch (e) {
           console.error('Error fetching forms', e)
+        }
+      })()
+      ;(async () => {
+        try {
+          const res = await fetch(`/api/categories?business_id=${encodeURIComponent(businessId)}`)
+          if (!res.ok) throw new Error('Error fetching categories')
+          const json = await res.json()
+          setCategories(json.categories || [])
+        } catch (e) {
+          console.error('Error fetching categories', e)
         }
       })()
     }
@@ -361,27 +395,107 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
            </div>
            <div className="px-4 pb-4">
              <div className="space-y-2">
-               <Label>Mostrar en formularios</Label>
-               <p className="text-xs text-muted-foreground">Seleccione en qué formularios debe aparecer este producto. Dejar vacío para mostrar en todos.</p>
-               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 max-h-40 overflow-y-auto">
-                 {forms.length === 0 && (
-                   <div className="text-sm text-muted-foreground">No hay formularios disponibles</div>
-                 )}
-                 {forms.map((f) => (
-                   <label key={f.id} className="inline-flex items-center gap-2 text-sm">
-                     <input
-                       type="checkbox"
-                       checked={selectedFormIds.includes(f.id)}
-                       onChange={(e) => {
-                         if (e.target.checked) setSelectedFormIds((s) => Array.from(new Set([...s, f.id])))
-                         else setSelectedFormIds((s) => s.filter(id => id !== f.id))
-                       }}
-                       disabled={isLoading}
-                     />
-                     <span>{f.name}</span>
-                   </label>
-                 ))}
-               </div>
+                <Label>Categorías (opcional)</Label>
+                <p className="text-xs text-muted-foreground">Asigna una o varias categorías al producto.</p>
+                <div className="mt-2">
+                  <div className="flex items-center gap-2 flex-wrap mb-2">
+                    {selectedCategoryIds.map((cid) => {
+                      const c = categories.find(x => x.id === cid)
+                      return (
+                        <Badge key={cid} className="inline-flex items-center gap-2">
+                          <span>{c?.name || cid}</span>
+                          <button type="button" onClick={() => setSelectedCategoryIds(s => s.filter(id => id !== cid))} aria-label="Eliminar categoría">✕</button>
+                        </Badge>
+                      )
+                    })}
+                  </div>
+                  <Input
+                    placeholder="Buscar o crear categoría..."
+                    value={catQuery}
+                    onChange={(e) => setCatQuery(e.target.value)}
+                    disabled={isLoading}
+                  />
+                  {catQuery && (
+                    <div className="mt-1 bg-white border rounded shadow-sm p-2 max-h-40 overflow-y-auto">
+                      {(() => {
+                        const q = catQuery.toLowerCase()
+                        const matches = categories.filter(c => c.name.toLowerCase().includes(q) && !selectedCategoryIds.includes(c.id))
+                        return (
+                          <div>
+                            {matches.map(m => (
+                              <div key={m.id} className="py-1 px-2 hover:bg-muted/30 rounded cursor-pointer" onClick={() => { setSelectedCategoryIds(s => Array.from(new Set([...s, m.id]))); setCatQuery('') }}>
+                                {m.name}
+                              </div>
+                            ))}
+                            {matches.length === 0 && (
+                              <div className="py-1 px-2 text-sm text-muted-foreground">No hay coincidencias. </div>
+                            )}
+                            {/* Crear nueva categoría */}
+                            <div className="mt-1 border-t pt-1">
+                              <button type="button" className="text-sm text-primary" onClick={async () => {
+                                try {
+                                  const res = await fetch('/api/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ business_id: businessId, name: catQuery }) })
+                                  const json = await res.json()
+                                  if (!res.ok) throw new Error(json?.error || 'Error creating category')
+                                  const created = json.category
+                                  setCategories(s => Array.from(new Map([...s, created].map(c => [c.id, c])).values()))
+                                  setSelectedCategoryIds(s => Array.from(new Set([...s, created.id])))
+                                  setCatQuery('')
+                                } catch (e) {
+                                  console.error('Error creating category', e)
+                                  toast.error(e instanceof Error ? e.message : 'Error creando categoría')
+                                }
+                              }}>Crear "{catQuery}"</button>
+                            </div>
+                          </div>
+                        )
+                      })()}
+                    </div>
+                  )}
+                </div>
+
+                 <Label className="mt-4">Mostrar en formularios</Label>
+                 <p className="text-xs text-muted-foreground">Seleccione en qué formularios debe aparecer este producto. Dejar vacío para mostrar en todos.</p>
+                 <div className="mt-2">
+                   <DropdownMenu open={formsDropdownOpen} onOpenChange={setFormsDropdownOpen}>
+                     <DropdownMenuTrigger asChild>
+                       <Button size="sm" variant="outline" className="flex items-center gap-2">
+                         {selectedFormIds.length > 0 ? `${selectedFormIds.length} seleccionado(s)` : 'Formularios'}
+                         {formsDropdownOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                       </Button>
+                     </DropdownMenuTrigger>
+                     <DropdownMenuContent>
+                       <div className="p-3 max-h-64 w-64 overflow-auto">
+                         <div className="flex flex-col gap-2">
+                           <button
+                             type="button"
+                             className={`px-3 py-1 rounded-full text-sm w-full text-left ${selectedFormIds.length === 0 ? 'bg-primary text-white' : 'bg-muted/20'}`}
+                             onClick={() => { setSelectedFormIds([]); setFormsDropdownOpen(false) }}
+                           >
+                             Todos
+                           </button>
+
+                           {forms.length === 0 ? (
+                             <div className="text-sm text-muted-foreground">No hay formularios disponibles</div>
+                           ) : (
+                             forms.map((f) => (
+                               <button
+                                 key={f.id}
+                                 type="button"
+                                 className={`px-3 py-1 rounded-full text-sm w-full text-left ${selectedFormIds.includes(f.id) ? 'bg-primary text-white' : 'bg-muted/20'}`}
+                                 onClick={() => {
+                                   setSelectedFormIds(s => s.includes(f.id) ? s.filter(id => id !== f.id) : [...s, f.id])
+                                 }}
+                               >
+                                 {f.name}
+                               </button>
+                             ))
+                           )}
+                         </div>
+                       </div>
+                     </DropdownMenuContent>
+                   </DropdownMenu>
+                 </div>
              </div>
            </div>
            <DialogFooter>

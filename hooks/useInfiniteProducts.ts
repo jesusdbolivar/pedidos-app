@@ -15,9 +15,10 @@ interface UseInfiniteProductsResult {
 export function useInfiniteProducts(options: {
   businessId: string
   formTemplateId: string
+  categoryId?: string | null
   initialLimit?: number
 }) {
-  const { businessId, formTemplateId, initialLimit = 20 } = options
+  const { businessId, formTemplateId, categoryId = null, initialLimit = 20 } = options
 
   const [products, setProducts] = useState<Product[]>([])
   const [page, setPage] = useState(0)
@@ -52,7 +53,8 @@ export function useInfiniteProducts(options: {
         if (searchRef.current) params.set('search', searchRef.current)
         params.set('business_id', businessId)
         params.set('form_template_id', formTemplateId)
-
+        if (categoryId) params.set('category_id', categoryId)
+        
         const res = await fetch(`/api/products?${params.toString()}`, { signal: controller.signal })
         if (!res.ok) throw new Error('Error fetching products')
         const json = await res.json()
@@ -116,7 +118,7 @@ export function useInfiniteProducts(options: {
         setLoading(false)
       }
     },
-    [businessId, formTemplateId, initialLimit]
+    [businessId, formTemplateId, categoryId, initialLimit]
   )
 
   const init = useCallback(() => {
