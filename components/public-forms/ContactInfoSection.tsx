@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -105,6 +105,9 @@ export function ContactInfoSection({
   const [deliveryDate, setDeliveryDate] = useState(watchedData?.delivery_date || initialData?.delivery_date || '')
   const [wantsEmail, setWantsEmail] = useState<string>(watchedData?.contact_enviar_correo || 'No')
   const [email, setEmail] = useState<string>(watchedData?.contact_email || '')
+  const [formaDePago, setFormaDePago] = useState<string>(
+    watchedData?.forma_de_pago || watchedData?.payment_method || ''
+  )
   
   const [minDateTimeString, setMinDateTimeString] = useState('')
   const [showAdditional, setShowAdditional] = useState(() => {
@@ -163,6 +166,10 @@ export function ContactInfoSection({
 
     if (watchedCustomer.contact_email && watchedCustomer.contact_email !== email) {
       setEmail(watchedCustomer.contact_email)
+    }
+
+    if (watchedCustomer.forma_de_pago && watchedCustomer.forma_de_pago !== formaDePago) {
+      setFormaDePago(watchedCustomer.forma_de_pago)
     }
 
     const proofName = watchedCustomer.contact_payment_proof_name || 
@@ -282,10 +289,11 @@ export function ContactInfoSection({
       contact_direccion: direccion,
       contact_requiere_domicilio: requiereDomicilio !== null ? (requiereDomicilio ? 'Si' : 'No') : undefined,
       delivery_date: deliveryDate,
+      forma_de_pago: formaDePago,
       contact_enviar_correo: wantsEmail,
       contact_email: wantsEmail === 'Si' ? email : '',
     })
-  }, [nombre, whatsapp, direccion, requiereDomicilio, deliveryDate, wantsEmail, email])
+  }, [nombre, whatsapp, direccion, requiereDomicilio, deliveryDate, wantsEmail, email, formaDePago])
   
   // Validación WhatsApp
   function validateWhatsApp(value: string): string | undefined {
@@ -326,6 +334,11 @@ export function ContactInfoSection({
 
     if (!deliveryDate) {
       toast.error('La fecha y hora de entrega es requerida')
+      return
+    }
+
+    if (!formaDePago || formaDePago.trim() === '') {
+      toast.error('Selecciona la forma de pago')
       return
     }
 
@@ -502,7 +515,7 @@ export function ContactInfoSection({
           {/* ¿Requiere domicilio? */}
           <div className="space-y-2">
             <Label htmlFor="contact_requiere_domicilio" className="text-base font-semibold">
-              ¿Requiere Domicilio?
+              ¿Requiere Domicilio? <span className="text-red-500">*</span>
               {deliveryPrice > 0 && (
                 <span className="text-pink-600 ml-1">
                   (+${deliveryPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })})
@@ -546,9 +559,21 @@ export function ContactInfoSection({
               />
             </div>
           )}
-          
-          
-
+          {/* Forma de pago */}
+          <div className="space-y-2">
+            <Label htmlFor="forma_de_pago" className="text-base font-semibold">
+              Forma de pago <span className="text-red-500">*</span>
+            </Label>
+            <Select value={formaDePago} onValueChange={(val) => setFormaDePago(val)}>
+              <SelectTrigger id="forma_de_pago">
+                <SelectValue placeholder="Selecciona..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Efectivo">Efectivo</SelectItem>
+                <SelectItem value="Transferencia">Transferencia</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {/* Campos de Email */}

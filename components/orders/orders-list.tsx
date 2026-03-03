@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import type { Order } from '@/types/database'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -19,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreVertical, Eye, Calendar, Clock, DollarSign, Package, ExternalLink, FileText, Truck, MessageCircle, ShoppingCart, RefreshCw } from 'lucide-react'
+import { MoreVertical, Eye, Calendar, Clock, DollarSign, Package, ExternalLink, FileText, Truck, MessageCircle, ShoppingCart, RefreshCw, Banknote, SmartphoneNfc } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toBogotaDate } from '@/lib/fecha'
@@ -391,6 +390,14 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
             ? order.items.reduce((sum: number, item: any) => sum + (Number(item?.quantity) || 0), 0)
             : 0
           const data = order.form_data || {}
+          const paymentMethodRaw = (data.forma_de_pago || data.payment_method || data.paymentMethod || '')
+          const paymentMethod = typeof paymentMethodRaw === 'string' ? paymentMethodRaw : String(paymentMethodRaw || '')
+          const pmLower = paymentMethod.toLowerCase()
+          const paymentBadgeClass = pmLower === 'transferencia'
+            ? 'bg-blue-50 text-blue-800'
+            : pmLower === 'efectivo'
+              ? 'bg-emerald-50 text-emerald-800'
+              : 'bg-gray-100 text-gray-800'
           const customerName = data.nombre_completo ||
                               data.nombre ||
                               data.name ||
@@ -471,6 +478,9 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                         </Link>
                       </h3>
                       <div className="flex gap-2 flex-wrap">
+                        {paymentMethod && (
+                          <Badge className={`${paymentBadgeClass} text-xs sm:text-sm`}>{paymentMethod}</Badge>
+                        )}
                         <Badge className={ORDER_STATUS_COLORS[status] || 'bg-gray-100 text-gray-800'}>
                           {ORDER_STATUS_LABELS[status] || status}
                         </Badge>
@@ -524,6 +534,22 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                       <div className="flex flex-row gap-1.5 sm:gap-2 items-center flex-shrink-0">
                         {/* Botones de acción */}
                         <div className="flex gap-1">
+                          {paymentMethod && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 sm:h-9 sm:w-9 text-muted-foreground bg-muted/10 hover:bg-muted"
+                              title={`Forma de pago: ${paymentMethod}`}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {pmLower === 'transferencia' ? (
+                                <SmartphoneNfc className="h-4 w-4" />
+                              ) : (
+                                <Banknote className="h-4 w-4" />
+                              )}
+                            </Button>
+                          )}
+
                           {requiresDelivery && (
                             <Button
                               variant="ghost"

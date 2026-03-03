@@ -42,19 +42,16 @@ export const DEFAULT_CONTACT_SECTION = {
       is_locked: true
     },
     {
-      id: 'contact-tipo-evento',
+      id: 'contact-forma-de-pago',
       field_type: 'select' as const,
-      field_label: 'Tipo de Evento',
-      field_name: 'contact_tipo_evento',
+      field_label: 'Forma de pago',
+      field_name: 'forma_de_pago',
       is_required: true,
       order_index: 4,
       validation_rules: {
         options: [
-          { value: 'cumpleanos', label: 'Cumpleaños' },
-          { value: 'reuniones_familiares', label: 'Reuniones familiares' },
-          { value: 'eventos_corporativos', label: 'Eventos corporativos' },
-          { value: 'ventas_negocio', label: 'Ventas para negocio' },
-          { value: 'otros', label: 'Otros' }
+          { value: 'Efectivo', label: 'Efectivo' },
+          { value: 'Transferencia', label: 'Transferencia' }
         ]
       },
       is_locked: true

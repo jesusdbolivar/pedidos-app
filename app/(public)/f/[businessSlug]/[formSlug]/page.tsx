@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom'
 import PublicFormHeader from '@/components/public-forms/PublicFormHeader'
 import { PublicOrderForm } from '@/components/public-forms/PublicOrderForm'
 import { PublicFormLoader } from '@/components/public-forms/PublicFormLoader'
+import { DEFAULT_CONTACT_SECTION } from '@/lib/constants/default-form-fields'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { AlertCircle } from 'lucide-react'
 
@@ -54,6 +55,27 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
     .eq('form_template_id', form.id)
     .order('order_index')
 
+  // 4. Construir lista combinada: campos predeterminados (código) + campos adicionales desde BD
+  const defaultNames = new Set(DEFAULT_CONTACT_SECTION.fields.map((f: any) => f.field_name))
+  const defaultFields = DEFAULT_CONTACT_SECTION.fields.map((f: any) => ({
+    id: f.id || `default-${f.field_name}`,
+    form_template_id: form.id,
+    section_name: DEFAULT_CONTACT_SECTION.section_name,
+    field_type: f.field_type,
+    field_label: f.field_label,
+    field_name: f.field_name,
+    is_required: f.is_required,
+    order_index: f.order_index,
+    placeholder: (f as any).placeholder || null,
+    validation_rules: (f as any).validation_rules || null,
+    is_locked: true,
+    is_conditional: (f as any).is_conditional || false,
+    conditional_parent_field: ((f as any).validation_rules?.conditionalRequired) || null,
+    created_at: new Date().toISOString(),
+  }))
+
+  const dbFields = (fields || []).filter((f: any) => !defaultNames.has(f.field_name))
+  const combinedFields = [...defaultFields, ...dbFields].sort((a, b) => (a.order_index || 0) - (b.order_index || 0))
 
   // Combinar datos para pasar al componente
   const formWithBusiness = {
@@ -93,7 +115,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
 
           <PublicOrderForm
             form={formWithBusiness}
-            fields={fields || []}
+            fields={combinedFields}
           />
         </div>
       </div>

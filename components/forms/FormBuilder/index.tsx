@@ -288,27 +288,8 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
 
         if (formError) throw formError
 
-        // 1. Crear campos FIJOS de contacto (SIEMPRE)
-        const contactFields = DEFAULT_CONTACT_SECTION.fields.map((field, index) => ({
-          form_template_id: formData.id,
-          section_name: DEFAULT_CONTACT_SECTION.section_name,
-          field_type: field.field_type,
-          field_label: field.field_label,
-          field_name: field.field_name,
-          is_required: field.is_required,
-          order_index: field.order_index,
-          placeholder: (field as any).placeholder || null,
-          validation_rules: (field as any).validation_rules || null,
-          is_locked: true,
-          is_conditional: (field as any).is_conditional || false,
-          conditional_parent_field: ((field as any).validation_rules?.conditionalRequired) || null
-        }))
-
-        const { error: contactFieldsError } = await supabase
-          .from('form_fields')
-          .insert(contactFields)
-
-        if (contactFieldsError) throw contactFieldsError
+        // NOTA: Los campos predeterminados (DEFAULT_CONTACT_SECTION) ya están definidos en el código
+        // y no se insertan en la tabla `form_fields`. Solo se guardan los campos personalizados.
 
         // 2. Crear campos PERSONALIZADOS del usuario
         const fieldsToInsert = fields.map((field, index) => ({
