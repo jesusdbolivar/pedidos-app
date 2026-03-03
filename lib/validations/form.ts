@@ -5,6 +5,9 @@ export const timeSlotSchema = z.object({
   end: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, 'Formato inválido (HH:mm)'),
 })
 
+// helper used both in schema and components to ignore HTML tags when counting
+export const stripHtml = (html: string) => html.replace(/<[^>]*>/g, '')
+
 export const formTemplateSchema = z.object({
   name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
   type: z.enum(['normal', 'wholesale']),
@@ -20,7 +23,13 @@ export const formTemplateSchema = z.object({
   is_active: z.boolean().default(true),
   default_view_mode: z.enum(['grid', 'list']).default('grid'),
   whatsapp_message_template: z.string().optional().nullable(),
-  description: z.string().max(2000, 'La descripción no puede exceder 2000 caracteres').optional().nullable(),
+  description: z.string()
+    .optional()
+    .nullable()
+    .refine((val) => {
+      if (!val) return true
+      return stripHtml(val).length <= 2000
+    }, { message: 'La descripción no puede exceder 2000 caracteres' }),
 })
 
 export const formFieldSchema = z.object({

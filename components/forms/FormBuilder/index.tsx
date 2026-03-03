@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { formTemplateSchema, type FormTemplateFormData, type TimeSlotData } from '@/lib/validations/form'
+import { formTemplateSchema, stripHtml, type FormTemplateFormData, type TimeSlotData } from '@/lib/validations/form'
 import type { Product, FormField } from '@/types/database'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -91,7 +91,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
   const formName = watch('name')
 
   const descriptionHtml = watch('description') || ''
-  const stripHtml = (html: string) => html.replace(/<[^>]*>/g, '')
+  // reuse shared helper to ensure client and schema count match
   const descriptionCount = stripHtml(descriptionHtml).length
 
   const generateSlug = (name: string) => {
