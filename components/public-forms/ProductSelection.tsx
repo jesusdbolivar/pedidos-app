@@ -367,7 +367,7 @@ export function ProductSelection({
                     {categoryDropdownOpen ? <ChevronUp className="h-4 w-4 flex-shrink-0" /> : <ChevronDown className="h-4 w-4 flex-shrink-0" />}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-[calc(100vw-2rem)] sm:w-64 md:w-72 max-w-sm">
+                <DropdownMenuContent align="start" className="w-auto max-w-[90vw] sm:w-64 md:w-72">
                   <div className="p-2 max-h-[60vh] sm:max-h-80 overflow-y-auto">
                     <div className="flex flex-col gap-1">
                       <button
