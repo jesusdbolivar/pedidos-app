@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { OrderStatusTimeline } from '@/components/orders/order-status-timeline'
-import { Package, Calendar, MapPin, Phone, Mail, FileText, Building2, PlusCircle } from 'lucide-react'
+import { Package, Calendar, MapPin, Phone, Mail, FileText, Building2, PlusCircle, CreditCard } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import OrderStatusAdmin from '@/components/orders/order-status-admin'
@@ -258,6 +258,17 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
                   </p>
                   <p className="font-medium text-gray-900">
                     {formData.email || formData.contact_email}
+                  </p>
+                </div>
+              )}
+              {(formData?.forma_de_pago || formData?.customer_data?.forma_de_pago || formData?.contact_forma_de_pago) && (
+                <div>
+                  <p className="text-sm text-gray-500 uppercase tracking-wide mb-1 flex items-center gap-1">
+                    <CreditCard className="w-3 h-3" />
+                    Forma de pago
+                  </p>
+                  <p className="font-medium text-gray-900">
+                    {formData.forma_de_pago || formData.customer_data?.forma_de_pago || formData.contact_forma_de_pago}
                   </p>
                 </div>
               )}

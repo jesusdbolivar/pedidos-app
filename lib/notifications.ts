@@ -25,6 +25,7 @@ interface NotificationData {
   observaciones?: string
   paymentProofUrl?: string | null
   whatsappMessageTemplate?: string | null
+  paymentMethod?: string | null
   // internal flags for threshold alerts
   thresholdAlert?: boolean
   remainingOrders?: number
@@ -226,6 +227,7 @@ ${data.contact.email ? `✉️ *Email:* ${data.contact.email}
 🚚 *Domicilio:* ${domicilio}
 ${data.observaciones ? `📝 *Observaciones:* ${data.observaciones}` : ''}
 ${data.paymentProofUrl ? `📎 *Comprobante de pago:* [Ver archivo](${data.paymentProofUrl})` : ''}
+${data.paymentMethod ? `\n💳 *Método de pago:* ${data.paymentMethod}` : ''}
 
 ━━━━━━━━━━━━━━━━━━
 📦 *Detalle del pedido:*
@@ -381,6 +383,7 @@ ${data.contact.email ? `📧 <b>Email:</b> ${data.contact.email}<br>
 🚚 <b>Domicilio:</b> ${domicilio}<br>
 ${data.observaciones ? `📝 <b>Observaciones:</b> ${data.observaciones}<br>` : ''}
 ${data.paymentProofUrl ? `📎 <a href="${data.paymentProofUrl}">Ver comprobante de pago</a><br>` : ''}
+${data.paymentMethod ? `<br><b>💳 Forma de pago:</b> ${data.paymentMethod}<br>` : ''}
 <br>
 ━━━━━━━━━━━━━━━━━━<br>
 📦 <b>Detalle del pedido:</b><br>

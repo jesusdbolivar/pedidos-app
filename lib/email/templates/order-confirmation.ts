@@ -8,6 +8,7 @@ export function generateOrderConfirmationEmail(data: OrderEmailData): string {
     costs,
     payment_proof_url,
     business,
+    paymentMethod,
   } = data;
 
   // Formatear fecha
@@ -184,6 +185,18 @@ export function generateOrderConfirmationEmail(data: OrderEmailData): string {
                     </p>
                   </td>
                 </tr>
+                ${paymentMethod ? `
+                <tr>
+                  <td style="padding: 10px 0;">
+                    <p style="margin: 0; color: #999; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">
+                      Forma de pago
+                    </p>
+                    <p style="margin: 5px 0 0 0; color: #333; font-size: 15px; font-weight: 500;">
+                      ${paymentMethod}
+                    </p>
+                  </td>
+                </tr>
+                ` : ''}
                 <tr>
                   <td style="padding: 10px 0;">
                     <p style="margin: 0; color: #999; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">

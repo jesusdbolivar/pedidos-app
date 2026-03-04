@@ -36,6 +36,9 @@ export async function POST(request: NextRequest) {
         delivery_cost: 5000,
         total: 85000,
       },
+      paymentMethod: 'Transferencia bancaria',
+      observaciones: 'Por favor tocar el timbre al llegar',
+      paymentProofUrl: null,
     }
 
     let result

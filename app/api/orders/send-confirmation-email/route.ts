@@ -142,6 +142,7 @@ export async function POST(request: NextRequest) {
       },
       payment_proof_url: order.payment_proof_url,
       observaciones: order.form_data?.observaciones,
+      paymentMethod: order.form_data?.forma_de_pago || order.form_data?.payment_method || null,
       business: {
         name: order.form_template.business.name,
         contact_email: order.form_template.business.contact_email || smtpConfig.smtp_from_email,

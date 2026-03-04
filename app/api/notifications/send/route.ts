@@ -86,6 +86,7 @@ export async function POST(request: NextRequest) {
       costs: formData.costs,
       observaciones: formData.observaciones,
       paymentProofUrl: order.payment_proof_url,
+      paymentMethod: formData.forma_de_pago || formData.payment_method || null,
       whatsappMessageTemplate: order.form_template?.whatsapp_message_template,
       contact: {
         nombre:
@@ -180,6 +181,7 @@ export async function POST(request: NextRequest) {
             },
             payment_proof_url: order.payment_proof_url,
             observaciones: formData.observaciones,
+            paymentMethod: formData.forma_de_pago || formData.payment_method || null,
             business: {
               name: order.form_template?.business?.name || 'Negocio',
               contact_email: order.form_template?.business?.contact_email || smtpConfig.smtp_from_email,
