@@ -5,6 +5,7 @@ import PublicFormHeader from '@/components/public-forms/PublicFormHeader'
 import { PublicOrderForm } from '@/components/public-forms/PublicOrderForm'
 import { PublicFormLoader } from '@/components/public-forms/PublicFormLoader'
 import { DEFAULT_CONTACT_SECTION } from '@/lib/constants/default-form-fields'
+import { getEffectiveStatus } from '@/lib/form-status'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { AlertCircle } from 'lucide-react'
 
@@ -83,6 +84,10 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
     business: business
   }
 
+  // 5. Evaluar estado efectivo del formulario en servidor
+  const effectiveStatus = getEffectiveStatus(form as any)
+  const isAutoClosedBySchedule = form.status === 'open' && (form as any).auto_close_by_schedule && effectiveStatus === 'closed'
+
   // Sanitizar descripción en servidor para pasar al componente cliente
   let sanitizedDescription: string | null = null
   if (form.description) {
@@ -108,6 +113,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
               form={form}
               sanitizedDescription={sanitizedDescription}
               rawDescription={form.description}
+              effectiveStatus={effectiveStatus}
             />
           </div>
 
@@ -116,6 +122,8 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
           <PublicOrderForm
             form={formWithBusiness}
             fields={combinedFields}
+            effectiveStatus={effectiveStatus}
+            isAutoClosedBySchedule={isAutoClosedBySchedule}
           />
         </div>
       </div>

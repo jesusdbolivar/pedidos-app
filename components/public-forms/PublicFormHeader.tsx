@@ -8,9 +8,10 @@ interface Props {
   form: any
   sanitizedDescription?: string | null
   rawDescription?: string | null
+  effectiveStatus?: 'open' | 'busy' | 'closed'
 }
 
-export default function PublicFormHeader({ business, form, sanitizedDescription, rawDescription }: Props) {
+export default function PublicFormHeader({ business, form, sanitizedDescription, rawDescription, effectiveStatus = 'open' }: Props) {
   const [open, setOpen] = useState(true)
 
   // Removed sticky behavior when collapsed - filters now handle that
@@ -22,12 +23,37 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
         <div
           role="button"
           title={open ? 'Haz clic para ocultar' : 'Haz clic para mostrar'}
-          className={`w-full bg-white shadow-sm rounded-xl border border-gray-100 overflow-hidden transition-all duration-300 ease-in-out ${
+          className={`w-full bg-white shadow-sm rounded-xl border border-gray-100 overflow-hidden transition-all duration-300 ease-in-out relative ${
             open ? 'p-4 sm:p-6' : 'p-2 cursor-pointer hover:shadow-md'
           }`}
           style={{ maxHeight: open ? 1000 : 68 }}
           onClick={() => !open && setOpen(true)}
         >
+          {/* Badge de estado en la esquina superior derecha */}
+          <div className="absolute top-3 right-3 z-10 pointer-events-none">
+            <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium shadow-sm ${
+              effectiveStatus === 'open' 
+                ? 'bg-green-50 text-green-700 border border-green-200' 
+                : effectiveStatus === 'busy'
+                ? 'bg-orange-50 text-orange-700 border border-orange-200'
+                : 'bg-red-50 text-red-700 border border-red-200'
+            }`}>
+              <span className="relative flex h-2 w-2">
+                {effectiveStatus !== 'closed' && (
+                  <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                    effectiveStatus === 'open' ? 'bg-green-400' : 'bg-orange-400'
+                  }`} />
+                )}
+                <span className={`relative inline-flex rounded-full h-2 w-2 ${
+                  effectiveStatus === 'open' ? 'bg-green-500' : effectiveStatus === 'busy' ? 'bg-orange-500' : 'bg-red-500'
+                }`} />
+              </span>
+              <span>
+                {effectiveStatus === 'open' ? 'Abierto' : effectiveStatus === 'busy' ? 'Ocupado' : 'Cerrado'}
+              </span>
+            </div>
+          </div>
+
           <div className={`flex items-center gap-4 ${open ? 'justify-center md:justify-start' : 'justify-between'}`}>
             <div className={`flex items-center gap-4 ${open ? '' : 'ml-1'}`}>
               {business?.image_url && (

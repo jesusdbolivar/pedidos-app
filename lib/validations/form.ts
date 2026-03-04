@@ -23,6 +23,9 @@ export const formTemplateSchema = z.object({
   is_active: z.boolean().default(true),
   default_view_mode: z.enum(['grid', 'list']).default('grid'),
   whatsapp_message_template: z.string().optional().nullable(),
+  status: z.enum(['open', 'busy', 'closed']).default('open'),
+  auto_close_by_schedule: z.boolean().default(false),
+  available_days: z.array(z.string()).default(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']),
   description: z.string()
     .optional()
     .nullable()
@@ -30,6 +33,14 @@ export const formTemplateSchema = z.object({
       if (!val) return true
       return stripHtml(val).length <= 2000
     }, { message: 'La descripción no puede exceder 2000 caracteres' }),
+}).refine((data) => {
+  if (data.auto_close_by_schedule && data.available_days.length === 0) {
+    return false
+  }
+  return true
+}, {
+  message: 'Debes seleccionar al menos un día disponible',
+  path: ['available_days'],
 })
 
 export const formFieldSchema = z.object({

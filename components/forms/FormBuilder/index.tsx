@@ -67,6 +67,9 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       show_payment_proof: existingForm.show_payment_proof ?? true,
       is_active: existingForm.is_active,
       default_view_mode: existingForm.default_view_mode ?? 'grid',
+      status: existingForm.status ?? 'open',
+      auto_close_by_schedule: existingForm.auto_close_by_schedule ?? false,
+      available_days: existingForm.available_days ?? ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
       whatsapp_message_template: existingForm.whatsapp_message_template || 'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?',
     } : {
       type: 'normal' as const,
@@ -77,6 +80,9 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       show_payment_proof: true,
       is_active: true,
       default_view_mode: 'grid' as const,
+      status: 'open' as const,
+      auto_close_by_schedule: false,
+      available_days: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
       whatsapp_message_template: 'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?',
       description: '',
     },
@@ -197,6 +203,9 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             is_active: data.is_active,
             default_view_mode: data.default_view_mode,
             whatsapp_message_template: data.whatsapp_message_template,
+            status: data.status,
+            auto_close_by_schedule: data.auto_close_by_schedule,
+            available_days: data.available_days,
           })
           .eq('id', existingForm.id)
 
@@ -232,8 +241,11 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
         if (fieldsError) throw fieldsError
 
         toast.success('Formulario actualizado exitosamente')
-        router.push(`/dashboard/businesses/${businessId}/forms`)
-        router.refresh()
+        // cuando se edita un formulario, dejamos al usuario en la misma página
+        // y confiamos en que utilizará el botón "Cancelar" o el back del navegador
+        // para regresar a la lista. Anteriormente hacíamos push/refresh aquí.
+        // router.push(`/dashboard/businesses/${businessId}/forms`)
+        // router.refresh()
       } else {
         // Crear formulario nuevo
         // Verificar límite de formularios
@@ -282,6 +294,9 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             show_payment_proof: data.show_payment_proof,
             is_active: data.is_active,
             whatsapp_message_template: data.whatsapp_message_template,
+            status: data.status,
+            auto_close_by_schedule: data.auto_close_by_schedule,
+            available_days: data.available_days,
           })
           .select()
           .single()
@@ -333,13 +348,14 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
           </TabsList>
 
           <TabsContent value="config" className="space-y-4">
+            {/* Card 1 — Identidad del formulario */}
             <Card>
               <CardHeader>
-                <CardTitle>Configuración General</CardTitle>
+                <CardTitle>Identidad del formulario</CardTitle>
                 <CardDescription>Define las propiedades básicas del formulario</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="name">Nombre del Formulario *</Label>
                     <Input
@@ -400,30 +416,41 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                       </SelectContent>
                     </Select>
                   </div>
+                </div>
 
-                  <div className="space-y-2 col-span-4">
-                    <Label htmlFor="description">Descripción (opcional)</Label>
-                    <RichTextEditor
-                      value={watch('description') || ''}
-                      onChange={(html) => {
-                        const plain = stripHtml(html)
-                        if (plain.length <= 2000) {
-                          setValue('description', html)
-                        }
-                      }}
-                      placeholder="Descripción breve del formulario para tus clientes"
-                    />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {descriptionCount}/2000 caracteres
-                    </p>
-                    {errors.description && (
-                      <p className="text-sm text-red-500">{errors.description.message}</p>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                      Puedes usar negrita, cursiva, subrayado, enlaces e imágenes
-                    </p>
-                  </div>
+                <div className="space-y-2">
+                  <Label htmlFor="description">Descripción (opcional)</Label>
+                  <RichTextEditor
+                    value={watch('description') || ''}
+                    onChange={(html) => {
+                      const plain = stripHtml(html)
+                      if (plain.length <= 2000) {
+                        setValue('description', html)
+                      }
+                    }}
+                    placeholder="Descripción breve del formulario para tus clientes"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {descriptionCount}/2000 caracteres
+                  </p>
+                  {errors.description && (
+                    <p className="text-sm text-red-500">{errors.description.message}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    Puedes usar negrita, cursiva, subrayado, enlaces e imágenes
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
 
+            {/* Card 2 — Entrega y pedidos */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Entrega y pedidos</CardTitle>
+                <CardDescription>Configura las opciones de entrega y cantidades mínimas</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="delivery_date_type">Tipo de Fecha de Entrega</Label>
                     <Select
@@ -494,14 +521,18 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                     {errors.delivery_price && (
                       <p className="text-sm text-red-500">{errors.delivery_price.message}</p>
                     )}
-                  </div>                  
+                  </div>
                 </div>
+              </CardContent>
+            </Card>
 
-
-
-
-
-
+            {/* Card 3 — Comunicación */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Comunicación</CardTitle>
+                <CardDescription>Configura los mensajes y comprobantes para tus clientes</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="whatsapp_message_template">Mensaje de WhatsApp</Label>
                   <Textarea
@@ -525,7 +556,16 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                     Mostrar campo de comprobante de pago
                   </Label>
                 </div>
+              </CardContent>
+            </Card>
 
+            {/* Card 4 — Estado y disponibilidad */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Estado y disponibilidad</CardTitle>
+                <CardDescription>Controla cuándo está disponible tu formulario para recibir pedidos</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
                 <div className="flex items-center space-x-2">
                   <Switch
                     id="is_active"
@@ -534,6 +574,104 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                   />
                   <Label htmlFor="is_active">Formulario activo</Label>
                 </div>
+
+                {/* Control 1: Estado manual */}
+                <div className="space-y-2">
+                  <Label htmlFor="status">Estado manual</Label>
+                  <Select
+                    value={watch('status')}
+                    onValueChange={(value: 'open' | 'busy' | 'closed') => setValue('status', value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="open">
+                        <span className="flex items-center gap-2">
+                          <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
+                          Abierto — aceptando pedidos
+                        </span>
+                      </SelectItem>
+                      <SelectItem value="busy">
+                        <span className="flex items-center gap-2">
+                          <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
+                          Ocupado — sin nuevos pedidos por ahora
+                        </span>
+                      </SelectItem>
+                      <SelectItem value="closed">
+                        <span className="flex items-center gap-2">
+                          <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+                          Cerrado — no se aceptan pedidos
+                        </span>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Puedes cerrar o pausar manualmente tu formulario en cualquier momento independientemente del horario.
+                  </p>
+                </div>
+
+                {/* Control 2: Cierre automático por horario */}
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="auto_close_by_schedule"
+                      checked={watch('auto_close_by_schedule')}
+                      onCheckedChange={(checked) => setValue('auto_close_by_schedule', checked)}
+                    />
+                    <Label htmlFor="auto_close_by_schedule">
+                      Cerrar automáticamente según el horario de entrega y los días disponibles
+                    </Label>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Cuando está activado y el estado es &quot;Abierto&quot;, el formulario se cerrará automáticamente fuera de los bloques horarios definidos arriba y fuera de los días disponibles.
+                  </p>
+                </div>
+
+                {/* Control 3: Días disponibles */}
+                {watch('auto_close_by_schedule') && (
+                  <div className="space-y-2">
+                    <Label>Días disponibles</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {([
+                        { key: 'monday', label: 'Lun' },
+                        { key: 'tuesday', label: 'Mar' },
+                        { key: 'wednesday', label: 'Mié' },
+                        { key: 'thursday', label: 'Jue' },
+                        { key: 'friday', label: 'Vie' },
+                        { key: 'saturday', label: 'Sáb' },
+                        { key: 'sunday', label: 'Dom' },
+                      ] as const).map(({ key, label }) => {
+                        const days = watch('available_days') || []
+                        const isActive = days.includes(key)
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => {
+                              const current = watch('available_days') || []
+                              if (isActive) {
+                                setValue('available_days', current.filter((d: string) => d !== key))
+                              } else {
+                                setValue('available_days', [...current, key])
+                              }
+                            }}
+                            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                              isActive
+                                ? 'bg-primary text-primary-foreground'
+                                : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    {errors.available_days && (
+                      <p className="text-sm text-red-500">{errors.available_days.message}</p>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
 

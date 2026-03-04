@@ -163,6 +163,9 @@ export interface FormTemplate {
   delivery_price: number
   show_payment_proof: boolean
   default_view_mode?: 'grid' | 'list' | null
+  status: 'open' | 'busy' | 'closed'
+  auto_close_by_schedule: boolean
+  available_days: string[]
   created_at: string
   updated_at: string
 }

@@ -9,7 +9,7 @@ import type { FormTemplate, FormField, Product } from '@/types/database'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Loader2, ChevronDown, ChevronUp, ShoppingBag, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { Loader2, ChevronDown, ChevronUp, ShoppingBag, ChevronLeft, ChevronRight, X, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { ProductSelection } from './ProductSelection'
@@ -22,9 +22,11 @@ import { es } from 'date-fns/locale'
 interface PublicOrderFormProps {
   form: FormTemplate & { business: any }
   fields: FormField[]
+  effectiveStatus?: 'open' | 'busy' | 'closed'
+  isAutoClosedBySchedule?: boolean
 }
 
-export function PublicOrderForm({ form, fields }: PublicOrderFormProps) {
+export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAutoClosedBySchedule = false }: PublicOrderFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [selectedProducts, setSelectedProducts] = useState<Record<string, number>>({})
   const [isMounted, setIsMounted] = useState(false)
@@ -151,6 +153,31 @@ export function PublicOrderForm({ form, fields }: PublicOrderFormProps) {
   }
 
   const onSubmit = async (data: OrderFormData) => {
+    // Verificar el estado actual del formulario en el servidor antes de enviar
+    // (detecta cambios manuales del propietario y cierre por horario)
+    try {
+      const statusRes = await fetch(`/api/orders/check-form-status?formId=${form.id}`)
+      const statusData = await statusRes.json()
+      const currentStatus: string = statusData.status ?? 'closed'
+      if (currentStatus !== 'open') {
+        toast.error(
+          currentStatus === 'busy'
+            ? 'El formulario ha pausado los pedidos temporalmente. Por favor actualiza la página e intenta más tarde.'
+            : 'El formulario ha cerrado mientras completabas el pedido. Por favor actualiza la página e intenta más tarde.'
+        )
+        return
+      }
+    } catch {
+      // Si la petición falla, bloqueamos por seguridad
+      toast.error('No se pudo verificar el estado del formulario. Verifica tu conexión e intenta de nuevo.')
+      return
+    }
+
+    if (isFormBlocked) {
+      toast.error('El formulario no está aceptando pedidos en este momento')
+      return
+    }
+
     const { totalQuantity, subtotal, totalPrice } = calculateTotals()
 
     // Validar que haya al menos un producto
@@ -437,6 +464,10 @@ export function PublicOrderForm({ form, fields }: PublicOrderFormProps) {
   const { totalQuantity, subtotal, totalPrice } = calculateTotals()
 
   const handleContinueToContact = () => {
+    if (isFormBlocked) {
+      toast.error('El formulario no está aceptando pedidos en este momento')
+      return
+    }
     if (totalQuantity === 0) {
       toast.error('Debes seleccionar al menos un producto')
       return
@@ -584,7 +615,7 @@ export function PublicOrderForm({ form, fields }: PublicOrderFormProps) {
                   <Button
                     type="button"
                     onClick={handleContinueToContact}
-                    disabled={totalQuantity === 0}
+                    disabled={totalQuantity === 0 || isFormBlocked}
                     size="lg"
                     className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-6 touch-manipulation flex-shrink-0 text-sm sm:text-base font-semibold"
                   >
@@ -595,7 +626,7 @@ export function PublicOrderForm({ form, fields }: PublicOrderFormProps) {
                 {currentStep === 'customer' && (
                   <Button
                     type="submit"
-                    disabled={isLoading}
+                    disabled={isLoading || isFormBlocked}
                     size="lg"
                     className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-6 touch-manipulation flex-shrink-0 text-sm sm:text-base font-semibold"
                   >
@@ -617,10 +648,41 @@ export function PublicOrderForm({ form, fields }: PublicOrderFormProps) {
     </div>
   )
 
+  const isFormBlocked = effectiveStatus !== 'open'
+
   return (
     <>
       {/* Agregar padding bottom para evitar que el contenido quede detrás de la barra fija */}
       <div className="pb-32 sm:pb-36">
+        {/* Banner de aviso cuando el formulario no está abierto */}
+        {effectiveStatus === 'busy' && (
+          <div className="mb-6 rounded-lg border border-orange-200 bg-orange-50 p-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-orange-600 mt-0.5 flex-shrink-0" />
+              <div>
+                <h3 className="font-semibold text-orange-800">Pedidos pausados temporalmente</h3>
+                <p className="text-sm text-orange-700 mt-1">
+                  En este momento no estamos aceptando nuevos pedidos. Puedes explorar nuestro catálogo y volver más tarde.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+        {effectiveStatus === 'closed' && (
+          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5 flex-shrink-0" />
+              <div>
+                <h3 className="font-semibold text-red-800">Formulario cerrado</h3>
+                <p className="text-sm text-red-700 mt-1">
+                  Este formulario no está aceptando pedidos en este momento. Puedes ver el catálogo de productos.
+                  {isAutoClosedBySchedule && ' Vuelve durante nuestro horario de atención.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           {/* Paso 1: Selección de productos */}
           {currentStep === 'products' && (
