@@ -43,6 +43,10 @@ export function useInfiniteProducts(options: {
   // used to cancel previous request when search/page resets
   const abortRef = useRef<AbortController | null>(null)
 
+  // CACHÉ ACUMULATIVO: nunca se elimina, solo crece
+  // Una vez que un producto entra al caché, se mantiene ahí
+  const productCacheRef = useRef<Map<string, Product>>(new Map())
+
   const fetchPage = useCallback(
     async (pageToFetch: number, replace = false) => {
       // avoid starting another fetch while one is pending (use ref to avoid re-creating callback)
@@ -104,6 +108,15 @@ export function useInfiniteProducts(options: {
         }
 
         const fetchedProducts: Product[] = fetched as Product[]
+        
+        // ALIMENTAR EL CACHÉ: agregar productos nuevos, pero nunca sobreescribir los existentes
+        // Esto preserva cualquier interacción del usuario con productos ya cargados
+        fetchedProducts.forEach(product => {
+          if (!productCacheRef.current.has(product.id)) {
+            productCacheRef.current.set(product.id, product)
+          }
+        })
+        
         if (replace) {
           const deduped = Array.from(new Map(fetchedProducts.map((p: Product) => [p.id, p])).values())
           deduped.sort(sortByPos)
@@ -138,12 +151,29 @@ export function useInfiniteProducts(options: {
   )
 
   const init = useCallback(() => {
-    setProducts([])
+    // En lugar de resetear a vacío, mostrar inmediatamente el caché completo
+    // Esto evita que productos ya cargados desaparezcan al quitar filtros
+    const cachedProducts = Array.from(productCacheRef.current.values())
+    
+    if (cachedProducts.length > 0) {
+      // Ordenar productos del caché por order_index
+      cachedProducts.sort((a, b) => {
+        const oa = (a as any).order_index ?? 0
+        const ob = (b as any).order_index ?? 0
+        if (oa !== ob) return oa - ob
+        return a.name.localeCompare(b.name)
+      })
+      setProducts(cachedProducts)
+    } else {
+      setProducts([])
+    }
+    
     setPage(0)
     setHasMore(true)
     pageRef.current = 0
     hasMoreRef.current = true
-    fetchPage(0, true)
+    // Usar replace=false para fusionar con el caché en lugar de reemplazar
+    fetchPage(0, cachedProducts.length > 0 ? false : true)
   }, [fetchPage])
 
   const loadMore = useCallback(() => {
@@ -154,12 +184,40 @@ export function useInfiniteProducts(options: {
 
   const search = useCallback((term: string) => {
     searchRef.current = term
-    setProducts([])
-    setPage(0)
-    setHasMore(true)
-    pageRef.current = 0
-    hasMoreRef.current = true
-    fetchPage(0, true)
+    
+    // Si el término está vacío (se quitó la búsqueda), mostrar el caché completo
+    if (term === '') {
+      const cachedProducts = Array.from(productCacheRef.current.values())
+      
+      if (cachedProducts.length > 0) {
+        // Ordenar productos del caché por order_index
+        cachedProducts.sort((a, b) => {
+          const oa = (a as any).order_index ?? 0
+          const ob = (b as any).order_index ?? 0
+          if (oa !== ob) return oa - ob
+          return a.name.localeCompare(b.name)
+        })
+        setProducts(cachedProducts)
+      } else {
+        setProducts([])
+      }
+      
+      setPage(0)
+      setHasMore(true)
+      pageRef.current = 0
+      hasMoreRef.current = true
+      // Usar replace=false para fusionar con el caché
+      fetchPage(0, cachedProducts.length > 0 ? false : true)
+    } else {
+      // Búsqueda activa: resetear y buscar en el servidor
+      // Los resultados también alimentarán el caché
+      setProducts([])
+      setPage(0)
+      setHasMore(true)
+      pageRef.current = 0
+      hasMoreRef.current = true
+      fetchPage(0, true)
+    }
   }, [fetchPage])
 
   return {
