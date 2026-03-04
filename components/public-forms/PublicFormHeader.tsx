@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState } from 'react'
-import { ChevronUp, ChevronDown, Clock, CalendarDays, Info } from 'lucide-react'
+import { ChevronUp, ChevronDown, Clock, CalendarDays, Info, Pointer } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 const DAY_LABELS: Record<string, string> = {
@@ -33,6 +33,7 @@ interface Props {
 
 export default function PublicFormHeader({ business, form, sanitizedDescription, rawDescription, effectiveStatus = 'open' }: Props) {
   const [open, setOpen] = useState(true)
+
 
   const autoClose: boolean = form?.auto_close_by_schedule ?? false
   const availableDays: string[] = form?.available_days ?? DAY_ORDER
@@ -68,7 +69,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
           onClick={() => !open && setOpen(true)}
         >
           {/* Badge de estado con popover de horarios */}
-          <div className="absolute top-3 right-3 z-10">
+          <div className="absolute top-2 sm:top-3 right-3 z-10">
             <Popover>
               <PopoverTrigger asChild>
                 <button
@@ -97,7 +98,13 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
                   <span>
                     {effectiveStatus === 'open' ? 'Abierto' : effectiveStatus === 'busy' ? 'Ocupado' : 'Cerrado'}
                   </span>
-                  <Info className="h-3 w-3 opacity-60" />
+                  {/* Manita animada que aparece, hace gesto de tap y se desvanece con colapso suave */}
+                  <span className="inline-flex overflow-hidden animate-[tap-hint-wrapper_3.5s_ease-in-out_0.5s_forwards]" style={{ width: 14 }}>
+                    <Pointer
+                      className="h-3.5 w-3.5 shrink-0 opacity-0 animate-[tap-hint_3.5s_ease-in-out_0.5s_forwards]"
+                      aria-hidden="true"
+                    />
+                  </span>
                 </button>
               </PopoverTrigger>
 

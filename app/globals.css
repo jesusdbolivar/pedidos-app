@@ -184,3 +184,22 @@
 .scrollbar-hide::-webkit-scrollbar {
   display: none;  /* Chrome, Safari y Opera */
 }
+
+/* Animación de manita "tap" para el badge de estado */
+@keyframes tap-hint {
+  0%   { opacity: 0; transform: translateX(6px) scale(0.8); }
+  15%  { opacity: 1; transform: translateX(0) scale(1); }
+  30%  { opacity: 1; transform: translateX(0) scale(0.85); } /* tap down */
+  40%  { opacity: 1; transform: translateX(0) scale(1); }     /* tap up */
+  55%  { opacity: 1; transform: translateX(0) scale(0.85); } /* second tap */
+  65%  { opacity: 1; transform: translateX(0) scale(1); }
+  85%  { opacity: 0; transform: translateX(4px) scale(0.9); } /* fade + slide out */
+  100% { opacity: 0; transform: translateX(6px) scale(0.8); }
+}
+
+/* Wrapper que colapsa el ancho suavemente después de que la manita se va */
+@keyframes tap-hint-wrapper {
+  0%   { width: 14px; }
+  80%  { width: 14px; }
+  100% { width: 0px; }
+}
