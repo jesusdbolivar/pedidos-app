@@ -51,6 +51,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
     control,
     watch,
     setValue,
+    trigger,
   } = useForm({
     resolver: zodResolver(formTemplateSchema),
     defaultValues: existingForm ? {
@@ -682,53 +683,84 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
               </CardHeader>
               <CardContent className="space-y-4">
                 {watch('delivery_time_slots')?.map((slot: any, index: number) => (
-                  <div key={index} className="flex items-end gap-4">
-                    <div className="flex-1 space-y-2">
-                      <Label>Inicio</Label>
-                      <Input
-                        type="time"
-                        value={slot.start}
-                        onChange={(e) => {
-                          const slots = [...watch('delivery_time_slots')]
-                          slots[index].start = e.target.value
+                  <div key={index} className="space-y-1">
+                    <div className="flex items-end gap-4">
+                      <div className="flex-1 space-y-2">
+                        <Label>Inicio</Label>
+                        <Input
+                          type="time"
+                          value={slot.start}
+                          onChange={(e) => {
+                            const slots = [...watch('delivery_time_slots')]
+                            slots[index].start = e.target.value
+                            setValue('delivery_time_slots', slots)
+                            trigger('delivery_time_slots')
+                          }}
+                          className={(errors.delivery_time_slots as any)?.[index]?.start ? 'border-red-500' : ''}
+                        />
+                      </div>
+                      <div className="flex-1 space-y-2">
+                        <Label>Fin</Label>
+                        <Input
+                          type="time"
+                          value={slot.end}
+                          onChange={(e) => {
+                            const slots = [...watch('delivery_time_slots')]
+                            slots[index].end = e.target.value
+                            setValue('delivery_time_slots', slots)
+                            trigger('delivery_time_slots')
+                          }}
+                          className={(errors.delivery_time_slots as any)?.[index]?.end ? 'border-red-500' : ''}
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        onClick={() => {
+                          const slots = watch('delivery_time_slots').filter((_, i) => i !== index)
                           setValue('delivery_time_slots', slots)
+                          trigger('delivery_time_slots')
                         }}
-                      />
+                        disabled={watch('delivery_time_slots').length === 1}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
-                    <div className="flex-1 space-y-2">
-                      <Label>Fin</Label>
-                      <Input
-                        type="time"
-                        value={slot.end}
-                        onChange={(e) => {
-                          const slots = [...watch('delivery_time_slots')]
-                          slots[index].end = e.target.value
-                          setValue('delivery_time_slots', slots)
-                        }}
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="icon"
-                      onClick={() => {
-                        const slots = watch('delivery_time_slots').filter((_, i) => i !== index)
-                        setValue('delivery_time_slots', slots)
-                      }}
-                      disabled={watch('delivery_time_slots').length === 1}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    {/* Errores inline por slot */}
+                    {(errors.delivery_time_slots as any)?.[index]?.start && (
+                      <p className="text-xs text-red-500 ml-0.5">
+                        {(errors.delivery_time_slots as any)[index].start.message}
+                      </p>
+                    )}
+                    {(errors.delivery_time_slots as any)?.[index]?.end && (
+                      <p className="text-xs text-red-500 ml-0.5">
+                        {(errors.delivery_time_slots as any)[index].end.message}
+                      </p>
+                    )}
                   </div>
                 ))}
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => {
+                    const currentSlots = watch('delivery_time_slots')
+                    // Calcular un horario sugerido que empiece después del último bloque
+                    const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+                    const toTime = (mins: number) => {
+                      const h = Math.floor(mins / 60) % 24
+                      const m = mins % 60
+                      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+                    }
+                    const lastEnd = currentSlots.reduce((max, s) => Math.max(max, toMin(s.end)), 0)
+                    // Sugerir inicio 1h después del último fin, duración de 2h
+                    const suggestedStart = Math.min(lastEnd + 60, 22 * 60)
+                    const suggestedEnd = Math.min(suggestedStart + 120, 23 * 60 + 59)
                     setValue('delivery_time_slots', [
-                      ...watch('delivery_time_slots'),
-                      { start: '09:00', end: '13:00' }
+                      ...currentSlots,
+                      { start: toTime(suggestedStart), end: toTime(suggestedEnd) },
                     ])
+                    trigger('delivery_time_slots')
                   }}
                 >
                   <Plus className="mr-2 h-4 w-4" />
