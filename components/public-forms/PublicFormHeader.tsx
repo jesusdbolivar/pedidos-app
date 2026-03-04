@@ -28,7 +28,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
           style={{ maxHeight: open ? 1000 : 68 }}
           onClick={() => !open && setOpen(true)}
         >
-          <div className={`flex items-center gap-4 ${open ? 'justify-center' : 'justify-between'}`}>
+          <div className={`flex items-center gap-4 ${open ? 'justify-center md:justify-start' : 'justify-between'}`}>
             <div className={`flex items-center gap-4 ${open ? '' : 'ml-1'}`}>
               {business?.image_url && (
                 <div className="flex-shrink-0">
@@ -47,7 +47,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
                 </div>
               )}
 
-              <div className={`min-w-0 ${open ? 'text-center' : 'text-left'}`}>
+              <div className={`min-w-0 ${open ? 'text-center md:text-left' : 'text-left'}`}>
                 <h1
                   className={`font-semibold text-gray-900 leading-tight -mt-1 transition-all duration-300 ease-in-out ${
                     open ? 'text-2xl sm:text-3xl md:text-4xl' : 'text-sm'
