@@ -34,6 +34,12 @@ export async function GET(request: NextRequest) {
       .eq('business_id', business_id)
       .eq('is_active', true)
 
+    // Filter products by form_template_id:
+    // Include products that either:
+    // 1. Have no form assignments (form_template_ids is null or empty) - apply to all forms, OR
+    // 2. Have the current form_template_id in their form_template_ids array
+    query = query.or(`form_template_ids.is.null,form_template_ids.eq.{},form_template_ids.cs.{${form_template_id}}`)
+
     // If filtering by category, prefetch product ids in that category
     const category_id = searchParams.get('category_id')
     let categoryProductIds: string[] | null = null

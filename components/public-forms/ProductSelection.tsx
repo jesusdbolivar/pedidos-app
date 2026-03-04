@@ -89,7 +89,7 @@ export function ProductSelection({
     let mounted = true
     ;(async () => {
       try {
-        const res = await fetch(`/api/categories?business_id=${encodeURIComponent(businessId)}`)
+        const res = await fetch(`/api/categories?business_id=${encodeURIComponent(businessId)}&form_template_id=${encodeURIComponent(formTemplateId)}`)
         if (!res.ok) throw new Error('Error fetching categories')
         const json = await res.json()
         if (mounted) setCategories(json.categories || [])
@@ -98,7 +98,7 @@ export function ProductSelection({
       }
     })()
     return () => { mounted = false }
-  }, [businessId])
+  }, [businessId, formTemplateId])
 
   const sentinelRef = useRef<HTMLDivElement>(null)
 
