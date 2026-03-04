@@ -52,10 +52,14 @@ export function ProductSelection({
 
   const [localResults, setLocalResults] = useState<Product[] | null>(null)
   const productsRef = useRef<Product[] | null>(null)
+  const selectedCategoryRef = useRef<string | null>(null)
   const [waitingServer, setWaitingServer] = useState(false)
   const [initialProductsCount, setInitialProductsCount] = useState<number | null>(null)
   const [totalProducts, setTotalProducts] = useState<number | 0>(0)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(initialViewMode ?? 'grid')
+  const isInitialMount = useRef(true)
+  const categoryChangeInProgress = useRef(false)
+  const prevSelectedCategory = useRef<string | null>(null)
 
   useEffect(() => {
     if (initialViewMode) setViewMode(initialViewMode)
@@ -76,12 +80,80 @@ export function ProductSelection({
     loadMore,
     search: doSearch,
     total,
+    categoryTotals,
   } = useInfiniteProducts({ businessId, formTemplateId, categoryId: selectedCategory })
 
-  // refetch products when selectedCategory changes
+  // Smart refetch when selectedCategory changes: check if we can filter locally or need server
   useEffect(() => {
-    // re-init product hook when category toggles
-    init()
+    // Skip on initial mount - let the init useEffect handle first load
+    if (isInitialMount.current) {
+      prevSelectedCategory.current = selectedCategory
+      return
+    }
+
+    // Only execute if category actually changed
+    if (prevSelectedCategory.current === selectedCategory) {
+      return
+    }
+
+    // Update prev value
+    prevSelectedCategory.current = selectedCategory
+
+    // Prevent concurrent executions
+    if (categoryChangeInProgress.current) {
+      return
+    }
+
+    categoryChangeInProgress.current = true
+
+    // Use setTimeout to allow React to batch updates and avoid loops
+    const timer = setTimeout(() => {
+      if (!categoryTotals) {
+        // categoryTotals not loaded yet, fetch from server
+        init()
+        categoryChangeInProgress.current = false
+        return
+      }
+
+      // Deselecting category (back to "all")
+      if (!selectedCategory) {
+        // If all products are loaded, just clear local filter
+        if (total === products.length) {
+          setLocalResults(null)
+        } else {
+          // Need to fetch all from server
+          init()
+        }
+        categoryChangeInProgress.current = false
+        return
+      }
+
+      // Category selected: check if we can filter locally
+      const categoryKey = selectedCategory
+      const totalInCategory = categoryTotals[categoryKey] || 0
+      const loadedInCategory = (productsRef.current || []).filter(p => 
+        p.category_ids && p.category_ids.includes(selectedCategory)
+      ).length
+
+      if (loadedInCategory >= totalInCategory) {
+        // All products for this category are already in memory, filter locally
+        const filtered = (productsRef.current || []).filter(p => 
+          p.category_ids && p.category_ids.includes(selectedCategory)
+        )
+        setLocalResults(filtered)
+      } else {
+        // Need to fetch from server
+        setLocalResults(null)
+        init()
+      }
+      
+      categoryChangeInProgress.current = false
+    }, 0)
+
+    return () => {
+      clearTimeout(timer)
+      categoryChangeInProgress.current = false
+    }
   }, [selectedCategory])
 
   // fetch categories for this business
@@ -106,6 +178,11 @@ export function ProductSelection({
   useEffect(() => {
     productsRef.current = products
   }, [products])
+
+  // keep a ref of selectedCategory for debounced search
+  useEffect(() => {
+    selectedCategoryRef.current = selectedCategory
+  }, [selectedCategory])
 
   // capture and log the initial totals once (do not log on subsequent searches)
   useEffect(() => {
@@ -139,9 +216,12 @@ export function ProductSelection({
 
   // initialize on mount
   useEffect(() => {
-    setStarted(true)
-    doSearch('')
-  }, [init])
+    if (isInitialMount.current) {
+      isInitialMount.current = false
+      setStarted(true)
+      doSearch('')
+    }
+  }, [])
 
   // hide the initial loading indicator when the hook finishes loading
   useEffect(() => {
@@ -153,7 +233,8 @@ export function ProductSelection({
     let ticking = false
     const handleScroll = () => {
       if (loading || !hasMore) return
-      if (!displayedProducts || displayedProducts.length === 0) return // wait until initial results
+      const currentDisplayed = localResults ?? products
+      if (!currentDisplayed || currentDisplayed.length === 0) return // wait until initial results
       if (ticking) return
       ticking = true
       window.requestAnimationFrame(() => {
@@ -167,18 +248,27 @@ export function ProductSelection({
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [hasMore, loading, loadMore, displayedProducts])
+  }, [hasMore, loading, loadMore])
 
   const handleSearchChange = (value: string) => {
     const trimmed = value.trim()
     setSearch(value)
 
+    // Helper function to filter products by search term and optionally by category
+    const filterProducts = (list: Product[], searchTerm: string) => {
+      const q = searchTerm.toLowerCase()
+      return list.filter((p) => {
+        const matchesName = p.name.toLowerCase().includes(q)
+        const matchesCategory = !selectedCategory || (p.category_ids && p.category_ids.includes(selectedCategory))
+        return matchesName && matchesCategory
+      })
+    }
+
     // if we've already loaded all products, perform a purely local filter
     if (!(totalProducts != products.length)) {
       if ((debouncedSearch as any)?.cancel) (debouncedSearch as any).cancel()
-      const q = trimmed.toLowerCase()
       const list = productsRef.current || []
-      const matches = list.filter((p) => p.name.toLowerCase().includes(q))
+      const matches = filterProducts(list, trimmed)
       setLocalResults(matches)
       setWaitingServer(false)
       return
@@ -216,7 +306,15 @@ export function ProductSelection({
 
       const list = productsRef.current || []
       const q = trimmed.toLowerCase()
-      const matches = list.filter((p) => p.name.toLowerCase().includes(q))
+      const activeCategoryId = selectedCategoryRef.current
+      
+      // Filter by name and optionally by category
+      const matches = list.filter((p) => {
+        const matchesName = p.name.toLowerCase().includes(q)
+        const matchesCategory = !activeCategoryId || (p.category_ids && p.category_ids.includes(activeCategoryId))
+        return matchesName && matchesCategory
+      })
+      
       if (matches.length > 0) {
         // show local matches immediately so the user gets instant feedback
         setLocalResults(matches)

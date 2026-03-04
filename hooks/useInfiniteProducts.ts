@@ -7,6 +7,7 @@ interface UseInfiniteProductsResult {
   hasMore: boolean
   loading: boolean
   total: number
+  categoryTotals: Record<string, number> | null
   init: () => void
   loadMore: () => void
   search: (term: string) => void
@@ -18,7 +19,7 @@ export function useInfiniteProducts(options: {
   categoryId?: string | null
   initialLimit?: number
 }) {
-  const { businessId, formTemplateId, categoryId = null, initialLimit = 20 } = options
+  const { businessId, formTemplateId, categoryId = null, initialLimit = 4 } = options
 
   const [products, setProducts] = useState<Product[]>([])
   const [page, setPage] = useState(0)
@@ -27,6 +28,12 @@ export function useInfiniteProducts(options: {
   const [total, setTotal] = useState(0)
   // track whether we've captured the initial total (global count)
   const initialTotalRef = useRef<number | null>(null)
+  // track category totals (count of products per category for this form)
+  const categoryTotalsRef = useRef<Record<string, number> | null>(null)
+  // refs for loadMore to avoid recreating callback
+  const pageRef = useRef(0)
+  const hasMoreRef = useRef(true)
+  const loadingRef = useRef(false)
 
   // hold the active search term in a ref
   const searchRef = useRef('')
@@ -42,6 +49,7 @@ export function useInfiniteProducts(options: {
       if (fetchingRef.current) return
       fetchingRef.current = true
       setLoading(true)
+      loadingRef.current = true
       // cancel any previous request
       abortRef.current?.abort()
       const controller = new AbortController()
@@ -58,7 +66,7 @@ export function useInfiniteProducts(options: {
         const res = await fetch(`/api/products?${params.toString()}`, { signal: controller.signal })
         if (!res.ok) throw new Error('Error fetching products')
         const json = await res.json()
-        const { products: fetched = [], hasMore: h, positions = [], total: count = 0 } = json
+        const { products: fetched = [], hasMore: h, positions = [], total: count = 0, categoryTotals } = json
 
         // capture the initial total (global product count) once when
         // not performing a search. Do not overwrite this value on
@@ -66,6 +74,11 @@ export function useInfiniteProducts(options: {
         if (!searchRef.current && initialTotalRef.current === null) {
           initialTotalRef.current = count
           setTotal(count)
+        }
+
+        // capture category totals if provided (only comes on initial load)
+        if (categoryTotals && categoryTotalsRef.current === null) {
+          categoryTotalsRef.current = categoryTotals
         }
 
         // build positions map
@@ -106,8 +119,10 @@ export function useInfiniteProducts(options: {
           })
         }
         setPage(pageToFetch)
-        setHasMore(!!h)
-      } catch (err) {
+        setHasMore(!!h)        
+        // Update refs
+        pageRef.current = pageToFetch
+        hasMoreRef.current = !!h      } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') {
           // ignore cancellations
         } else {
@@ -116,6 +131,7 @@ export function useInfiniteProducts(options: {
       } finally {
         fetchingRef.current = false
         setLoading(false)
+        loadingRef.current = false
       }
     },
     [businessId, formTemplateId, categoryId, initialLimit]
@@ -125,20 +141,24 @@ export function useInfiniteProducts(options: {
     setProducts([])
     setPage(0)
     setHasMore(true)
+    pageRef.current = 0
+    hasMoreRef.current = true
     fetchPage(0, true)
   }, [fetchPage])
 
   const loadMore = useCallback(() => {
-    if (loading || fetchingRef.current || !hasMore) return
+    if (loadingRef.current || fetchingRef.current || !hasMoreRef.current) return
     // only load next page if result length suggests there may be more
-    fetchPage(page + 1, false)
-  }, [fetchPage, hasMore, loading, page])
+    fetchPage(pageRef.current + 1, false)
+  }, [fetchPage])
 
   const search = useCallback((term: string) => {
     searchRef.current = term
     setProducts([])
     setPage(0)
     setHasMore(true)
+    pageRef.current = 0
+    hasMoreRef.current = true
     fetchPage(0, true)
   }, [fetchPage])
 
@@ -148,6 +168,7 @@ export function useInfiniteProducts(options: {
     hasMore,
     loading,
     total,
+    categoryTotals: categoryTotalsRef.current,
     init,
     loadMore,
     search,

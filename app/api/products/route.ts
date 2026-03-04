@@ -81,6 +81,31 @@ export async function GET(request: NextRequest) {
 
     const total = count ?? 0
 
+    // Fetch categories for all returned products so the client can filter locally
+    let productsWithCategories = products || []
+    if (products && products.length > 0) {
+      const productIds = products.map((p: any) => p.id)
+      const { data: prodCats, error: prodCatsErr } = await supabase
+        .from('product_categories')
+        .select('product_id, category_id')
+        .in('product_id', productIds)
+
+      if (!prodCatsErr && prodCats) {
+        // Build a map of product_id -> array of category_ids
+        const categoryMap: Record<string, string[]> = {}
+        prodCats.forEach((pc: any) => {
+          if (!categoryMap[pc.product_id]) categoryMap[pc.product_id] = []
+          categoryMap[pc.product_id].push(pc.category_id)
+        })
+
+        // Attach category_ids to each product
+        productsWithCategories = products.map((p: any) => ({
+          ...p,
+          category_ids: categoryMap[p.id] || []
+        }))
+      }
+    }
+
     // fetch positions for this business+form; we'll return them so the client
     // can perform a global sort when concatenating pages.
     const { data: positionsData, error: posError } = await supabase
@@ -94,9 +119,58 @@ export async function GET(request: NextRequest) {
       // non-fatal, continue without positions
     }
 
-    const hasMore = (page * limit + (products ? products.length : 0)) < total
+    // Calculate categoryTotals only on initial load (page 0, no search, no category filter)
+    let categoryTotals: Record<string, number> | null = null
+    if (page === 0 && !search && !category_id) {
+      // Get all product IDs that match the form filter (without pagination)
+      const { data: allProductsForForm, error: allProdError } = await supabase
+        .from('products')
+        .select('id')
+        .is('deleted_at', null)
+        .eq('business_id', business_id)
+        .eq('is_active', true)
+        .or(`form_template_ids.is.null,form_template_ids.eq.{},form_template_ids.cs.{${form_template_id}}`)
 
-    return NextResponse.json({ products: products || [], total, hasMore, positions: positionsData || [] })
+      if (!allProdError && allProductsForForm && allProductsForForm.length > 0) {
+        const allProductIds = allProductsForForm.map(p => p.id)
+
+        // Get all category associations for these products
+        const { data: productCategories, error: pcError } = await supabase
+          .from('product_categories')
+          .select('product_id, category_id')
+          .in('product_id', allProductIds)
+
+        if (!pcError && productCategories) {
+          // Count products per category
+          const totals: Record<string, number> = {}
+          const productsWithCategory = new Set<string>()
+
+          productCategories.forEach((pc: any) => {
+            const catId = pc.category_id || 'null'
+            totals[catId] = (totals[catId] || 0) + 1
+            productsWithCategory.add(pc.product_id)
+          })
+
+          // Count products without any category
+          const productsWithoutCategory = allProductIds.filter(id => !productsWithCategory.has(id))
+          if (productsWithoutCategory.length > 0) {
+            totals['null'] = productsWithoutCategory.length
+          }
+
+          categoryTotals = totals
+        }
+      }
+    }
+
+    const hasMore = (page * limit + (productsWithCategories ? productsWithCategories.length : 0)) < total
+
+    return NextResponse.json({ 
+      products: productsWithCategories || [], 
+      total, 
+      hasMore, 
+      positions: positionsData || [],
+      categoryTotals: categoryTotals || undefined
+    })
   } catch (err) {
     console.error('GET /api/products error', err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })

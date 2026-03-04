@@ -127,6 +127,8 @@ export interface Product {
   // Si es null o vacío, el producto se mostrará en todos los formularios.
   form_template_ids?: string[] | null
   order_index?: number | null
+  // Category IDs this product belongs to (populated by API, not in DB)
+  category_ids?: string[]
   created_at: string
   updated_at: string
 }
