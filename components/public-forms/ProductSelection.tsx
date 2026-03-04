@@ -5,16 +5,12 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
-import { Package, Search, X, Plus, Minus, Maximize, Loader2, List, LayoutGrid, ChevronDown, ChevronUp } from 'lucide-react'
+import { Package, Search, X, Plus, Minus, Maximize, Loader2, List, LayoutGrid } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { useInfiniteProducts } from '@/hooks/useInfiniteProducts'
 import { Button } from '@/components/ui/button'
 import { LazyImage } from '../ui/LazyImage'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-} from '@/components/ui/dropdown-menu'
+import { motion, AnimatePresence } from 'framer-motion'
 
 interface ProductSelectionProps {
   // instead of receiving an array, we fetch them lazily using a custom hook
@@ -69,7 +65,6 @@ export function ProductSelection({
   // categories for filter
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
-  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false)
 
   // hook for infinite loading (depends on selectedCategory)
   const {
@@ -448,80 +443,68 @@ export function ProductSelection({
           </div>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="mb-4">
-          {/* Category filter dropdown */}
-          {categories.length > 0 && (
-            <div className="mb-3">
-              <DropdownMenu open={categoryDropdownOpen} onOpenChange={setCategoryDropdownOpen}>
-                <DropdownMenuTrigger asChild>
-                  <Button 
-                    variant="outline" 
-                    className="w-full sm:w-auto flex items-center justify-between gap-2 px-4 py-2 h-auto min-h-[44px] text-sm md:text-base font-medium shadow-sm hover:shadow-md transition-all"
-                  >
-                    <span className="truncate">
-                      {selectedCategory ? (categories.find(c => c.id === selectedCategory)?.name || 'Categorías') : 'Todas las categorías'}
-                    </span>
-                    {categoryDropdownOpen ? <ChevronUp className="h-4 w-4 flex-shrink-0" /> : <ChevronDown className="h-4 w-4 flex-shrink-0" />}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-auto max-w-[90vw] sm:w-64 md:w-72">
-                  <div className="p-2 max-h-[60vh] sm:max-h-80 overflow-y-auto">
-                    <div className="flex flex-col gap-1">
-                      <button
-                        type="button"
-                        className={`px-4 py-2.5 rounded-lg text-sm md:text-base w-full text-left transition-all duration-200 ${
-                          selectedCategory === null 
-                            ? 'bg-primary text-white shadow-sm' 
-                            : 'bg-muted/20 hover:bg-muted/40 hover:shadow-sm'
-                        }`}
-                        onClick={() => { setSelectedCategory(null); setCategoryDropdownOpen(false) }}
-                      >
-                        <span className="font-medium">Todas las categorías</span>
-                      </button>
+      
+      {/* Barra de categorías sticky - FUERA del CardHeader para que sticky funcione */}
+      {categories.length > 0 && (
+        <div className="sticky top-0 z-50 bg-background/98 backdrop-blur-sm border-b shadow-md -mt-1">
+          <div className="overflow-x-auto scrollbar-hide">
+            <div className="flex gap-2 px-4 py-2.5 whitespace-nowrap">
+              {/* Chip "Todos" */}
+              <button
+                type="button"
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all shrink-0 ${
+                  selectedCategory === null
+                    ? 'bg-primary text-white shadow-md'
+                    : 'bg-muted/30 text-foreground hover:bg-muted/50'
+                }`}
+                onClick={() => setSelectedCategory(null)}
+              >
+                Todos
+              </button>
 
-                      {categories.map((c) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          className={`px-4 py-2.5 rounded-lg text-sm md:text-base w-full text-left transition-all duration-200 ${
-                            selectedCategory === c.id 
-                              ? 'bg-primary text-white shadow-sm' 
-                              : 'bg-muted/20 hover:bg-muted/40 hover:shadow-sm'
-                          }`}
-                          onClick={() => { setSelectedCategory(s => s === c.id ? null : c.id); setCategoryDropdownOpen(false) }}
-                        >
-                          <span className="block truncate">{c.name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          )}
-          {showSearch && (
-            <div className="mt-2 relative">
-              <Input
-                placeholder="Buscar producto por nombre..."
-                value={search}
-                onChange={(e) => handleSearchChange(e.target.value)}
-              />
-
-              {/* clear button shown when there's text */}
-              {search && (
+              {/* Chips de categorías */}
+              {categories.map((category) => (
                 <button
+                  key={category.id}
                   type="button"
-                  aria-label="Borrar búsqueda"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1"
-                  onClick={() => handleSearchChange('')}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all shrink-0 ${
+                    selectedCategory === category.id
+                      ? 'bg-primary text-white shadow-md'
+                      : 'bg-muted/30 text-foreground hover:bg-muted/50'
+                  }`}
+                  onClick={() => setSelectedCategory(category.id)}
                 >
-                  <X className="h-4 w-4 text-muted-foreground" />
+                  {category.name}
                 </button>
-              )}
+              ))}
             </div>
-          )}
+          </div>
         </div>
+      )}
+
+      <CardContent>
+        {/* Search bar */}
+        {showSearch && (
+          <div className="mb-4 relative">
+            <Input
+              placeholder="Buscar producto por nombre..."
+              value={search}
+              onChange={(e) => handleSearchChange(e.target.value)}
+            />
+
+            {/* clear button shown when there's text */}
+            {search && (
+              <button
+                type="button"
+                aria-label="Borrar búsqueda"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1"
+                onClick={() => handleSearchChange('')}
+              >
+                <X className="h-4 w-4 text-muted-foreground" />
+              </button>
+            )}
+          </div>
+        )}
 
         {displayedProducts.length === 0 && search && !loading && (
           <CardContent className="py-12 text-center text-muted-foreground">
@@ -531,18 +514,28 @@ export function ProductSelection({
         )}
 
         {viewMode === 'grid' ? (
-          <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-3">
-            {displayedProducts.map((product) => {
-              const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
-              const quantity = selectedProducts[product.id] || 0
+          <div className="flex flex-wrap gap-3">
+            <AnimatePresence mode="popLayout">
+              {displayedProducts.map((product) => {
+                const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
+                const quantity = selectedProducts[product.id] || 0
 
-              return (
-                <div
-                  key={product.id}
-                  className={`border rounded-lg p-3 transition-all ${
-                    quantity > 0 ? 'border-primary bg-primary/5 shadow-md' : 'border-border'
-                  }`}
-                  >
+                return (
+                  <motion.div
+                    key={product.id}
+                    layout
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8 }}
+                    transition={{
+                      layout: { type: 'spring', stiffness: 300, damping: 30 },
+                      opacity: { duration: 0.3 },
+                      scale: { duration: 0.3 }
+                    }}
+                    className={`border rounded-lg p-3 w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.375rem)] lg:w-[calc(33.333%-0.5rem)] ${
+                      quantity > 0 ? 'border-primary bg-primary/5 shadow-md' : 'border-border'
+                    }`}
+                    >
                   {product.image_url && (
                     <div className="cursor-pointer relative" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
                       <LazyImage
@@ -625,23 +618,34 @@ export function ProductSelection({
                       </p>
                     )}
                   </div>
-                </div>
-              )
-            })}
+                  </motion.div>
+                )
+              })}
+            </AnimatePresence>
           </div>
         ) : (
-          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {displayedProducts.map((product) => {
-            const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
-            const quantity = selectedProducts[product.id] || 0
+          <div className="flex flex-wrap gap-3">
+            <AnimatePresence mode="popLayout">
+              {displayedProducts.map((product) => {
+              const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
+              const quantity = selectedProducts[product.id] || 0
 
-            return (
-              <div
-                  key={product.id}
-                  className={`relative rounded-lg overflow-hidden transition-all ${
-                    quantity > 0 ? 'ring-2 ring-primary shadow-md' : ''
-                  }`}
-                  >
+              return (
+                <motion.div
+                    key={product.id}
+                    layout
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8 }}
+                    transition={{
+                      layout: { type: 'spring', stiffness: 300, damping: 30 },
+                      opacity: { duration: 0.3 },
+                      scale: { duration: 0.3 }
+                    }}
+                    className={`relative rounded-lg overflow-hidden w-full sm:w-[calc(50%-0.375rem)] lg:w-[calc(33.333%-0.5rem)] ${
+                      quantity > 0 ? 'ring-2 ring-primary shadow-md' : ''
+                    }`}
+                    >
                   {product.image_url ? (
                     <div className="relative cursor-pointer" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
                       <LazyImage
@@ -717,9 +721,10 @@ export function ProductSelection({
                       <div className="mt-2 text-xl font-bold">${price?.toLocaleString('es-CO') || '0'}</div>
                     </div>
                   )}
-                </div>
-            )
-          })}
+                </motion.div>
+              )
+            })}
+            </AnimatePresence>
           </div>
         )}
         {/* sentinel div (kept for layout but nouantitr observed) */}

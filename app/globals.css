@@ -174,3 +174,13 @@
 .order-new {
   animation: order-pulse-shadow 1.2s ease-in-out 0s 3, order-flash 1s ease-in-out 0s 4;
 }
+
+/* Ocultar scrollbar pero mantener funcionalidad de scroll */
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE y Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;  /* Chrome, Safari y Opera */
+}

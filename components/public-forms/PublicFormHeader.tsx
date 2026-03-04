@@ -13,24 +13,23 @@ interface Props {
 export default function PublicFormHeader({ business, form, sanitizedDescription, rawDescription }: Props) {
   const [open, setOpen] = useState(true)
 
-  // When collapsed, pin the header to the top center of the viewport
-  const outerWrapperClass = open
-    ? 'w-full'
-    : 'fixed left-0 right-0 top-4 flex justify-center z-50 px-4 pointer-events-none'
+  // Removed sticky behavior when collapsed - filters now handle that
+  const outerWrapperClass = 'w-full'
 
   return (
     <div className={outerWrapperClass}>
-      <div className="w-full max-w-4xl pointer-events-auto">
+      <div className="w-full max-w-4xl mx-auto">
         <div
           role="button"
           title={open ? 'Haz clic para ocultar' : 'Haz clic para mostrar'}
           className={`w-full bg-white shadow-sm rounded-xl border border-gray-100 overflow-hidden transition-all duration-300 ease-in-out ${
-            open ? 'p-4 sm:p-6 cursor-auto' : 'p-2'
+            open ? 'p-4 sm:p-6' : 'p-2 cursor-pointer hover:shadow-md'
           }`}
           style={{ maxHeight: open ? 1000 : 68 }}
+          onClick={() => !open && setOpen(true)}
         >
-          <div className={`flex items-center gap-4 justify-center ${open ? '' : 'justify-between'}`}>
-            <div className={`flex items-center gap-4 ${open ? '' : 'ml-3'}`}>
+          <div className={`flex items-center gap-4 ${open ? 'justify-center' : 'justify-between'}`}>
+            <div className={`flex items-center gap-4 ${open ? '' : 'ml-1'}`}>
               {business?.image_url && (
                 <div className="flex-shrink-0">
                   <div className="relative">
@@ -66,7 +65,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
               </div>
             </div>
 
-            <div className="ml-auto">
+            <div className={open ? '' : 'mr-1'}>
               <button
                 aria-expanded={open}
                 onClick={(e) => { e.stopPropagation(); setOpen(!open) }}
@@ -74,7 +73,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
                 aria-label={open ? 'Ocultar encabezado' : 'Mostrar encabezado'}
                 onMouseDown={(e) => e.stopPropagation()}
               >
-                {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                {open ? <ChevronUp size={16} /> : <ChevronDown size={20} />}
               </button>
             </div>
           </div>
