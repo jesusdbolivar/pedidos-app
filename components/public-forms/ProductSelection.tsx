@@ -431,22 +431,51 @@ export function ProductSelection({
               {showSearch ? (
                 <>
                   <X className="h-4 w-4" />
-                  <span className="inline">Cerrar</span>
                 </>
               ) : (
                 <>
                   <Search className="h-4 w-4" />
-                  <span className="inline">Buscar</span>
                 </>
               )}
             </Button>
           </div>
         </div>
+        {/* Search bar */}
+        <AnimatePresence>
+          {showSearch && (
+            <motion.div
+              key="search-bar"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ opacity: { duration: 0.3 }, height: { duration: 0.3 } }}
+              className="mb-4 relative overflow-hidden"
+            >
+              <Input
+                placeholder="Buscar producto por nombre..."
+                value={search}
+                onChange={(e) => handleSearchChange(e.target.value)}
+              />
+
+              {/* clear button shown when there's text */}
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Borrar búsqueda"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1"
+                  onClick={() => handleSearchChange('')}
+                >
+                  <X className="h-4 w-4 text-muted-foreground" />
+                </button>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </CardHeader>
       
       {/* Barra de categorías sticky - FUERA del CardHeader para que sticky funcione */}
       {categories.length > 0 && (
-        <div className="sticky top-0 z-50 bg-background/98 backdrop-blur-sm border-b shadow-md -mt-1">
+        <div className="sticky top-0 z-50 bg-background/98 backdrop-blur-sm border-b shadow-md -mt-6">
           <div className="overflow-x-auto scrollbar-hide">
             <div className="flex gap-2 px-4 py-2.5 whitespace-nowrap">
               {/* Chip "Todos" */}
@@ -483,29 +512,6 @@ export function ProductSelection({
       )}
 
       <CardContent>
-        {/* Search bar */}
-        {showSearch && (
-          <div className="mb-4 relative">
-            <Input
-              placeholder="Buscar producto por nombre..."
-              value={search}
-              onChange={(e) => handleSearchChange(e.target.value)}
-            />
-
-            {/* clear button shown when there's text */}
-            {search && (
-              <button
-                type="button"
-                aria-label="Borrar búsqueda"
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1"
-                onClick={() => handleSearchChange('')}
-              >
-                <X className="h-4 w-4 text-muted-foreground" />
-              </button>
-            )}
-          </div>
-        )}
-
         {displayedProducts.length === 0 && search && !loading && (
           <CardContent className="py-12 text-center text-muted-foreground">
           <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
