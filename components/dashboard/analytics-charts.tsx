@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import {
   BarChart,
   Bar,
@@ -19,6 +20,8 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 
 const COLORS = [
   '#3b82f6',
@@ -53,6 +56,8 @@ interface TimeSeriesChartData {
   date: string
   revenue: number
   orders: number
+  efectivo: number
+  transferencia: number
 }
 
 interface StatusChartData {
@@ -91,7 +96,22 @@ export function RevenueByBusinessChart({ data, loading }: ChartProps & { data: R
             />
             <YAxis tick={{ fontSize: 12 }} />
             <ChartTooltip 
-              content={<ChartTooltipContent formatter={(value) => currencyFormatter(value as number)} />}
+              content={<ChartTooltipContent
+                formatter={(value, _name, item) => (
+                  <>
+                    <div
+                      className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                      style={{ backgroundColor: item.color || item.payload?.fill }}
+                    />
+                    <div className="flex flex-1 justify-between items-center leading-none gap-4">
+                      <span className="text-muted-foreground">Ingresos</span>
+                      <span className="text-foreground font-mono font-medium tabular-nums">
+                        {currencyFormatter(value as number)}
+                      </span>
+                    </div>
+                  </>
+                )}
+              />}
             />
             <Bar dataKey="revenue" fill="var(--color-revenue)" />
           </BarChart>
@@ -133,7 +153,22 @@ export function RevenueByFormChart({ data, loading }: ChartProps & { data: Reven
             <XAxis type="number" tick={{ fontSize: 12 }} />
             <YAxis dataKey="name" type="category" width={150} tick={{ fontSize: 11 }} />
             <ChartTooltip 
-              content={<ChartTooltipContent formatter={(value) => currencyFormatter(value as number)} />}
+              content={<ChartTooltipContent
+                formatter={(value, _name, item) => (
+                  <>
+                    <div
+                      className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                      style={{ backgroundColor: item.color || item.payload?.fill }}
+                    />
+                    <div className="flex flex-1 justify-between items-center leading-none gap-4">
+                      <span className="text-muted-foreground">Ingresos</span>
+                      <span className="text-foreground font-mono font-medium tabular-nums">
+                        {currencyFormatter(value as number)}
+                      </span>
+                    </div>
+                  </>
+                )}
+              />}
             />
             <Bar dataKey="revenue" fill="var(--color-revenue)" />
           </BarChart>
@@ -174,7 +209,22 @@ export function RevenueByProductChart({ data, loading }: ChartProps & { data: Re
             />
             <YAxis tick={{ fontSize: 12 }} />
             <ChartTooltip 
-              content={<ChartTooltipContent formatter={(value) => currencyFormatter(value as number)} />}
+              content={<ChartTooltipContent
+                formatter={(value, _name, item) => (
+                  <>
+                    <div
+                      className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                      style={{ backgroundColor: item.color || item.payload?.fill }}
+                    />
+                    <div className="flex flex-1 justify-between items-center leading-none gap-4">
+                      <span className="text-muted-foreground">Ingresos</span>
+                      <span className="text-foreground font-mono font-medium tabular-nums">
+                        {currencyFormatter(value as number)}
+                      </span>
+                    </div>
+                  </>
+                )}
+              />}
             />
             <Bar dataKey="revenue" fill="var(--color-revenue)" />
           </BarChart>
@@ -185,62 +235,130 @@ export function RevenueByProductChart({ data, loading }: ChartProps & { data: Re
 }
 
 export function RevenueOverTimeChart({ data, loading }: ChartProps & { data: TimeSeriesChartData[] }) {
+  const [useLineChart, setUseLineChart] = useState(false)
+
   if (loading) return <ChartSkeleton />
   if (!data || data.length === 0) {
     return <EmptyChart title="Ingresos en el Tiempo" />
   }
 
   const chartConfig = {
-    revenue: {
-      label: 'Ingresos',
-      color: '#3b82f6',
+    efectivo: {
+      label: 'Efectivo',
+      color: '#10b981',
     },
-    orders: {
-      label: 'Órdenes',
-      color: '#8b5cf6',
+    transferencia: {
+      label: 'Transferencia',
+      color: '#3b82f6',
     },
   } satisfies ChartConfig
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-base md:text-lg">Ingresos en el Tiempo</CardTitle>
+        <div className="flex items-center gap-2">
+          <Label htmlFor="chart-type-toggle" className="text-xs text-muted-foreground cursor-pointer">
+            {useLineChart ? 'Línea' : 'Barra'}
+          </Label>
+          <Switch
+            id="chart-type-toggle"
+            checked={useLineChart}
+            onCheckedChange={setUseLineChart}
+          />
+        </div>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="h-72 sm:h-80 lg:h-96 w-full">
-          <LineChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 60 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis 
-              dataKey="date" 
-              tick={{ fontSize: 12 }}
-            />
-            <YAxis tick={{ fontSize: 12 }} />
-            <ChartTooltip 
-              content={<ChartTooltipContent formatter={(value) => {
-                // Para el campo de revenue, usar COP, para otros usar números simples
-                return `${(value as number).toLocaleString('es-CO')}`
-              }} />}
-            />
-            <ChartLegend content={<ChartLegendContent />} />
-            <Line 
-              type="monotone" 
-              dataKey="revenue" 
-              stroke="var(--color-revenue)" 
-              strokeWidth={2}
-              dot={{ fill: 'var(--color-revenue)', r: 4 }}
-              activeDot={{ r: 6 }}
-              name="Ingresos"
-            />
-            <Line 
-              type="monotone" 
-              dataKey="orders" 
-              stroke="var(--color-orders)" 
-              strokeWidth={2}
-              dot={{ fill: 'var(--color-orders)', r: 4 }}
-              activeDot={{ r: 6 }}
-              name="Órdenes"
-            />
-          </LineChart>
+          {useLineChart ? (
+            <LineChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 60 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+              <YAxis tick={{ fontSize: 12 }} />
+              <ChartTooltip
+                content={<ChartTooltipContent
+                  formatter={(value, name, item) => {
+                    const color = item.color || item.payload?.fill
+                    const label = name === 'efectivo' || name === 'Efectivo' ? 'Efectivo' : 'Transferencia'
+                    return (
+                      <>
+                        <div
+                          className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                          style={{ backgroundColor: color }}
+                        />
+                        <div className="flex flex-1 justify-between items-center leading-none gap-4">
+                          <span className="text-muted-foreground">{label}</span>
+                          <span className="text-foreground font-mono font-medium tabular-nums">
+                            {currencyFormatter(value as number)}
+                          </span>
+                        </div>
+                      </>
+                    )
+                  }}
+                />}
+              />
+              <ChartLegend content={<ChartLegendContent />} />
+              <Line
+                type="monotone"
+                dataKey="efectivo"
+                stroke="var(--color-efectivo)"
+                strokeWidth={2}
+                dot={{ fill: 'var(--color-efectivo)', r: 4 }}
+                activeDot={{ r: 6 }}
+                name="Efectivo"
+              />
+              <Line
+                type="monotone"
+                dataKey="transferencia"
+                stroke="var(--color-transferencia)"
+                strokeWidth={2}
+                dot={{ fill: 'var(--color-transferencia)', r: 4 }}
+                activeDot={{ r: 6 }}
+                name="Transferencia"
+              />
+            </LineChart>
+          ) : (
+            <BarChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 60 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+              <YAxis tick={{ fontSize: 12 }} />
+              <ChartTooltip
+                content={<ChartTooltipContent
+                  formatter={(value, name, item) => {
+                    const color = item.color || item.payload?.fill
+                    const label = name === 'efectivo' || name === 'Efectivo' ? 'Efectivo' : 'Transferencia'
+                    return (
+                      <>
+                        <div
+                          className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                          style={{ backgroundColor: color }}
+                        />
+                        <div className="flex flex-1 justify-between items-center leading-none gap-4">
+                          <span className="text-muted-foreground">{label}</span>
+                          <span className="text-foreground font-mono font-medium tabular-nums">
+                            {currencyFormatter(value as number)}
+                          </span>
+                        </div>
+                      </>
+                    )
+                  }}
+                />}
+              />
+              <ChartLegend content={<ChartLegendContent />} />
+              <Bar
+                dataKey="efectivo"
+                stackId="revenue"
+                fill="var(--color-efectivo)"
+                name="Efectivo"
+              />
+              <Bar
+                dataKey="transferencia"
+                stackId="revenue"
+                fill="var(--color-transferencia)"
+                name="Transferencia"
+              />
+            </BarChart>
+          )}
         </ChartContainer>
       </CardContent>
     </Card>

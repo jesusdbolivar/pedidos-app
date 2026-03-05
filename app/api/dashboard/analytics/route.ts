@@ -267,9 +267,20 @@ export async function GET(request: NextRequest) {
       // convert UTC timestamp to Bogotá local date string (YYYY-MM-DD)
       const date = new Date(order.created_at)
         .toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
-      const current = revenueByDay.get(date) || { date, revenue: 0, orders: 0 }
-      current.revenue += order.total_amount || 0
+      const current = revenueByDay.get(date) || { date, revenue: 0, orders: 0, efectivo: 0, transferencia: 0 }
+      const amount = order.total_amount || 0
+      current.revenue += amount
       current.orders += 1
+
+      // Detect payment method from form_data
+      const formData = order.form_data as any
+      const paymentMethod = (formData?.forma_de_pago || formData?.payment_method || '').toString().trim().toLowerCase()
+      if (paymentMethod === 'efectivo') {
+        current.efectivo += amount
+      } else if (paymentMethod === 'transferencia') {
+        current.transferencia += amount
+      }
+
       revenueByDay.set(date, current)
     })
 
@@ -278,6 +289,8 @@ export async function GET(request: NextRequest) {
         date: item.date,
         revenue: Math.round(item.revenue * 100) / 100,
         orders: item.orders,
+        efectivo: Math.round(item.efectivo * 100) / 100,
+        transferencia: Math.round(item.transferencia * 100) / 100,
       }))
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
 
