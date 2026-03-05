@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams
     const businessId = searchParams.get('businessId')
     const statuses = searchParams.getAll('statuses')
+    const paymentMethods = searchParams.getAll('paymentMethods')
     const fromDate = searchParams.get('fromDate')
     const toDate = searchParams.get('toDate')
 
@@ -107,6 +108,17 @@ export async function GET(request: NextRequest) {
 
     const { data: orders, count: ordersCount } = await ordersQuery
 
+    // Filter by payment method in-memory (forma_de_pago is inside form_data JSONB)
+    let filteredOrders = orders || []
+    if (paymentMethods && paymentMethods.length > 0) {
+      filteredOrders = filteredOrders.filter((order) => {
+        const formData = order.form_data as any
+        const method = (formData?.forma_de_pago || formData?.payment_method || '').toString().trim()
+        return paymentMethods.includes(method)
+      })
+    }
+    const effectiveOrdersCount = paymentMethods.length > 0 ? filteredOrders.length : (ordersCount || 0)
+
     // Get unique customers
     let customersQuery = supabase
       .from('customers')
@@ -117,8 +129,8 @@ export async function GET(request: NextRequest) {
     const { count: customersCount } = await customersQuery
 
     // Calculate metrics
-    const totalRevenue = orders?.reduce((sum, order) => sum + (order.total_amount || 0), 0) || 0
-    const totalOrders = ordersCount || 0
+    const totalRevenue = filteredOrders.reduce((sum, order) => sum + (order.total_amount || 0), 0)
+    const totalOrders = effectiveOrdersCount
     const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0
 
     // Domicilio metrics: detectar pedidos que solicitan domicilio
@@ -155,7 +167,7 @@ export async function GET(request: NextRequest) {
 
     let totalDeliveryRevenue = 0
     let totalDeliveryOrders = 0
-    orders?.forEach((order) => {
+    filteredOrders.forEach((order) => {
       const data = order.form_data || {}
       const requiresDelivery = isDeliveryRequested(data)
       if (requiresDelivery) {
@@ -179,9 +191,9 @@ export async function GET(request: NextRequest) {
     const revenueByBusiness = businesses
       .filter((b) => filteredBusinessIds.includes(b.id))
       .map((business) => {
-        const businessOrders = orders?.filter(
+        const businessOrders = filteredOrders.filter(
           (o) => (o.form_templates as any)?.business_id === business.id
-        ) || []
+        )
         const revenue = businessOrders.reduce((sum, order) => sum + (order.total_amount || 0), 0)
         return {
           name: business.name,
@@ -194,7 +206,7 @@ export async function GET(request: NextRequest) {
     // Revenue by Form
     const formMap = new Map(formTemplates?.map((f) => [f.id, { name: f.name, businessId: f.business_id }]) || [])
     const revenueByForm = Array.from(
-      orders?.reduce((map, order) => {
+      filteredOrders.reduce((map, order) => {
         const formId = order.form_template_id
         const formName = formMap.get(formId)?.name || 'Unknown'
         const current = map.get(formId) || { name: formName, revenue: 0, orders: 0 }
@@ -202,7 +214,7 @@ export async function GET(request: NextRequest) {
         current.orders += 1
         map.set(formId, current)
         return map
-      }, new Map<string, any>()) || new Map()
+      }, new Map<string, any>())
     )
       .map(([_, data]) => ({
         name: data.name,
@@ -213,7 +225,7 @@ export async function GET(request: NextRequest) {
 
     // Revenue by Product
     const productRevenue = new Map<string, any>()
-    orders?.forEach((order) => {
+    filteredOrders.forEach((order) => {
       const items = order.order_items as any[]
       items?.forEach((item) => {
         const current = productRevenue.get(item.product_id) || {
@@ -258,12 +270,12 @@ export async function GET(request: NextRequest) {
     
     const ordersByStatus = orderStatuses.map((status) => ({
       status,
-      count: orders?.filter((o) => o.status === status).length || 0,
+      count: filteredOrders.filter((o) => o.status === status).length,
     }))
 
     // Revenue over time (daily aggregation)
     const revenueByDay = new Map<string, any>()
-    orders?.forEach((order) => {
+    filteredOrders.forEach((order) => {
       // convert UTC timestamp to Bogotá local date string (YYYY-MM-DD)
       const date = new Date(order.created_at)
         .toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })

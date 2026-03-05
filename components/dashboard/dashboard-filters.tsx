@@ -29,6 +29,7 @@ interface DashboardFiltersProps {
 export interface DashboardFilters {
   businessId: string | null
   statuses: string[]
+  paymentMethods: string[]
   fromDate: string | null
   toDate: string | null
 }
@@ -43,6 +44,11 @@ const ORDER_STATUSES = [
   { value: 'cancelled', label: 'Cancelado' },
 ]
 
+const PAYMENT_METHODS = [
+  { value: 'Efectivo', label: 'Efectivo' },
+  { value: 'Transferencia', label: 'Transferencia' },
+]
+
 export function DashboardFilters({ businesses, onFiltersChange }: DashboardFiltersProps) {
   // always start with today's date (Bogotá) to avoid loading all orders
   const todayStr = formatDateInput(new Date())
@@ -50,6 +56,7 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
   const [filters, setFilters] = useState<DashboardFilters>({
     businessId: null,
     statuses: [],
+    paymentMethods: [],
     fromDate: todayStr,
     toDate: null,
   })
@@ -133,6 +140,13 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
     handleFilterChange({ statuses: newStatuses })
   }
 
+  const handlePaymentMethodToggle = (method: string) => {
+    const newMethods = filters.paymentMethods.includes(method)
+      ? filters.paymentMethods.filter((m) => m !== method)
+      : [...filters.paymentMethods, method]
+    handleFilterChange({ paymentMethods: newMethods })
+  }
+
   const handleDateChange = (field: 'fromDate' | 'toDate', value: string) => {
     // if user manually edits date, clear quick range
     setQuickRange('none')
@@ -149,6 +163,7 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
     const resetFilters: DashboardFilters = {
       businessId: null,
       statuses: [],
+      paymentMethods: [],
       fromDate: todayStr,
       toDate: null,
     }
@@ -166,6 +181,7 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
   const hasActiveFilters =
     filters.businessId ||
     filters.statuses.length > 0 ||
+    filters.paymentMethods.length > 0 ||
     // fromDate is always set (today) so treat only others as active
     filters.toDate
 
@@ -191,7 +207,7 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
         </div>
       </CardHeader>
       <CardContent>
-        <div className="grid gap-2 md:grid-cols-5 grid-cols-1 sm:grid-cols-2">
+        <div className="grid gap-2 md:grid-cols-6 grid-cols-1 sm:grid-cols-2">
           {/* Business Filter */}
           <div className="space-y-2">
             <Label htmlFor="business-select">Negocio</Label>
@@ -303,6 +319,47 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
               </PopoverContent>
             </Popover>
           </div>
+
+          {/* Payment Method Filter Popover */}
+          <div className="space-y-2">
+            <Label>Forma de Pago</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="w-full justify-between"
+                >
+                  <span className="truncate">
+                    {filters.paymentMethods.length === 0
+                      ? 'Todas'
+                      : filters.paymentMethods.join(', ')}
+                  </span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-4" align="end">
+                <div className="space-y-3">
+                  <div className="font-medium text-sm">Filtrar por forma de pago</div>
+                  {PAYMENT_METHODS.map((method) => (
+                    <div key={method.value} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id={`payment-${method.value}`}
+                        checked={filters.paymentMethods.includes(method.value)}
+                        onChange={() => handlePaymentMethodToggle(method.value)}
+                        className="h-4 w-4 cursor-pointer"
+                      />
+                      <Label
+                        htmlFor={`payment-${method.value}`}
+                        className="text-sm font-normal cursor-pointer"
+                      >
+                        {method.label}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
         </div>
 
         {/* Active Filters Display */}
@@ -353,6 +410,20 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
                 </span>
                 <button
                   onClick={() => handleStatusToggle(status)}
+                  className="hover:text-foreground/80"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+            {filters.paymentMethods.map((method) => (
+              <div
+                key={method}
+                className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-sm"
+              >
+                <span>{method}</span>
+                <button
+                  onClick={() => handlePaymentMethodToggle(method)}
                   className="hover:text-foreground/80"
                 >
                   <X className="h-3 w-3" />

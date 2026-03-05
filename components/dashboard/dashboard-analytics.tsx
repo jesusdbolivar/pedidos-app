@@ -39,6 +39,7 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
   const [filters, setFilters] = useState<DashboardFiltersType>({
     businessId: null,
     statuses: [],
+    paymentMethods: [],
     fromDate: null,
     toDate: null,
   })
@@ -70,6 +71,10 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
 
       filters.statuses.forEach((status) => {
         params.append('statuses', status)
+      })
+
+      filters.paymentMethods.forEach((method) => {
+        params.append('paymentMethods', method)
       })
 
       if (filters.fromDate) {
