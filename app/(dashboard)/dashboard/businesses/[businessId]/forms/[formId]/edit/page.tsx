@@ -1,10 +1,15 @@
 import { getUser } from '@/lib/auth-server'
 import { createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
-import { FormBuilder } from '@/components/forms/FormBuilder'
-import { ArrowLeft } from 'lucide-react'
+import dynamic from 'next/dynamic'
+import { ArrowLeft, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+
+const FormBuilder = dynamic(
+  () => import('@/components/forms/FormBuilder').then(mod => ({ default: mod.FormBuilder })),
+  { ssr: false, loading: () => <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div> }
+)
 
 interface EditFormPageProps {
   params: Promise<{

@@ -175,9 +175,10 @@ function CategoryManager({ open, onOpenChange, categories, setCategories, loadPr
 interface ProductListProps {
   products: Product[]
   businessId: string
+  openCategoryManager?: boolean
 }
 
-export function ProductList({ products, businessId }: ProductListProps) {
+export function ProductList({ products, businessId, openCategoryManager }: ProductListProps) {
 
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
@@ -306,6 +307,10 @@ export function ProductList({ products, businessId }: ProductListProps) {
   }
 
   useEffect(() => { loadProductCategoriesMap() }, [businessId])
+
+  useEffect(() => {
+    if (openCategoryManager) setModalOpen(true)
+  }, [openCategoryManager])
 
   // Fetch positions for selected form
   useEffect(() => {
@@ -682,12 +687,12 @@ export function ProductList({ products, businessId }: ProductListProps) {
         </div>
 
         <div className="flex items-center gap-3">
-          {(selectedFormId === null || !!selectedFormId) && (
+          {hasStagedChanges && (
             <div className="hidden md:inline-flex items-center gap-2">
-              <Button size="sm" variant="outline" onClick={cancelStagedChanges} disabled={!hasStagedChanges || savingPositions}>
+              <Button size="sm" variant="outline" onClick={cancelStagedChanges} disabled={savingPositions}>
                 Cancelar cambios
               </Button>
-              <Button size="sm" onClick={savePositions} disabled={!hasStagedChanges || savingPositions}>
+              <Button size="sm" onClick={savePositions} disabled={savingPositions}>
                 {savingPositions ? 'Guardando...' : 'Guardar posiciones'}
               </Button>
             </div>

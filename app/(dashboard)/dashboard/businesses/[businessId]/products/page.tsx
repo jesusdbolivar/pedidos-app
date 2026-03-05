@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { ProductList } from '@/components/products/product-list'
 import { CreateProductButton } from '@/components/products/create-product-button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Package, ArrowLeft } from 'lucide-react'
+import { Package, ArrowLeft, Tags } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 
@@ -12,10 +12,13 @@ interface ProductsPageProps {
   params: Promise<{
     businessId: string
   }>
+  searchParams: Promise<{ categories?: string }>
 }
 
-export default async function ProductsPage({ params }: ProductsPageProps) {
+export default async function ProductsPage({ params, searchParams }: ProductsPageProps) {
   const { businessId } = await params
+  const sp = await searchParams
+  const openCategories = sp.categories === 'open'
   const user = await getUser()
   if (!user) redirect('/login')
 
@@ -70,16 +73,24 @@ export default async function ProductsPage({ params }: ProductsPageProps) {
             Gestiona los productos de tu negocio
           </p>
         </div>
-        <CreateProductButton
-          businessId={businessId}
-          canCreate={canCreateMore}
-          currentCount={productCount}
-          maxCount={maxProducts}
-        />
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/dashboard/businesses/${businessId}/products?categories=open`}>
+              <Tags className="h-4 w-4 mr-2" />
+              Categorías
+            </Link>
+          </Button>
+          <CreateProductButton
+            businessId={businessId}
+            canCreate={canCreateMore}
+            currentCount={productCount}
+            maxCount={maxProducts}
+          />
+        </div>
       </div>
 
       {products && products.length > 0 ? (
-        <ProductList products={products} businessId={businessId} />
+        <ProductList products={products} businessId={businessId} openCategoryManager={openCategories} />
       ) : (
         <Card>
           <CardHeader>
