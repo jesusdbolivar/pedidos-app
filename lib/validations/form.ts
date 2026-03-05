@@ -65,7 +65,7 @@ export const formTemplateSchema = z.object({
   delivery_price: z.coerce.number().min(0, 'El precio debe ser mayor o igual a 0').default(0),
   show_payment_proof: z.boolean().default(true),
   is_active: z.boolean().default(true),
-  default_view_mode: z.enum(['grid', 'list']).default('grid'),
+  default_view_mode: z.enum(['grid', 'list', 'custom']).default('grid'),
   whatsapp_message_template: z.string().optional().nullable(),
   status: z.enum(['open', 'busy', 'closed']).default('open'),
   auto_close_by_schedule: z.boolean().default(false),

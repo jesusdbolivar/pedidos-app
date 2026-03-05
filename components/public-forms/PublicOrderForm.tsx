@@ -13,6 +13,8 @@ import { Loader2, ChevronDown, ChevronUp, ShoppingBag, ChevronLeft, ChevronRight
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { ProductSelection } from './ProductSelection'
+import { ProductSelectionCustom } from './ProductSelectionCustom'
+import type { CustomCardTemplate } from '@/types/database'
 import { CustomerDataForm } from './CustomerDataForm'
 import { ContactInfoSection } from './ContactInfoSection'
 import { AdditionalFields } from './AdditionalFields'
@@ -686,17 +688,31 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           {/* Paso 1: Selección de productos */}
           {currentStep === 'products' && (
-            <ProductSelection
-              businessId={form.business_id}
-              formTemplateId={form.id}
-              selectedProducts={selectedProducts}
-              setSelectedProducts={setSelectedProducts}
-              formType={form.type}
-              wholesaleMinQuantity={form.wholesale_min_total_quantity}
-              totalQuantity={totalQuantity}
-              onProductsChange={handleProductsChange}
-              initialViewMode={form.default_view_mode ?? 'grid'}
-            />
+            form.default_view_mode === 'custom' && form.custom_card_template ? (
+              <ProductSelectionCustom
+                businessId={form.business_id}
+                formTemplateId={form.id}
+                selectedProducts={selectedProducts}
+                setSelectedProducts={setSelectedProducts}
+                formType={form.type}
+                wholesaleMinQuantity={form.wholesale_min_total_quantity}
+                totalQuantity={totalQuantity}
+                onProductsChange={handleProductsChange}
+                customCardTemplate={form.custom_card_template as CustomCardTemplate}
+              />
+            ) : (
+              <ProductSelection
+                businessId={form.business_id}
+                formTemplateId={form.id}
+                selectedProducts={selectedProducts}
+                setSelectedProducts={setSelectedProducts}
+                formType={form.type}
+                wholesaleMinQuantity={form.wholesale_min_total_quantity}
+                totalQuantity={totalQuantity}
+                onProductsChange={handleProductsChange}
+                initialViewMode={form.default_view_mode === 'custom' ? 'grid' : (form.default_view_mode ?? 'grid')}
+              />
+            )
           )}
 
           {/* Paso 2: Información de contacto */}

@@ -1,3 +1,7 @@
+// PASO 2 — Tipos TypeScript: CustomCardTemplate, CardElement, ViewMode
+// Depende de: supabase/migrations/20260305090000_add_custom_card_template.sql
+// Es importado por: components/forms/FormBuilder/index.tsx, components/public-forms/ProductSelectionCustom.tsx
+
 // ============================================
 // TIPOS DE BASE DE DATOS
 // ============================================
@@ -85,6 +89,71 @@ export type FormType = 'normal' | 'wholesale'
 export type FieldType = 'text' | 'textarea' | 'email' | 'datetime-local' | 'file' | 'select'
 export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'completed' | 'cancelled'
 export type OrderType = 'normal' | 'wholesale'
+export type ViewMode = 'grid' | 'list' | 'custom'
+
+// ============================================
+// CUSTOM CARD TEMPLATE
+// ============================================
+
+export type CardElementType = 'IMAGE' | 'IMAGE_LINK' | 'SHAPE' | 'NAME' | 'DESC' | 'PRICE' | 'BTN_PLUS' | 'BTN_MINUS' | 'QUANTITY' | 'BADGE_AMPLIAR'
+
+export interface CardElement {
+  id: string
+  type: CardElementType
+  x: number        // posición x en píxeles
+  y: number        // posición y en píxeles
+  width: number    // ancho en píxeles
+  height: number   // alto en píxeles
+  content?: string
+  fontSize?: number
+  color?: string
+  fontWeight?: string
+  fontFamily?: string
+  fontStyle?: string
+  textDecoration?: string
+  textAlign?: string
+  bgType?: string
+  bgColor?: string
+  bgOpacity?: number
+  gradientColor1?: string
+  gradientOpacity1?: number
+  gradientColor2?: string
+  gradientOpacity2?: number
+  gradientDirection?: string
+  borderWidth?: number
+  borderColor?: string
+  borderRadius?: number
+}
+
+export interface CardTheme {
+  bgType: string
+  bgColor: string
+  gradientColor1: string
+  gradientOpacity1: number
+  gradientColor2: string
+  gradientOpacity2: number
+  gradientDirection: string
+  fontFamily: string
+  cardRadius: number
+  shadowEnabled: boolean
+  shadowX: number
+  shadowY: number
+  shadowBlur: number
+  shadowColor: string
+  shadowOpacity: number
+  cardBorderWidth: number
+  cardBorderColor: string
+}
+
+export interface CustomCardTemplate {
+  canvas: {
+    width: number
+    height: number
+  }
+  theme: CardTheme
+  elements: CardElement[]
+  customFonts?: string[]
+}
 
 // ============================================
 // INTERFACES DE MODELOS
@@ -162,7 +231,8 @@ export interface FormTemplate {
   gdrive_folder_id: string | null
   delivery_price: number
   show_payment_proof: boolean
-  default_view_mode?: 'grid' | 'list' | null
+  default_view_mode?: ViewMode | null
+  custom_card_template?: CustomCardTemplate | null
   status: 'open' | 'busy' | 'closed'
   auto_close_by_schedule: boolean
   available_days: string[]

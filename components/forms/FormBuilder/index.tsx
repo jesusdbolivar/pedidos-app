@@ -17,13 +17,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { RichTextEditor } from '@/components/ui/rich-text-editor'
-import { Loader2, Plus, Trash2, Eye, Lock, ChevronDown } from 'lucide-react'
+import { Loader2, Plus, Trash2, Eye, Lock, ChevronDown, Paintbrush, Pencil, X } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import type { CustomCardTemplate } from '@/types/database'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { FormFieldsBuilder } from './FormFieldsBuilder'
 import { FormPreviewDialog } from './FormPreviewDialog'
 import { LockedFieldPreview } from './LockedFieldPreview'
 import { DEFAULT_CONTACT_SECTION } from '@/lib/constants/default-form-fields'
+import { CardTemplateMiniature } from './CardTemplateMiniature'
 
 interface FormBuilderProps {
   businessId: string
@@ -41,8 +44,31 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
   const [showPreview, setShowPreview] = useState(false)
   const [isContactSectionOpen, setIsContactSectionOpen] = useState(false)
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(!!existingForm?.slug)
+  const [customCardTemplate, setCustomCardTemplate] = useState<CustomCardTemplate | null>(
+    (existingForm?.custom_card_template as CustomCardTemplate) ?? null
+  )
+  const [isDeletingTemplate, setIsDeletingTemplate] = useState(false)
   const router = useRouter()
   const supabase = createClient()
+
+  const handleDeleteCustomTemplate = async () => {
+    if (!existingForm?.id) return
+    if (!confirm('¿Estás seguro de eliminar el diseño personalizado? Esta acción no se puede deshacer.')) return
+    setIsDeletingTemplate(true)
+    try {
+      const { error } = await supabase
+        .from('form_templates')
+        .update({ custom_card_template: null })
+        .eq('id', existingForm.id)
+      if (error) throw error
+      setCustomCardTemplate(null)
+      toast.success('Diseño personalizado eliminado')
+    } catch {
+      toast.error('Error al eliminar el diseño')
+    } finally {
+      setIsDeletingTemplate(false)
+    }
+  }
 
   const {
     register,
@@ -171,6 +197,12 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
 
     if (fileFields.length > 1) {
       toast.error('Solo puedes tener un campo de archivo')
+      return
+    }
+
+    // Validar que el diseño custom exista si el modo es 'custom'
+    if (data.default_view_mode === 'custom' && !customCardTemplate) {
+      toast.error('Debes diseñar la tarjeta personalizada antes de guardar con este modo de vista.')
       return
     }
 
@@ -414,10 +446,78 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                       <SelectContent>
                         <SelectItem value="grid">Cuadrícula</SelectItem>
                         <SelectItem value="list">Lista</SelectItem>
+                        <SelectItem value="custom">Personalizado</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
+
+                <AnimatePresence>
+                  {watch('default_view_mode') === 'custom' && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
+                        {customCardTemplate ? (
+                          <>
+                            <p className="text-sm text-muted-foreground">Diseño personalizado guardado:</p>
+                            <CardTemplateMiniature template={customCardTemplate} product={products[0]} />
+                            <div className="flex gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => router.push(`/dashboard/businesses/${businessId}/forms/${existingForm.id}/card-builder`)}
+                              >
+                                <Pencil className="mr-2 h-4 w-4" />
+                                Editar diseño
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                onClick={handleDeleteCustomTemplate}
+                                disabled={isDeletingTemplate}
+                              >
+                                {isDeletingTemplate ? (
+                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                  <X className="mr-2 h-4 w-4" />
+                                )}
+                                Eliminar diseño
+                              </Button>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-sm text-muted-foreground">
+                              Diseña cómo se verán las tarjetas de productos en la vista pública.
+                            </p>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!isEditing || !existingForm?.id}
+                              onClick={() => existingForm?.id && router.push(`/dashboard/businesses/${businessId}/forms/${existingForm.id}/card-builder`)}
+                              title={!isEditing || !existingForm?.id ? 'Primero guarda el formulario' : undefined}
+                            >
+                              <Paintbrush className="mr-2 h-4 w-4" />
+                              Diseñar tarjeta
+                            </Button>
+                            {(!isEditing || !existingForm?.id) && (
+                              <p className="text-xs text-amber-600">Primero guarda el formulario para habilitar el diseñador.</p>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <div className="space-y-2">
                   <Label htmlFor="description">Descripción (opcional)</Label>

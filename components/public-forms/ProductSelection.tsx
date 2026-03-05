@@ -1,6 +1,5 @@
 'use client'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
@@ -23,7 +22,7 @@ interface ProductSelectionProps {
   totalQuantity?: number
   // optional callback so parent can be aware of product data (for totals / submission)
   onProductsChange?: (products: Product[]) => void
-  initialViewMode?: 'grid' | 'list'
+  initialViewMode?: 'grid' | 'list' | 'custom'
 }
 
 export function ProductSelection({
@@ -52,13 +51,13 @@ export function ProductSelection({
   const [waitingServer, setWaitingServer] = useState(false)
   const [initialProductsCount, setInitialProductsCount] = useState<number | null>(null)
   const [totalProducts, setTotalProducts] = useState<number | 0>(0)
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>(initialViewMode ?? 'grid')
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(initialViewMode === 'custom' ? 'grid' : (initialViewMode ?? 'grid'))
   const isInitialMount = useRef(true)
   const categoryChangeInProgress = useRef(false)
   const prevSelectedCategory = useRef<string | null>(null)
 
   useEffect(() => {
-    if (initialViewMode) setViewMode(initialViewMode)
+    if (initialViewMode && initialViewMode !== 'custom') setViewMode(initialViewMode)
   }, [initialViewMode])
   // hook for infinite loading
 
@@ -384,143 +383,133 @@ export function ProductSelection({
 
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle>Selecciona tus productos</CardTitle>
-          <div className="flex items-center gap-2">
-            {formType === 'wholesale' && (
-              <Badge variant="secondary">Precios por Mayor</Badge>
-            )}
-            <button
-              type="button"
-              className="p-2 rounded-md hover:bg-muted/20"
-              title={viewMode === 'grid' ? 'Cambiar a lista' : 'Cambiar a cuadrícula'}
-              aria-label={viewMode === 'grid' ? 'Cambiar a lista' : 'Cambiar a cuadrícula'}
-              onClick={() => setViewMode((m) => (m === 'grid' ? 'list' : 'grid'))}
-            >
-              {viewMode === 'grid' ? (
-                <List className="h-4 w-4" />
-              ) : (
-                <LayoutGrid className="h-4 w-4" />
+    <div className="text-card-foreground lg:max-w-screen-xl lg:mx-auto lg:px-6">
+      {/* ── Toolbar unificado ── */}
+      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur-md -mx-4 px-4 lg:mx-0 lg:px-6">
+        <div className="pt-4 pb-3">
+          {/* Fila principal: título + acciones */}
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-lg font-semibold tracking-tight">Productos</h2>
+            <div className="flex items-center gap-1.5">
+              {formType === 'wholesale' && (
+                <Badge variant="secondary" className="text-xs">Por Mayor</Badge>
               )}
-            </button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="flex items-center gap-2 bg-primary text-white border-primary shadow-md px-3 py-2 rounded-md hover:brightness-90"
-              title={showSearch ? 'Cerrar búsqueda' : 'Buscar productos'}
-              aria-label={showSearch ? 'Cerrar búsqueda' : 'Buscar productos'}
-              onClick={() => {
-                setShowSearch((s) => {
-                  const next = !s
-                  if (!next) {
-                    setSearch('')
-                    setLocalResults(null)
-                    // if we haven't loaded all products yet, refresh from server
-                    if ((totalProducts != products.length)) {
-                      setWaitingServer(true)
-                      doSearch('')
-                    }
-                  }
-                  return next
-                })
-              }}
-            >
-              {showSearch ? (
-                <>
-                  <X className="h-4 w-4" />
-                </>
-              ) : (
-                <>
-                  <Search className="h-4 w-4" />
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-        {/* Search bar */}
-        <AnimatePresence>
-          {showSearch && (
-            <motion.div
-              key="search-bar"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ opacity: { duration: 0.3 }, height: { duration: 0.3 } }}
-              className="mb-4 relative overflow-hidden"
-            >
-              <Input
-                placeholder="Buscar producto por nombre..."
-                value={search}
-                onChange={(e) => handleSearchChange(e.target.value)}
-              />
-
-              {/* clear button shown when there's text */}
-              {search && (
-                <button
-                  type="button"
-                  aria-label="Borrar búsqueda"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1"
-                  onClick={() => handleSearchChange('')}
-                >
-                  <X className="h-4 w-4 text-muted-foreground" />
-                </button>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </CardHeader>
-      
-      {/* Barra de categorías sticky - FUERA del CardHeader para que sticky funcione */}
-      {categories.length > 0 && (
-        <div className="sticky top-0 z-50 bg-background/98 backdrop-blur-sm border-b shadow-md -mt-6">
-          <div className="overflow-x-auto scrollbar-hide">
-            <div className="flex gap-2 px-4 py-2.5 whitespace-nowrap">
-              {/* Chip "Todos" */}
               <button
                 type="button"
-                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all shrink-0 ${
-                  selectedCategory === null
-                    ? 'bg-primary text-white shadow-md'
-                    : 'bg-muted/30 text-foreground hover:bg-muted/50'
+                className={`p-2 rounded-full transition-colors ${
+                  viewMode === 'list' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/40'
                 }`}
-                onClick={() => setSelectedCategory(null)}
+                title={viewMode === 'grid' ? 'Cambiar a lista' : 'Cambiar a cuadrícula'}
+                aria-label={viewMode === 'grid' ? 'Cambiar a lista' : 'Cambiar a cuadrícula'}
+                onClick={() => setViewMode((m) => (m === 'grid' ? 'list' : 'grid'))}
               >
-                Todos
+                {viewMode === 'grid' ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
               </button>
-
-              {/* Chips de categorías */}
-              {categories.map((category) => (
-                <button
-                  key={category.id}
-                  type="button"
-                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all shrink-0 ${
-                    selectedCategory === category.id
-                      ? 'bg-primary text-white shadow-md'
-                      : 'bg-muted/30 text-foreground hover:bg-muted/50'
-                  }`}
-                  onClick={() => setSelectedCategory(category.id)}
-                >
-                  {category.name}
-                </button>
-              ))}
+              <button
+                type="button"
+                className={`p-2 rounded-full transition-colors ${
+                  showSearch ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/40'
+                }`}
+                title={showSearch ? 'Cerrar búsqueda' : 'Buscar productos'}
+                aria-label={showSearch ? 'Cerrar búsqueda' : 'Buscar productos'}
+                onClick={() => {
+                  setShowSearch((s) => {
+                    const next = !s
+                    if (!next) {
+                      setSearch('')
+                      setLocalResults(null)
+                      if ((totalProducts != products.length)) {
+                        setWaitingServer(true)
+                        doSearch('')
+                      }
+                    }
+                    return next
+                  })
+                }}
+              >
+                {showSearch ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+              </button>
             </div>
           </div>
-        </div>
-      )}
 
-      <CardContent>
+          {/* Barra de búsqueda */}
+          <AnimatePresence>
+            {showSearch && (
+              <motion.div
+                key="search-bar"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ opacity: { duration: 0.2 }, height: { duration: 0.2 } }}
+                className="mb-3 relative overflow-hidden"
+              >
+                <Input
+                  placeholder="Buscar producto por nombre..."
+                  value={search}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  className="bg-muted/30 border-0 focus-visible:ring-1 focus-visible:ring-primary/30"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    aria-label="Borrar búsqueda"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-muted/40"
+                    onClick={() => handleSearchChange('')}
+                  >
+                    <X className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Categorías */}
+          {categories.length > 0 && (
+            <div className="overflow-x-auto scrollbar-hide mt-1">
+              <div className="flex gap-2 whitespace-nowrap">
+                <button
+                  type="button"
+                  className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-all shrink-0 ${
+                    selectedCategory === null
+                      ? 'bg-foreground text-background shadow-sm'
+                      : 'bg-muted/40 text-muted-foreground hover:bg-muted/60'
+                  }`}
+                  onClick={() => setSelectedCategory(null)}
+                >
+                  Todos
+                </button>
+                {categories.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-all shrink-0 ${
+                      selectedCategory === category.id
+                        ? 'bg-foreground text-background shadow-sm'
+                        : 'bg-muted/40 text-muted-foreground hover:bg-muted/60'
+                    }`}
+                    onClick={() => setSelectedCategory(category.id)}
+                  >
+                    {category.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        {/* Línea separadora sutil */}
+        <div className="h-px bg-border/50" />
+      </div>
+
+      <div className="px-4 pt-4 lg:px-0">
         {displayedProducts.length === 0 && search && !loading && (
-          <CardContent className="py-12 text-center text-muted-foreground">
+          <div className="py-12 text-center text-muted-foreground">
           <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p>No se encontraron productos que coincidan con "{search}"</p>
-          </CardContent>
+          </div>
         )}
 
         {viewMode === 'grid' ? (
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:gap-5">
             <AnimatePresence mode="popLayout">
               {displayedProducts.map((product) => {
                 const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
@@ -538,7 +527,7 @@ export function ProductSelection({
                       opacity: { duration: 0.3 },
                       scale: { duration: 0.3 }
                     }}
-                    className={`border rounded-lg p-3 w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.375rem)] lg:w-[calc(33.333%-0.5rem)] ${
+                    className={`border rounded-lg p-3 bg-white w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.375rem)] lg:w-auto ${
                       quantity > 0 ? 'border-primary bg-primary/5 shadow-md' : 'border-border'
                     }`}
                     >
@@ -565,21 +554,16 @@ export function ProductSelection({
                       </p>
                     )}
                     <div className="w-full">
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                        <div className="mb-2 text-center sm:text-left sm:mb-0">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-center">
+                        <div className="mb-2 text-center sm:text-left sm:mb-0 lg:text-center lg:mb-2">
                           <p className="text-xl md:text-2xl font-bold text-primary">
                             ${price?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}
                           </p>
-                          {formType === 'normal' && product.price_wholesale && product.price_wholesale < product.price_normal && (
-                            <p className="text-sm text-muted-foreground">
-                              Por mayor: ${product.price_wholesale.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                            </p>
-                          )}
                         </div>
 
                         <div className="flex items-center">
-                          <div className="hidden sm:flex items-center gap-2">
-                            <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
+                          <div className="hidden sm:inline-flex items-center border border-border rounded-lg overflow-hidden">
+                            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-none border-0" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
                               <Minus className="h-4 w-4" />
                             </Button>
                             <Input
@@ -588,29 +572,29 @@ export function ProductSelection({
                               placeholder="0"
                               value={quantity || ''}
                               onChange={(e) => handleQuantityChange(product.id, e.target.value)}
-                              className="w-16 text-center border-0 bg-transparent focus:outline-none focus:ring-0"
+                              className="w-12 h-9 text-center border-0 border-x border-border bg-transparent rounded-none focus:outline-none focus:ring-0"
                               aria-label={`Cantidad de ${product.name}`}
                             />
-                            <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
+                            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-none border-0" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
                               <Plus className="h-4 w-4" />
                             </Button>
                           </div>
 
                           <div className="flex flex-col items-center sm:hidden gap-2 w-full">
-                            <Input
-                              type="number"
-                              min="0"
-                              placeholder="0"
-                              value={quantity || ''}
-                              onChange={(e) => handleQuantityChange(product.id, e.target.value)}
-                              className="w-full max-w-[120px] text-center mx-auto border-0 bg-transparent focus:outline-none focus:ring-0"
-                              aria-label={`Cantidad de ${product.name}`}
-                            />
-                            <div className="flex gap-2 justify-center w-full">
-                              <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
+                            <div className="inline-flex items-center border border-border rounded-lg overflow-hidden">
+                              <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-none border-0" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
                                 <Minus className="h-4 w-4" />
                               </Button>
-                              <Button variant="ghost" size="sm" className="p-2 border border-border rounded-md" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
+                              <Input
+                                type="number"
+                                min="0"
+                                placeholder="0"
+                                value={quantity || ''}
+                                onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                                className="w-12 h-9 text-center border-0 border-x border-border bg-transparent rounded-none focus:outline-none focus:ring-0"
+                                aria-label={`Cantidad de ${product.name}`}
+                              />
+                              <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-none border-0" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
                                 <Plus className="h-4 w-4" />
                               </Button>
                             </div>
@@ -618,11 +602,6 @@ export function ProductSelection({
                         </div>
                       </div>
                     </div>
-                    {quantity > 0 && (
-                      <p className="text-sm text-primary font-medium">
-                        Subtotal: ${((price ?? 0) * quantity).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                      </p>
-                    )}
                   </div>
                   </motion.div>
                 )
@@ -630,7 +609,7 @@ export function ProductSelection({
             </AnimatePresence>
           </div>
         ) : (
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:gap-5">
             <AnimatePresence mode="popLayout">
               {displayedProducts.map((product) => {
               const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
@@ -648,7 +627,7 @@ export function ProductSelection({
                       opacity: { duration: 0.3 },
                       scale: { duration: 0.3 }
                     }}
-                    className={`relative rounded-lg overflow-hidden w-full sm:w-[calc(50%-0.375rem)] lg:w-[calc(33.333%-0.5rem)] ${
+                    className={`relative rounded-lg overflow-hidden w-full sm:w-[calc(50%-0.375rem)] lg:w-auto ${
                       quantity > 0 ? 'ring-2 ring-primary shadow-md' : ''
                     }`}
                     >
@@ -662,51 +641,47 @@ export function ProductSelection({
                       />
 
                       {/* degradado negro de abajo hacia arriba */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/60 to-transparent pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70  to-transparent pointer-events-none" />
 
                       {/* contenido superpuesto (nombre, precio y controles) */}
-                        <div className="absolute inset-0 p-3 text-white flex flex-row flex-wrap items-end justify-between gap-2">
-                          <div className="flex-1 flex items-end">
-                            <h3 className="text-xl">{product.name}</h3>
+                      <div className="absolute bottom-0 left-0 right-0 p-3 text-white">
+                        <div className="flex items-end justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-base md:text-xl truncate">{product.name}</h3>
                           </div>
 
-                        <div className="flex-shrink-0 text-right">
-                          <div className="mt-2 flex items-center justify-end">
-                            <div
-                              className="inline-flex items-center gap-0.5 bg-black/30 rounded-md p-1"
-                              onClick={(e) => e.stopPropagation()}
-                            >
+                          <div className="flex-shrink-0 flex flex-col items-end gap-1" onClick={(e) => e.stopPropagation()}>
+                            <div className="inline-flex items-center gap-0.5 bg-black/30 rounded-md p-1">
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); decrementQuantity(product.id) }}
+                                aria-label={`Disminuir cantidad de ${product.name}`}
+                                className="p-1 bg-transparent border border-white/30 rounded-md text-white flex items-center justify-center"
+                              >
+                                <Minus className="h-3 w-3" />
+                              </button>
+
                               <input
                                 type="number"
                                 min="0"
                                 value={quantity || ''}
                                 onChange={(e) => handleQuantityChange(product.id, e.target.value)}
                                 onClick={(e) => e.stopPropagation()}
-                                className="w-10 text-center bg-transparent text-white text-sm border-0 outline-none"
+                                className="w-8 text-center bg-transparent text-white text-sm border-0 outline-none"
                                 aria-label={`Cantidad de ${product.name}`}
                               />
 
                               <button
                                 type="button"
-                                onClick={(e) => { e.stopPropagation(); decrementQuantity(product.id) }}
-                                aria-label={`Disminuir cantidad de ${product.name}`}
-                                className="p-1 bg-transparent border border-border rounded-md text-white flex items-center justify-center"
-                              >
-                                <Minus className="h-3 w-3" />
-                              </button>
-
-                              <button
-                                type="button"
                                 onClick={(e) => { e.stopPropagation(); incrementQuantity(product.id) }}
                                 aria-label={`Aumentar cantidad de ${product.name}`}
-                                className="p-1 bg-transparent border border-border rounded-md text-white flex items-center justify-center"
+                                className="p-1 bg-transparent border border-white/30 rounded-md text-white flex items-center justify-center"
                               >
                                 <Plus className="h-3 w-3" />
                               </button>
                             </div>
+                            <div className="text-xl md:text-2xl font-semibold">${price?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}</div>
                           </div>
-
-                          <div className="mt-2 text-2xl font-semibold">${price?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}</div>
                         </div>
                       </div>
                       {/* subtle enlarge icon */}
@@ -839,7 +814,7 @@ export function ProductSelection({
             </div>
           </DialogContent>
         </Dialog>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }
