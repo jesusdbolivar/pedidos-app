@@ -11,9 +11,11 @@ import {
   RevenueOverTimeChart,
   OrdersByStatusChart,
 } from '@/components/dashboard/analytics-charts'
-import { TrendingUp, ShoppingCart, DollarSign, Truck } from 'lucide-react'
+import { TrendingUp, ShoppingCart, DollarSign, Truck, Palette } from 'lucide-react'
 import type { Business } from '@/types/database'
 import { formatCOP, formatNumber } from '@/lib/format'
+import { Button } from '@/components/ui/button'
+import type { ChartTheme } from '@/components/dashboard/analytics-charts'
 
 interface AnalyticsData {
   summary: {
@@ -59,6 +61,7 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
   })
 
   const [loading, setLoading] = useState(true)
+  const [chartTheme, setChartTheme] = useState<ChartTheme>('modern')
 
   const fetchAnalytics = useCallback(async () => {
     try {
@@ -155,13 +158,25 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
         />
       </div>
 
-      {/* Charts Grid */}
+      {/* Chart Theme Toggle + Charts Grid */}
+      <div className="flex items-center justify-end">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setChartTheme(chartTheme === 'modern' ? 'classic' : 'modern')}
+          className="gap-2"
+        >
+          <Palette className="h-4 w-4" />
+          {chartTheme === 'modern' ? 'Tema Clásico' : 'Tema Moderno'}
+        </Button>
+      </div>
       <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-4" suppressHydrationWarning>
         {/* Revenue Over Time - Full Width */}
         <div className="col-span-1 md:col-span-2 lg:col-span-4">
           <RevenueOverTimeChart
             data={data.revenueOverTime}
             loading={loading}
+            theme={chartTheme}
           />
         </div>
 
@@ -170,6 +185,7 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
           <RevenueByBusinessChart
             data={data.revenueByBusiness}
             loading={loading}
+            theme={chartTheme}
           />
         </div>
 
@@ -178,6 +194,7 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
           <RevenueByFormChart
             data={data.revenueByForm}
             loading={loading}
+            theme={chartTheme}
           />
         </div>
 
@@ -186,6 +203,7 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
           <RevenueByProductChart
             data={data.revenueByProduct}
             loading={loading}
+            theme={chartTheme}
           />
         </div>
 
@@ -194,6 +212,7 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
           <OrdersByStatusChart
             data={data.ordersByStatus}
             loading={loading}
+            theme={chartTheme}
           />
         </div>
       </div>
