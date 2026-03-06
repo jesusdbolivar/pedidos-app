@@ -42,11 +42,6 @@ export interface Database {
         Insert: Omit<FormField, 'id' | 'created_at'>
         Update: Partial<Omit<FormField, 'id' | 'created_at'>>
       }
-      customers: {
-        Row: Customer
-        Insert: Omit<Customer, 'id' | 'created_at' | 'updated_at'>
-        Update: Partial<Omit<Customer, 'id' | 'created_at'>>
-      }
       orders: {
         Row: Order
         Insert: Omit<Order, 'id' | 'created_at' | 'updated_at'>
@@ -272,20 +267,9 @@ export interface FormField {
   created_at: string
 }
 
-export interface Customer {
-  id: string
-  business_id: string
-  email: string | null
-  phone: string | null
-  custom_data: Json
-  created_at: string
-  updated_at: string
-}
-
 export interface Order {
   id: string
   form_template_id: string
-  customer_id: string
   order_number: string
   delivery_date: string
   delivery_date_type: 'date' | 'datetime'
@@ -389,7 +373,6 @@ export interface FormTemplateWithFields extends FormTemplate {
 }
 
 export interface OrderWithDetails extends Order {
-  customer: Customer
   form_template: FormTemplate
   order_items: (OrderItem & { product: Product })[]
 }

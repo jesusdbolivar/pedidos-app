@@ -28,7 +28,6 @@ export async function POST(request: NextRequest) {
       .from('orders')
       .select(`
         *,
-        customer:customers(*),
         form_template:form_templates(
           *,
           business:businesses(*)
@@ -51,7 +50,7 @@ export async function POST(request: NextRequest) {
 
     // Verificar si el cliente quiere recibir correo
     const wantsEmail = order.form_data?.contact_enviar_correo === 'Si'
-    const customerEmail = order.customer.email || order.form_data?.contact_email
+    const customerEmail = order.form_data?.contact_email || order.form_data?.email || order.form_data?.correo
 
     
     
@@ -124,9 +123,9 @@ export async function POST(request: NextRequest) {
         delivery_date_type: order.delivery_date_type || 'date',
       },
       customer: {
-        nombre: order.form_data?.contact_nombre || order.customer.custom_data?.nombre || 'Cliente',
-        whatsapp: order.form_data?.contact_whatsapp || order.customer.phone || '',
-        direccion: order.form_data?.contact_direccion || 'No especificada',
+        nombre: order.form_data?.contact_nombre || order.form_data?.nombre || order.form_data?.nombre_completo || 'Cliente',
+        whatsapp: order.form_data?.contact_whatsapp || order.form_data?.phone || order.form_data?.telefono || '',
+        direccion: order.form_data?.contact_direccion || order.form_data?.direccion || 'No especificada',
         email: customerEmail,
       },
       products: order.order_items.map((item: any) => ({

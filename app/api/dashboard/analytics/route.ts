@@ -85,14 +85,12 @@ export async function GET(request: NextRequest) {
         id,
         form_data,
         form_template_id,
-        customer_id,
         total_amount,
         status,
         order_type,
         created_at,
         form_templates(name, business_id),
-        order_items(product_id, quantity, unit_price, subtotal),
-        customers(business_id)
+        order_items(product_id, quantity, unit_price, subtotal)
       `,
         { count: 'exact' }
       )
@@ -119,14 +117,16 @@ export async function GET(request: NextRequest) {
     }
     const effectiveOrdersCount = paymentMethods.length > 0 ? filteredOrders.length : (ordersCount || 0)
 
-    // Get unique customers
-    let customersQuery = supabase
-      .from('customers')
-      .select('id', { count: 'exact', head: true })
-      .in('business_id', filteredBusinessIds)
-      .is('deleted_at', null)
-
-    const { count: customersCount } = await customersQuery
+    // Derive unique customers from form_data phones/emails
+    const uniqueCustomers = new Set<string>()
+    filteredOrders.forEach((order) => {
+      const fd = order.form_data as any
+      const phone = fd?.contact_whatsapp || fd?.phone || fd?.telefono
+      const email = fd?.contact_email || fd?.email || fd?.correo
+      if (phone) uniqueCustomers.add(phone)
+      else if (email) uniqueCustomers.add(email.toLowerCase())
+    })
+    const customersCount = uniqueCustomers.size
 
     // Calculate metrics
     const totalRevenue = filteredOrders.reduce((sum, order) => sum + (order.total_amount || 0), 0)

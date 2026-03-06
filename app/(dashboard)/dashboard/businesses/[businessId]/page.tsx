@@ -46,7 +46,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
   }
 
   // Obtener estadísticas
-  const [productsCount, formsCount, ordersCount, customersCount] = await Promise.all([
+  const [productsCount, formsCount, ordersResult] = await Promise.all([
     supabase
       .from('products')
       .select('id', { count: 'exact', head: true })
@@ -59,7 +59,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
       .is('deleted_at', null),
     supabase
       .from('orders')
-      .select('id', { count: 'exact', head: true })
+      .select('form_data, form_template_id')
       .in(
         'form_template_id',
         (
@@ -68,12 +68,20 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
             .select('id')
             .eq('business_id', businessId)
         ).data?.map(f => f.id) || []
-      ),
-    supabase
-      .from('customers')
-      .select('id', { count: 'exact', head: true })
-      .eq('business_id', businessId),
+      )
+      .is('deleted_at', null),
   ])
+
+  // Derivar clientes únicos de orders.form_data (agrupados por teléfono)
+  const ordersData = ordersResult.data || []
+  const uniqueCustomers = new Set<string>()
+  ordersData.forEach((order: any) => {
+    const fd = order.form_data
+    const phone = fd?.contact_whatsapp || fd?.phone || fd?.telefono
+    const email = fd?.contact_email || fd?.email || fd?.correo
+    if (phone) uniqueCustomers.add(phone)
+    else if (email) uniqueCustomers.add(email.toLowerCase())
+  })
 
   const stats = [
     {
@@ -94,7 +102,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
     },
     {
       title: 'Pedidos',
-      value: ordersCount.count || 0,
+      value: ordersData.length,
       icon: ShoppingCart,
       href: `/dashboard/businesses/${businessId}/orders`,
       color: 'text-purple-600',
@@ -102,7 +110,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
     },
     {
       title: 'Clientes',
-      value: customersCount.count || 0,
+      value: uniqueCustomers.size,
       icon: Users,
       href: `/dashboard/businesses/${businessId}/customers`,
       color: 'text-orange-600',

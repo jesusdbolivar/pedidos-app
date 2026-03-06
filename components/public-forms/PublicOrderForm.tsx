@@ -322,33 +322,14 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
         paymentProofUrl = publicUrl
       }
 
-      // Crear o buscar el cliente
-      const customerPhone = data.customer_data.phone || data.customer_data.telefono || ''
-      const customerEmail = data.customer_data.contact_email || data.customer_data.email || data.customer_data.correo || null
-      
-      // Generamos los IDs localmente para evitar problemas de permisos con RETURNING
-      const customerId = crypto.randomUUID()
       const orderId = crypto.randomUUID()
-      
-      const { error: customerError } = await supabase
-        .from('customers')
-        .insert({
-          id: customerId,
-          business_id: form.business_id,
-          phone: customerPhone,
-          email: customerEmail,
-          custom_data: data.customer_data,
-        })
 
-      if (customerError) throw customerError
-
-      // Crear el pedido
+      // Crear el pedido (los datos del cliente se guardan en form_data)
       const { error: orderError } = await supabase
         .from('orders')
         .insert({
           id: orderId,
           form_template_id: form.id,
-          customer_id: customerId,
           order_type: form.type,
           delivery_date: data.delivery_date,
           delivery_date_type: form.delivery_date_type,

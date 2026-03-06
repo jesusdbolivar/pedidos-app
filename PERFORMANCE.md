@@ -18,7 +18,6 @@ CREATE INDEX idx_form_templates_slug ON form_templates(slug);
 
 -- Pedidos
 CREATE INDEX idx_orders_status ON orders(status);
-CREATE INDEX idx_orders_customer_id ON orders(customer_id);
 ```
 
 #### Query Optimization

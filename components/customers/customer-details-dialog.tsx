@@ -51,6 +51,18 @@ export function CustomerDetailsDialog({
 
     setIsLoading(true)
     try {
+      // Obtener formularios del negocio para filtrar pedidos
+      const { data: forms } = await supabase
+        .from('form_templates')
+        .select('id')
+        .eq('business_id', businessId)
+
+      const formIds = forms?.map((f: any) => f.id) || []
+      if (formIds.length === 0) {
+        setOrders([])
+        return
+      }
+
       const { data } = await supabase
         .from('orders')
         .select(`
@@ -61,11 +73,25 @@ export function CustomerDetailsDialog({
             product:products(name)
           )
         `)
-        .eq('business_id', businessId)
-        .contains('customer_data', { email: customer.email })
+        .in('form_template_id', formIds)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false })
 
-      setOrders(data || [])
+      // Filtrar por teléfono del cliente en form_data (prioridad), fallback a email
+      const customerOrders = (data || []).filter((order: any) => {
+        const fd = order.form_data
+        const orderPhone = fd?.contact_whatsapp || fd?.phone || fd?.telefono || ''
+        const orderEmail = fd?.contact_email || fd?.email || fd?.correo || ''
+        if (customer.phone && orderPhone) {
+          return orderPhone === customer.phone
+        }
+        if (customer.email && orderEmail) {
+          return orderEmail.toLowerCase() === customer.email.toLowerCase()
+        }
+        return false
+      })
+
+      setOrders(customerOrders)
     } catch (error) {
       console.error('Error cargando pedidos:', error)
     } finally {
@@ -179,7 +205,7 @@ export function CustomerDetailsDialog({
                           size="sm"
                           asChild
                         >
-                          <Link href={`/dashboard/businesses/${businessId}/orders`}>
+                          <Link href={`/track/${order.order_number}`} target="_blank">
                             Ver
                           </Link>
                         </Button>

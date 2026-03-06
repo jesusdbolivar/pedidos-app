@@ -30,29 +30,68 @@ export default async function CustomersPage({ params }: CustomersPageProps) {
 
   if (!business) redirect('/dashboard/businesses')
 
-  // Obtener clientes de la tabla customers
-  const { data: customersData } = await supabase
-    .from('customers')
-    .select('*')
+  // Obtener formularios del negocio
+  const { data: forms } = await supabase
+    .from('form_templates')
+    .select('id')
     .eq('business_id', businessId)
-    .order('created_at', { ascending: false })
 
-  const customers = customersData?.map(customer => {
-    const data = customer.custom_data || {}
-    const name = data.nombre || data.name || data.nombre_completo || 'Sin Nombre'
-    const address = data.address || data.direccion || ''
-    
-    return {
-      email: customer.email || '',
-      name,
-      phone: customer.phone,
-      address,
-      firstOrder: customer.created_at,
-      lastOrder: customer.updated_at, // Idealmente traer la última orden real
-      totalOrders: 1, // Por ahora placeholder, idealmente hacer count de orders
-      data
+  const formIds = forms?.map(f => f.id) || []
+
+  // Derivar clientes únicos de orders.form_data
+  const { data: ordersData } = formIds.length > 0
+    ? await supabase
+        .from('orders')
+        .select('form_data, created_at')
+        .in('form_template_id', formIds)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+    : { data: [] }
+
+  // Agrupar por teléfono para obtener clientes únicos
+  const customerMap = new Map<string, {
+    email: string
+    name: string
+    phone: string | null
+    address: string | null
+    firstOrder: string
+    lastOrder: string
+    totalOrders: number
+    data: Record<string, any>
+  }>()
+
+  for (const order of ordersData || []) {
+    const fd = order.form_data as any
+    if (!fd) continue
+
+    const email = fd.contact_email || fd.email || fd.correo || ''
+    const phone = fd.contact_whatsapp || fd.phone || fd.telefono || ''
+    const key = phone || email.toLowerCase()
+    if (!key) continue
+
+    const name = fd.contact_nombre || fd.nombre || fd.nombre_completo || fd.name || 'Sin Nombre'
+    const address = fd.contact_direccion || fd.direccion || fd.address || ''
+
+    const existing = customerMap.get(key)
+    if (existing) {
+      existing.totalOrders += 1
+      // firstOrder es el más antiguo (como ordenamos desc, el último procesado es el más antiguo)
+      existing.firstOrder = order.created_at
+    } else {
+      customerMap.set(key, {
+        email: email || '',
+        name,
+        phone: phone || null,
+        address: address || null,
+        firstOrder: order.created_at,
+        lastOrder: order.created_at,
+        totalOrders: 1,
+        data: fd,
+      })
     }
-  }) || []
+  }
+
+  const customers = Array.from(customerMap.values())
 
   return (
     <div className="space-y-6">
@@ -82,12 +121,12 @@ export default async function CustomersPage({ params }: CustomersPageProps) {
               No hay clientes registrados aún
             </CardTitle>
             <CardDescription>
-              Los clientes se registrarán automáticamente cuando realicen pedidos
+              Los clientes aparecerán automáticamente cuando realicen pedidos
             </CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              Cada vez que un cliente completa un pedido, sus datos se guardan automáticamente en tu base de clientes.
+              Cada vez que un cliente completa un pedido, sus datos se guardan automáticamente en el pedido.
             </p>
           </CardContent>
         </Card>
