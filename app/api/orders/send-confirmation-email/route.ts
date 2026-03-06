@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/smtp-service'
 import { generateOrderConfirmationEmail } from '@/lib/email/templates/order-confirmation'
 import type { OrderEmailData } from '@/types/smtp'

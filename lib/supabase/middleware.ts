@@ -1,5 +1,12 @@
+// PASO 0.3 — Middleware de sesión con protección de rutas
+// Depende de: @supabase/ssr
+// Es importado por: middleware.ts (raíz)
+
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+
+// Rutas de autenticación (solo para usuarios NO logueados)
+const AUTH_ROUTES = ['/login', '/register', '/forgot-password']
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -32,15 +39,31 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Proteger rutas de admin - solo superadmins pueden acceder
-  if (request.nextUrl.pathname.startsWith('/dashboard/admin')) {
-    if (!user) {
+  const pathname = request.nextUrl.pathname
+
+  // --- Usuarios NO autenticados ---
+  if (!user) {
+    // Proteger todas las rutas del dashboard
+    if (pathname.startsWith('/dashboard')) {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
       return NextResponse.redirect(url)
     }
+    // Permitir acceso a rutas públicas y de auth
+    return supabaseResponse
+  }
 
-    // Verificar si es superadmin
+  // --- Usuarios autenticados ---
+
+  // Redirigir fuera de rutas de auth (ya están logueados)
+  if (AUTH_ROUTES.some(route => pathname === route || pathname.startsWith(route + '/'))) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/dashboard'
+    return NextResponse.redirect(url)
+  }
+
+  // Proteger rutas de admin - solo superadmins pueden acceder
+  if (pathname.startsWith('/dashboard/admin')) {
     const { data: adminUser } = await supabase
       .from('admin_users')
       .select('is_super_admin')
@@ -52,21 +75,22 @@ export async function updateSession(request: NextRequest) {
       url.pathname = '/dashboard'
       return NextResponse.redirect(url)
     }
-  } else if (request.nextUrl.pathname.startsWith('/dashboard') && user) {
-     // Verificar estado del tenant para cualquier usuario en dashboard
-     const { data: tenant } = await supabase
-       .from('tenants')
-       .select('status')
-       .eq('id', user.id)
-       .single()
+  }
 
-     if (tenant && tenant.status !== 'active') {
-        const url = request.nextUrl.clone()
-        // Redirigir a login con mensaje
-        url.pathname = '/login'
-        url.searchParams.set('error', 'suspended')
-        return NextResponse.redirect(url)
-     }
+  // Verificar estado del tenant para cualquier usuario en dashboard
+  if (pathname.startsWith('/dashboard')) {
+    const { data: tenant } = await supabase
+      .from('tenants')
+      .select('status')
+      .eq('id', user.id)
+      .single()
+
+    if (tenant && tenant.status !== 'active') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      url.searchParams.set('error', 'suspended')
+      return NextResponse.redirect(url)
+    }
   }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is. If you're

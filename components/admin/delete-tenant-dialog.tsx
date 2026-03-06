@@ -1,3 +1,7 @@
+// PASO 3 — Diálogo de desactivación de tenant (refactorizado a server action)
+// Depende de: app/(dashboard)/dashboard/admin/tenants/admin-actions.ts
+// Es importado por: components/admin/admin-tenants-list.tsx
+
 'use client'
 
 import { useState } from 'react'
@@ -13,8 +17,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
-import { createClient } from '@/lib/supabase/client'
 import { Loader2 } from 'lucide-react'
+import { softDeleteTenant } from '@/app/(dashboard)/dashboard/admin/tenants/admin-actions'
 
 interface DeleteTenantDialogProps {
   tenant: {
@@ -29,22 +33,16 @@ interface DeleteTenantDialogProps {
 export function DeleteTenantDialog({ tenant, open, onOpenChange }: DeleteTenantDialogProps) {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
-  const supabase = createClient()
 
   const handleDelete = async () => {
     if (!tenant) return
 
     setIsLoading(true)
     try {
-      // Solo soft delete
-      const { error } = await supabase
-        .from('tenants')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', tenant.id)
+      const result = await softDeleteTenant(tenant.id)
+      if (result.error) throw new Error(result.error)
 
-      if (error) throw error
       toast.success('Usuario desactivado correctamente')
-
       onOpenChange(false)
       router.refresh()
     } catch (error) {

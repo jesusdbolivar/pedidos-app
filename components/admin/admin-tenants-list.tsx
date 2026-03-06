@@ -1,3 +1,7 @@
+// PASO 3 — Lista de tenants admin con acciones avanzadas
+// Depende de: app/(dashboard)/dashboard/admin/tenants/actions.ts, admin-actions.ts
+// Es importado por: app/(dashboard)/dashboard/admin/tenants/page.tsx
+
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
@@ -12,7 +16,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -23,12 +26,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Settings, Loader2, Trash2 } from 'lucide-react'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
+import { Settings, Loader2, Trash2, BadgeCheck, Ban, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { Pagination } from '@/components/ui/pagination'
 import { FormattedDate } from '@/components/ui/formatted-date'
 import { DeleteTenantDialog } from './delete-tenant-dialog'
+import { AdminUserActions, type AuthUserInfo } from './admin-user-actions'
 import { updateTenantSettings } from '@/app/(dashboard)/dashboard/admin/tenants/actions'
 
 interface Tenant {
@@ -55,9 +65,14 @@ interface Tenant {
 
 interface AdminTenantsListProps {
   tenants: Tenant[]
+  /** Auth user info keyed by user ID, fetched server-side via admin API */
+  authUsersMap?: Record<string, AuthUserInfo>
+  /** Array of user IDs that are admins */
+  adminUserIds?: string[]
 }
 
-export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
+export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = [] }: AdminTenantsListProps) {
+  const adminSet = useMemo(() => new Set(adminUserIds), [adminUserIds])
   const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null)
   const [tenantToDelete, setTenantToDelete] = useState<Tenant | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -196,78 +211,134 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
   }
 
   return (
-    <>
+    <TooltipProvider>
       <div className="space-y-2">
         {paginatedTenants.map((tenant) => {
           const flags = tenant.feature_flags?.[0]
+          const authInfo = authUsersMap[tenant.id] ?? null
+          const isBanned = authInfo?.banned_until
+            ? new Date(authInfo.banned_until) > new Date()
+            : false
+          const isEmailConfirmed = !!authInfo?.email_confirmed_at
+          const isAdminUser = adminSet.has(tenant.id)
+          // Usar email de auth (fuente de verdad) si está disponible
+          const displayEmail = authInfo?.email || tenant.email
           
           return (
             <div
               key={tenant.id}
               className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors"
             >
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <p className="font-medium">{tenant.email}</p>
-                  <Badge variant="outline" className="text-xs">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1 flex-wrap">
+                  <p className="font-medium truncate">{displayEmail}</p>
+                  <Badge variant="outline" className="text-xs shrink-0">
                     <FormattedDate date={tenant.created_at} />
                   </Badge>
                   <Badge 
                     variant={tenant.status === 'active' ? 'default' : tenant.status === 'suspended' ? 'destructive' : 'secondary'}
-                    className="text-xs capitalize"
+                    className="text-xs capitalize shrink-0"
                   >
                     {tenant.status === 'active' ? 'Activo' : tenant.status === 'suspended' ? 'Suspendido' : 'Inactivo'}
                   </Badge>
+                  {/* Auth status badges */}
+                  {isEmailConfirmed ? (
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <BadgeCheck className="h-4 w-4 text-green-600 shrink-0" />
+                      </TooltipTrigger>
+                      <TooltipContent>Email verificado</TooltipContent>
+                    </Tooltip>
+                  ) : authInfo ? (
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <Badge variant="outline" className="text-xs text-amber-600 border-amber-300 shrink-0">
+                          Sin verificar
+                        </Badge>
+                      </TooltipTrigger>
+                      <TooltipContent>Email no verificado</TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                  {isBanned && (
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <Ban className="h-4 w-4 text-destructive shrink-0" />
+                      </TooltipTrigger>
+                      <TooltipContent>Usuario baneado</TooltipContent>
+                    </Tooltip>
+                  )}
+                  {isAdminUser && (
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <ShieldCheck className="h-4 w-4 text-blue-600 shrink-0" />
+                      </TooltipTrigger>
+                      <TooltipContent>Super Admin</TooltipContent>
+                    </Tooltip>
+                  )}
                 </div>
-                {flags && (
-                  <div className="flex gap-2 text-xs text-muted-foreground flex-wrap">
-                    <span>Negocios: {flags.max_businesses}</span>
-                    <span>•</span>
-                    <span>Productos: {flags.max_products_per_business}</span>
-                    <span>•</span>
-                    <span>Formularios: {flags.max_forms_per_business}</span>
-                    <span>•</span>
-                    <span>Pedidos: {flags.max_orders_per_month ?? 500}</span>
-                    {flags.feature_realtime_enabled && (
-                      <>
-                        <span>•</span>
-                        <span className="text-green-600">Realtime ON</span>
-                      </>
-                    )}
-                    {typeof flags.additional_orders !== 'undefined' && (
-                      <>
-                        <span>•</span>
-                        <span>Adicionales: {flags.additional_orders}</span>
-                      </>
-                    )}
-                    {!flags.feature_custom_form_builder && (
-                      <>
-                        <span>•</span>
-                        <span className="text-red-500">Form Builder OFF</span>
-                      </>
-                    )}
-                    {!flags.feature_email_notifications && (
-                      <>
-                        <span>•</span>
-                        <span className="text-red-500">Notificaciones OFF</span>
-                      </>
-                    )}
-                    {!flags.feature_telegram_notifications && (
-                      <>
-                        <span>•</span>
-                        <span className="text-red-500">Telegram OFF</span>
-                      </>
-                    )}
-                    {!flags.feature_google_chat_notifications && (
-                      <>
-                        <span>•</span>
-                        <span className="text-red-500">Google Chat OFF</span>
-                      </>
-                    )}
-                  </div>
-                )}
+                <div className="flex gap-2 text-xs text-muted-foreground flex-wrap">
+                  {authInfo?.last_sign_in_at && (
+                    <>
+                      <span>Último login: <FormattedDate date={authInfo.last_sign_in_at} /></span>
+                      <span>•</span>
+                    </>
+                  )}
+                  {authInfo?.providers && authInfo.providers.length > 0 && (
+                    <>
+                      <span>Auth: {authInfo.providers.join(', ')}</span>
+                      <span>•</span>
+                    </>
+                  )}
+                  {flags && (
+                    <>
+                      <span>Negocios: {flags.max_businesses}</span>
+                      <span>•</span>
+                      <span>Productos: {flags.max_products_per_business}</span>
+                      <span>•</span>
+                      <span>Formularios: {flags.max_forms_per_business}</span>
+                      <span>•</span>
+                      <span>Pedidos: {flags.max_orders_per_month ?? 500}</span>
+                      {flags.feature_realtime_enabled && (
+                        <>
+                          <span>•</span>
+                          <span className="text-green-600">Realtime ON</span>
+                        </>
+                      )}
+                      {typeof flags.additional_orders !== 'undefined' && (
+                        <>
+                          <span>•</span>
+                          <span>Adicionales: {flags.additional_orders}</span>
+                        </>
+                      )}
+                      {!flags.feature_custom_form_builder && (
+                        <>
+                          <span>•</span>
+                          <span className="text-red-500">Form Builder OFF</span>
+                        </>
+                      )}
+                      {!flags.feature_email_notifications && (
+                        <>
+                          <span>•</span>
+                          <span className="text-red-500">Notificaciones OFF</span>
+                        </>
+                      )}
+                      {!flags.feature_telegram_notifications && (
+                        <>
+                          <span>•</span>
+                          <span className="text-red-500">Telegram OFF</span>
+                        </>
+                      )}
+                      {!flags.feature_google_chat_notifications && (
+                        <>
+                          <span>•</span>
+                          <span className="text-red-500">Google Chat OFF</span>
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 items-center shrink-0">
                 <Button
                   variant="outline"
                   size="sm"
@@ -284,6 +355,12 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
+                <AdminUserActions
+                  userId={tenant.id}
+                  email={displayEmail}
+                  isAdmin={isAdminUser}
+                  authInfo={authInfo}
+                />
               </div>
             </div>
           )
@@ -510,6 +587,6 @@ export function AdminTenantsList({ tenants }: AdminTenantsListProps) {
             No hay tenants registrados aún
           </p>
         )}
-    </>
+    </TooltipProvider>
   )
 }

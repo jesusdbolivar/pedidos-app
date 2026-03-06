@@ -10,9 +10,10 @@ export async function signUp(email: string, password: string, name: string) {
   
 
   // 1. Crear usuario en auth
-  const emailRedirectTo =
+  const origin =
     process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL ||
     (typeof window !== 'undefined' ? window.location.origin : 'https://example.com')
+  const emailRedirectTo = `${origin}/auth/callback?next=/dashboard`
 
   const { data: authData, error: authError } = await supabase.auth.signUp({
     email,

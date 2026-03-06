@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { createAuthAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 import {
   Card,
@@ -54,6 +55,16 @@ export default async function FeaturesPage() {
       .single()
   ])
 
+  // Obtener emails de auth (source of truth)
+  const authAdmin = await createAuthAdminClient()
+  const { data: authData } = await authAdmin.auth.admin.listUsers({ perPage: 1000 })
+  const authEmailsMap: Record<string, string> = {}
+  if (authData?.users) {
+    for (const u of authData.users) {
+      if (u.email) authEmailsMap[u.id] = u.email
+    }
+  }
+
   const featureFlags = featureFlagsRes.data
   const stats = statsRes.data
   const defaultSettings = systemSettingsRes.data?.value || {
@@ -94,7 +105,7 @@ export default async function FeaturesPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <FeaturesTable featureFlags={featureFlags || []} stats={stats} />
+          <FeaturesTable featureFlags={featureFlags || []} stats={stats} authEmailsMap={authEmailsMap} />
         </CardContent>
       </Card>
 

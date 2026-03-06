@@ -91,6 +91,21 @@ export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'del
 export type OrderType = 'normal' | 'wholesale'
 export type ViewMode = 'grid' | 'list' | 'custom'
 
+export type AuditAction =
+  | 'verify_email'
+  | 'send_reset_password'
+  | 'send_magic_link'
+  | 'change_role'
+  | 'change_email'
+  | 'suspend_user'
+  | 'activate_user'
+  | 'soft_delete_user'
+  | 'hard_delete_user'
+  | 'toggle_feature'
+  | 'update_feature_flags'
+  | 'mfa_activated'
+  | 'mfa_deactivated'
+
 // ============================================
 // CUSTOM CARD TEMPLATE
 // ============================================
@@ -339,6 +354,18 @@ export interface SystemSettings {
   description: string | null
   updated_at: string
   updated_by: string | null
+}
+
+export interface AuditLog {
+  id: string
+  admin_id: string
+  action: AuditAction
+  target_user_id: string | null
+  resource_type: string | null
+  resource_id: string | null
+  metadata: Record<string, unknown>
+  ip_address: string | null
+  created_at: string
 }
 
 // ============================================

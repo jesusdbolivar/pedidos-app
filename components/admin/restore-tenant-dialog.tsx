@@ -1,3 +1,7 @@
+// PASO 3 — Diálogo de restauración de tenant (refactorizado a server action)
+// Depende de: app/(dashboard)/dashboard/admin/tenants/admin-actions.ts
+// Es importado por: components/admin/deleted-tenants-list.tsx
+
 'use client'
 
 import { useState } from 'react'
@@ -13,8 +17,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
-import { createClient } from '@/lib/supabase/client'
 import { Loader2 } from 'lucide-react'
+import { restoreTenant } from '@/app/(dashboard)/dashboard/admin/tenants/admin-actions'
 
 interface RestoreTenantDialogProps {
   tenant: {
@@ -29,22 +33,14 @@ interface RestoreTenantDialogProps {
 export function RestoreTenantDialog({ tenant, open, onOpenChange }: RestoreTenantDialogProps) {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
-  const supabase = createClient()
 
   const handleRestore = async () => {
     if (!tenant) return
 
     setIsLoading(true)
     try {
-      const { error } = await supabase
-        .from('tenants')
-        .update({ 
-          deleted_at: null,
-          status: 'active'
-        })
-        .eq('id', tenant.id)
-
-      if (error) throw error
+      const result = await restoreTenant(tenant.id)
+      if (result.error) throw new Error(result.error)
 
       toast.success('Usuario recuperado exitosamente')
       onOpenChange(false)

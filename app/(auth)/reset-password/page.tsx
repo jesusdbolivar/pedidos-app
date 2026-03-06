@@ -1,8 +1,13 @@
+// PASO 1 — Corrección del flujo de reset-password
+// Depende de: app/auth/callback/route.ts, lib/supabase/client.ts
+// Es importado por: navegación desde email de recovery y forgot-password
+
 "use client"
 
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,51 +22,61 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 
-type FormData = {
+type PasswordFormData = {
   password: string
   passwordConfirm: string
 }
 
+type OtpFormData = {
+  email: string
+  code: string
+  password: string
+  passwordConfirm: string
+}
+
+type PageState = 'loading' | 'ready' | 'no-session' | 'otp'
+
 export default function ResetPasswordPage() {
-  const [loading, setLoading] = useState(true)
-  const [tokenPresent, setTokenPresent] = useState(false)
+  const [pageState, setPageState] = useState<PageState>('loading')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [useCodeFlow, setUseCodeFlow] = useState(false)
   const router = useRouter()
   const supabase = createClient()
 
-  const { register, handleSubmit, watch, reset } = useForm<FormData>()
+  const passwordForm = useForm<PasswordFormData>()
+  const otpForm = useForm<OtpFormData>()
 
   useEffect(() => {
-    // Supabase recovery token is often in the URL hash as access_token
-    try {
-      const hash = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : ''
-      const params = new URLSearchParams(hash)
-      const accessToken = params.get('access_token') || new URLSearchParams(window.location.search).get('access_token')
-      const refreshToken = params.get('refresh_token') || ''
-
-      if (accessToken) {
-        // Establecer sesión usando el token de recuperación
-        supabase.auth.setSession({ access_token: accessToken as string, refresh_token: refreshToken as string }).then(() => {
-          setTokenPresent(true)
-          setLoading(false)
-        }).catch(() => {
-          setTokenPresent(false)
-          setLoading(false)
-        })
+    // Verificar si hay sesión de recovery activa (establecida por /auth/callback)
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session) {
+        setPageState('ready')
       } else {
-        setTokenPresent(false)
-        setLoading(false)
+        setPageState('no-session')
       }
-    } catch (e) {
-      setTokenPresent(false)
-      setLoading(false)
     }
-  }, [])
 
-  const onSubmit = async (data: FormData) => {
+    // Escuchar evento PASSWORD_RECOVERY (fallback para el flujo implícito)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event: string) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setPageState('ready')
+      }
+    })
+
+    checkSession()
+
+    return () => {
+      subscription.unsubscribe()
+    }
+  }, [supabase.auth])
+
+  const onPasswordSubmit = async (data: PasswordFormData) => {
     if (data.password !== data.passwordConfirm) {
       toast.error('Las contraseñas no coinciden')
+      return
+    }
+    if (data.password.length < 6) {
+      toast.error('La contraseña debe tener al menos 6 caracteres')
       return
     }
     setIsSubmitting(true)
@@ -71,129 +86,194 @@ export default function ResetPasswordPage() {
         toast.error(error.message)
       } else {
         toast.success('Contraseña actualizada. Ya puedes iniciar sesión.')
+        await supabase.auth.signOut()
         router.push('/login')
       }
-    } catch (e) {
+    } catch {
       toast.error('Error actualizando la contraseña')
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  if (loading) return <div>Comprobando token...</div>
+  const onOtpSubmit = async (data: OtpFormData) => {
+    if (data.password !== data.passwordConfirm) {
+      toast.error('Las contraseñas no coinciden')
+      return
+    }
+    if (data.password.length < 6) {
+      toast.error('La contraseña debe tener al menos 6 caracteres')
+      return
+    }
+    setIsSubmitting(true)
+    try {
+      // Verificar OTP y establecer sesión de recovery
+      const { error: otpError } = await supabase.auth.verifyOtp({
+        email: data.email,
+        token: data.code,
+        type: 'recovery',
+      })
+      if (otpError) {
+        toast.error(otpError.message)
+        setIsSubmitting(false)
+        return
+      }
 
-  if (!tokenPresent && !useCodeFlow) {
+      // OTP válido → sesión de recovery establecida → actualizar contraseña
+      const { error: updateError } = await supabase.auth.updateUser({ password: data.password })
+      if (updateError) {
+        toast.error(updateError.message)
+      } else {
+        toast.success('Contraseña actualizada. Ya puedes iniciar sesión.')
+        await supabase.auth.signOut()
+        router.push('/login')
+      }
+    } catch {
+      toast.error('Error verificando código')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  // --- Estado: Cargando ---
+  if (pageState === 'loading') {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle>Token no válido</CardTitle>
-          <CardDescription>El enlace de restablecimiento no es válido o expiró. Solicita uno nuevo.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm">Si recibiste un código por correo, puedes usarlo para restablecer tu contraseña manualmente.</p>
-          <div className="flex gap-2">
-            <Button type="button" onClick={() => setUseCodeFlow(true)}>Ingresar código</Button>
-          </div>
+        <CardContent className="py-8">
+          <p className="text-center text-muted-foreground">Verificando sesión...</p>
         </CardContent>
       </Card>
     )
   }
 
+  // --- Estado: Sin sesión (enlace inválido/expirado) ---
+  if (pageState === 'no-session') {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl text-center">Enlace no válido</CardTitle>
+          <CardDescription className="text-center">
+            El enlace de restablecimiento no es válido o ha expirado.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground text-center">
+            Si recibiste un código de 6 dígitos por correo, puedes usarlo para restablecer tu contraseña.
+          </p>
+        </CardContent>
+        <CardFooter className="flex flex-col space-y-3">
+          <Button className="w-full" onClick={() => setPageState('otp')}>
+            Tengo un código
+          </Button>
+          <Button variant="outline" className="w-full" asChild>
+            <Link href="/forgot-password">Solicitar nuevo enlace</Link>
+          </Button>
+        </CardFooter>
+      </Card>
+    )
+  }
+
+  // --- Estado: Flujo OTP (código de 6 dígitos) ---
+  if (pageState === 'otp') {
+    return (
+      <Card>
+        <CardHeader className="space-y-1">
+          <CardTitle className="text-2xl text-center">Restablecer con código</CardTitle>
+          <CardDescription className="text-center">
+            Ingresa el código de 6 dígitos que recibiste por correo.
+          </CardDescription>
+        </CardHeader>
+        <form onSubmit={otpForm.handleSubmit(onOtpSubmit)}>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="otp-email">Email</Label>
+              <Input
+                id="otp-email"
+                type="email"
+                placeholder="tu@email.com"
+                {...otpForm.register('email', { required: true })}
+                disabled={isSubmitting}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="otp-code">Código (6 dígitos)</Label>
+              <Input
+                id="otp-code"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+                {...otpForm.register('code', { required: true, minLength: 6, maxLength: 6 })}
+                disabled={isSubmitting}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="otp-password">Nueva contraseña</Label>
+              <Input
+                id="otp-password"
+                type="password"
+                {...otpForm.register('password', { required: true, minLength: 6 })}
+                disabled={isSubmitting}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="otp-passwordConfirm">Confirmar contraseña</Label>
+              <Input
+                id="otp-passwordConfirm"
+                type="password"
+                {...otpForm.register('passwordConfirm', { required: true })}
+                disabled={isSubmitting}
+              />
+            </div>
+          </CardContent>
+          <CardFooter className="flex flex-col space-y-3 mt-6">
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? 'Verificando...' : 'Cambiar contraseña'}
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setPageState('no-session')}>
+              Volver
+            </Button>
+          </CardFooter>
+        </form>
+      </Card>
+    )
+  }
+
+  // --- Estado: Sesión activa → Formulario de nueva contraseña ---
   return (
     <Card>
       <CardHeader className="space-y-1">
         <CardTitle className="text-2xl text-center">Restablecer contraseña</CardTitle>
         <CardDescription className="text-center">Ingresa tu nueva contraseña</CardDescription>
       </CardHeader>
-      {useCodeFlow ? (
-        <form onSubmit={handleSubmit(async (form) => {})}>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" {...register('email' as any)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="code">Código (OTP)</Label>
-              <Input id="code" type="text" {...register('code' as any)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Nueva contraseña</Label>
-              <Input id="password" type="password" {...register('password')} disabled={isSubmitting} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="passwordConfirm">Confirmar contraseña</Label>
-              <Input id="passwordConfirm" type="password" {...register('passwordConfirm')} disabled={isSubmitting} />
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col space-y-4 mt-6">
-            <Button
-              type="button"
-              className="w-full"
-              onClick={async () => {
-                const values = (document.querySelector('#email') as HTMLInputElement)?.value
-                const code = (document.querySelector('#code') as HTMLInputElement)?.value
-                const password = (document.querySelector('#password') as HTMLInputElement)?.value
-                const passwordConfirm = (document.querySelector('#passwordConfirm') as HTMLInputElement)?.value
-                if (!values || !code || !password || !passwordConfirm) {
-                  toast.error('Completa todos los campos')
-                  return
-                }
-                if (password !== passwordConfirm) {
-                  toast.error('Las contraseñas no coinciden')
-                  return
-                }
-                setIsSubmitting(true)
-                try {
-                  const { data, error } = await supabase.auth.verifyOtp({ email: values, token: code, type: 'recovery' } as any)
-                  if (error) {
-                    toast.error(error.message)
-                    setIsSubmitting(false)
-                    return
-                  }
-                  // Si verifyOtp crea sesión, podemos actualizar la contraseña
-                  const { error: updateError } = await supabase.auth.updateUser({ password })
-                  if (updateError) {
-                    toast.error(updateError.message)
-                  } else {
-                    toast.success('Contraseña actualizada. Ya puedes iniciar sesión.')
-                    reset()
-                    router.push('/login')
-                  }
-                } catch (e) {
-                  console.error('Error verifying OTP:', e)
-                  toast.error('Error verificando código')
-                } finally {
-                  setIsSubmitting(false)
-                }
-              }}
+      <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)}>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="password">Nueva contraseña</Label>
+            <Input
+              id="password"
+              type="password"
+              {...passwordForm.register('password', { required: true, minLength: 6 })}
               disabled={isSubmitting}
-            >
-              {isSubmitting ? 'Guardando...' : 'Usar código y cambiar contraseña'}
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => setUseCodeFlow(false)}>
-              Volver a enlace
-            </Button>
-          </CardFooter>
-        </form>
-      ) : (
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="password">Nueva contraseña</Label>
-              <Input id="password" type="password" {...register('password')} disabled={isSubmitting} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="passwordConfirm">Confirmar contraseña</Label>
-              <Input id="passwordConfirm" type="password" {...register('passwordConfirm')} disabled={isSubmitting} />
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col space-y-4 mt-6">
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Guardando...' : 'Cambiar contraseña'}
-            </Button>
-          </CardFooter>
-        </form>
-      )}
+            />
+            <p className="text-xs text-muted-foreground">Mínimo 6 caracteres</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="passwordConfirm">Confirmar contraseña</Label>
+            <Input
+              id="passwordConfirm"
+              type="password"
+              {...passwordForm.register('passwordConfirm', { required: true })}
+              disabled={isSubmitting}
+            />
+          </div>
+        </CardContent>
+        <CardFooter className="flex flex-col space-y-4 mt-6">
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? 'Guardando...' : 'Actualizar contraseña'}
+          </Button>
+        </CardFooter>
+      </form>
     </Card>
   )
 }

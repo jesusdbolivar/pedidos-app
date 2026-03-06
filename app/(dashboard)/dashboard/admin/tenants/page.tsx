@@ -1,4 +1,9 @@
+// PASO 3 — Página de tenants admin con datos de auth enriquecidos
+// Depende de: lib/supabase/server.ts, lib/supabase/admin.ts
+// Es importado por: app/(dashboard)/dashboard/admin/layout.tsx (routing)
+
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient, createAuthAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -10,6 +15,7 @@ import {
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { AdminTenantsList } from '@/components/admin/admin-tenants-list'
+import type { AuthUserInfo } from '@/components/admin/admin-user-actions'
 import { Trash2 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -43,10 +49,14 @@ export default async function TenantsPage() {
           max_products_per_business,
           max_forms_per_business,
           max_orders_per_month,
+          additional_orders,
           feature_custom_form_builder,
           feature_email_notifications,
           feature_telegram_notifications,
-          feature_google_chat_notifications
+          feature_google_chat_notifications,
+          feature_wholesale_forms,
+          feature_realtime_enabled,
+          feature_multiple_businesses
         )
       `)
     .is('deleted_at', null)
@@ -55,6 +65,30 @@ export default async function TenantsPage() {
   if (error) {
     console.error('Error loading tenants:', JSON.stringify(error, null, 2))
   }
+
+  // Obtener datos de auth y admins via service role
+  const authAdmin = await createAuthAdminClient()
+  const { data: authData } = await authAdmin.auth.admin.listUsers({ perPage: 1000 })
+  const authUsersMap: Record<string, AuthUserInfo> = {}
+  if (authData?.users) {
+    for (const u of authData.users) {
+      authUsersMap[u.id] = {
+        email: u.email ?? null,
+        email_confirmed_at: u.email_confirmed_at ?? null,
+        last_sign_in_at: u.last_sign_in_at ?? null,
+        banned_until: (u as any).banned_until ?? null,
+        providers: u.app_metadata?.providers ?? [],
+      }
+    }
+  }
+
+  // Obtener lista de admin user IDs (bypass RLS para ver todos)
+  const dbAdmin = createServiceClient()
+  const { data: admins } = await dbAdmin
+    .from('admin_users')
+    .select('user_id')
+
+  const adminUserIds = admins?.map(a => a.user_id) ?? []
 
   return (
     <div className="container mx-auto py-8">
@@ -81,7 +115,11 @@ export default async function TenantsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AdminTenantsList tenants={tenants || []} />
+          <AdminTenantsList
+            tenants={tenants || []}
+            authUsersMap={authUsersMap}
+            adminUserIds={adminUserIds}
+          />
         </CardContent>
       </Card>
     </div>

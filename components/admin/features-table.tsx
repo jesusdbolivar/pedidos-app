@@ -37,9 +37,10 @@ interface TenantStats {
 interface FeaturesTableProps {
   featureFlags: FeatureFlag[]
   stats: TenantStats[] | null
+  authEmailsMap?: Record<string, string>
 }
 
-export function FeaturesTable({ featureFlags, stats }: FeaturesTableProps) {
+export function FeaturesTable({ featureFlags, stats, authEmailsMap }: FeaturesTableProps) {
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
 
@@ -85,7 +86,7 @@ export function FeaturesTable({ featureFlags, stats }: FeaturesTableProps) {
                     {tenant?.name || 'N/A'}
                   </TableCell>
                   <TableCell>
-                    {tenant?.email || 'N/A'}
+                    {authEmailsMap?.[flag.tenant_id] || tenant?.email || 'N/A'}
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant="secondary">

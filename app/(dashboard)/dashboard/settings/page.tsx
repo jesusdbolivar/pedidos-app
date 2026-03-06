@@ -1,7 +1,13 @@
+// PASO 4 — Página de Settings con tabs de Perfil y Cuenta
+// Depende de: lib/supabase/server.ts, components/settings/*
+// Es importado por: navegación del dashboard
+
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ProfileSettings } from '@/components/settings/profile-settings'
+import { ChangePasswordSettings } from '@/components/settings/change-password-settings'
+import { ChangeEmailSettings } from '@/components/settings/change-email-settings'
 
 export default async function SettingsPage() {
   const supabase = await createClient()
@@ -30,10 +36,16 @@ export default async function SettingsPage() {
       <Tabs defaultValue="profile" className="w-full">
         <TabsList>
           <TabsTrigger value="profile">Perfil</TabsTrigger>
+          <TabsTrigger value="account">Cuenta</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="mt-6">
           <ProfileSettings user={user} tenant={tenant} />
+        </TabsContent>
+
+        <TabsContent value="account" className="mt-6 space-y-6">
+          <ChangePasswordSettings />
+          <ChangeEmailSettings currentEmail={user.email || ''} />
         </TabsContent>
       </Tabs>
     </div>

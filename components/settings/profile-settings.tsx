@@ -73,7 +73,7 @@ export function ProfileSettings({ user, tenant }: ProfileSettingsProps) {
               className="bg-muted"
             />
             <p className="text-xs text-muted-foreground">
-              El email no se puede cambiar
+              Para cambiar tu email, ve a la pestaña Cuenta
             </p>
           </div>
 

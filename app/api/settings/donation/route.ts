@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/admin'
 
 const DEFAULT_MESSAGE = 'Si quieres apoyar a que el proyecto continue puedes realizar tu donacion a la siguiente llave Bre-B: @jdbn09'
 

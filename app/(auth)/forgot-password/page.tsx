@@ -29,7 +29,8 @@ export default function ForgotPasswordPage() {
   const onSubmit = async (data: FormData) => {
     setIsLoading(true)
     try {
-      const redirectTo = (typeof window !== 'undefined' ? window.location.origin : '') + '/reset-password'
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
+      const redirectTo = `${origin}/auth/callback?next=/reset-password`
       const { error } = await supabase.auth.resetPasswordForEmail(data.email, { redirectTo })
       if (error) {
         toast.error(error.message)
