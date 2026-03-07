@@ -19,6 +19,7 @@ export function PromoOverlay({ urls }: PromoOverlayProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null)
   const imgRef = useRef<HTMLImageElement | null>(null)
   const [wrapperSize, setWrapperSize] = useState<{ width: number; height: number } | null>(null)
+  const [isMobile, setIsMobile] = useState<boolean>(false)
 
   useEffect(() => {
     if (urls && urls.length > 0) {
@@ -28,6 +29,13 @@ export function PromoOverlay({ urls }: PromoOverlayProps) {
       return () => window.clearTimeout(timer)
     }
   }, [urls])
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768)
+    onResize()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   // Auto-advance when visible and there is more than one image.
   useEffect(() => {
@@ -99,24 +107,31 @@ export function PromoOverlay({ urls }: PromoOverlayProps) {
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
           >
-              <div className="overflow-hidden" style={{ width: wrapperSize ? wrapperSize.width : '100%', height: wrapperSize ? wrapperSize.height : 'auto' }}>
+              <div
+                className="overflow-hidden"
+                style={{
+                  width: '100%',
+                  maxWidth: 'calc(100vw - 2rem)',
+                  maxHeight: 'calc(100vh - 4rem)',
+                  height: wrapperSize ? wrapperSize.height : 'auto',
+                }}
+              >
                 <div
                   ref={wrapperRef}
                   className="flex relative"
                   style={{
-                    transform: `translateX(${-(index * (wrapperSize ? wrapperSize.width : (window.innerWidth - 32)) ) + dragOffset}px)`,
+                    transform: `translateX(calc(${ -index * 100 }% + ${dragOffset}px))`,
                     transition: isDragging.current ? 'none' : 'transform 420ms ease',
-                    height: wrapperSize ? wrapperSize.height : 'auto',
                   }}
                 >
                   {urls.map((u, i) => (
-                    <div key={i} className="shrink-0 flex items-center justify-center" style={{ width: wrapperSize ? wrapperSize.width : '100%', height: wrapperSize ? wrapperSize.height : 'auto' }}>
+                    <div key={i} className="shrink-0 flex items-center justify-center" style={{ width: '100%', flex: '0 0 100%' }}>
                       <img
                         ref={i === index ? imgRef : null}
                         src={u}
                         alt={`promo-${i + 1}`}
                         onLoad={(e) => { if (i === index) handleImgLoad(e.currentTarget) }}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                        style={{ width: '100%', height: '100%', objectFit: isMobile ? 'cover' : 'contain', display: 'block' }}
                       />
                     </div>
                   ))}
