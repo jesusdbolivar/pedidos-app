@@ -1,8 +1,10 @@
 "use client"
 
 import React, { useState, useEffect } from 'react'
-import { ChevronUp, ChevronDown, Clock, CalendarDays, Pointer } from 'lucide-react'
+import { ChevronUp, ChevronDown, Clock, CalendarDays, Pointer, Phone, Star, Share2, Check, X, Motorbike } from 'lucide-react'
+import * as RadixPopover from '@radix-ui/react-popover'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 
 const DAY_LABELS: Record<string, string> = {
   monday: 'Lunes',
@@ -36,6 +38,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
   const [showLabel, setShowLabel] = useState(true)
   const [showPointer, setShowPointer] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false)
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 639px)')
@@ -80,101 +83,119 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
     })
   }
 
-  /** Contenido del popover (compartido entre ambas variantes del badge) */
+  /** Inner content shared between Popover and mobile sheet */
+  const popoverInner = () => (
+    <>
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-100">
+        <h3 className="text-sm font-semibold">Información</h3>
+      </div>
+
+      <div className="px-4 pt-4 pb-4 space-y-4 bg-white">
+        {/* Status pill */}
+        <div className="flex items-center gap-3">
+          <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${pillColors}`}>
+            {statusDot}
+            <span>{statusText}</span>
+          </span>
+        </div>
+
+        {/* Business title and actions */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="text-lg font-bold text-gray-900">{business?.name}</h4>
+          </div>
+        </div>
+
+        {/* Service types */}
+        <div>
+          <h5 className="text-sm font-semibold mb-2">Tipos de servicio</h5>
+          <div className="grid grid-cols-1 gap-2">
+            <div className="flex items-center justify-between p-3 rounded-lg border bg-gray-50">
+              <div className="flex items-start gap-3">
+                <div className="p-2 bg-white rounded-md shadow-sm">
+                  <Motorbike className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <div className="text-sm font-medium">A domicilio</div>
+                  <div className="text-xs text-gray-500">
+                    {(() => {
+                      // delivery text logic: prefer explicit delivery_price on form
+                      const deliveryPrice = (form as any)?.delivery_price
+                      // if delivery_price is a number
+                      if (typeof deliveryPrice === 'number') {
+                        if (deliveryPrice > 0) return `Entrega desde $${Number(deliveryPrice).toLocaleString('es-CO', { minimumFractionDigits: 0 })}`
+                        return 'Entrega gratis'
+                      }
+
+                      // fallback: if there are delivery_time_slots, assume delivery available
+                      if ((form as any)?.delivery_time_slots && (form as any).delivery_time_slots.length > 0) {
+                        return 'Entrega disponible'
+                      }
+
+                      // else, not available
+                      return 'No disponible'
+                    })()}
+                  </div>
+                </div>
+              </div>
+              <Check className="h-5 w-5 text-green-600" />
+            </div>
+          </div>
+        </div>
+
+        {/* Horarios */}
+        <div>
+          <h5 className="text-sm font-semibold mb-2">Horarios de atención</h5>
+          <div className="space-y-1">
+            {DAY_ORDER.map((day) => {
+              const isToday = day === todayKey
+              // determine slots for day:
+              // 1) if explicit delivery_schedule on form, use that
+              // 2) else, if day not in available_days -> closed (no slots)
+              // 3) else, if there are global timeSlots, use them
+              // 4) else closed
+              let slots: { start: string; end: string }[] | null = null
+              if ((form as any)?.delivery_schedule && (form as any).delivery_schedule[day]) {
+                slots = (form as any).delivery_schedule[day]
+              } else if (!availableDays.includes(day)) {
+                slots = []
+              } else if (timeSlots && timeSlots.length > 0) {
+                slots = timeSlots
+              } else {
+                slots = []
+              }
+
+              return (
+                <div key={day} className={`flex items-center justify-between px-2 py-1 rounded ${isToday ? 'bg-blue-50' : ''}`}>
+                  <div className={`text-sm ${isToday ? 'text-blue-700 font-medium' : 'text-gray-700'}`}>{DAY_LABELS[day]}</div>
+                  <div className="text-sm text-gray-600 tabular-nums">
+                    {slots && slots.length > 0 ? (
+                      slots.map((s, i) => <span key={i}>{s.start} – {s.end}{i < slots.length - 1 ? ', ' : ''}</span>)
+                    ) : (
+                      <span className="text-gray-400">Cerrado</span>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="text-xs text-gray-400 pt-2 border-t border-gray-100">Oasis</div>
+      </div>
+    </>
+  )
+
   const popoverContent = (side: 'top' | 'bottom' | 'left' | 'right' = 'bottom', align: 'start' | 'center' | 'end' = 'end') => (
     <PopoverContent
       side={side}
       align={align}
-      className="w-72 p-0 shadow-xl border border-gray-100 rounded-2xl overflow-hidden"
+      className="w-80 p-0 shadow-xl border border-gray-100 rounded-2xl overflow-hidden"
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className={`px-4 py-3 ${
-        effectiveStatus === 'open'
-          ? 'bg-linear-to-r from-green-500 to-emerald-600'
-          : effectiveStatus === 'busy'
-          ? 'bg-linear-to-r from-orange-400 to-amber-500'
-          : 'bg-linear-to-r from-red-500 to-rose-600'
-      }`}>
-        <div className="flex items-center gap-2">
-          <span className="relative flex h-2.5 w-2.5">
-            {effectiveStatus !== 'closed' && (
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-60" />
-            )}
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white" />
-          </span>
-          <p className="text-white font-semibold text-sm">
-            {effectiveStatus === 'open' ? 'Abierto ahora' : effectiveStatus === 'busy' ? 'Temporalmente ocupado' : 'Cerrado ahora'}
-          </p>
-        </div>
-        <p className="text-white/80 text-xs mt-0.5 ml-4">
-          {effectiveStatus === 'open'
-            ? 'Aceptando pedidos en este momento'
-            : effectiveStatus === 'busy'
-            ? 'No se aceptan pedidos por el momento'
-            : 'No se aceptan pedidos ahora'}
-        </p>
-      </div>
-
-      <div className="p-4 space-y-4 bg-white">
-        {!autoClose ? (
-          <div className="flex items-start gap-3 text-sm text-gray-600">
-            <Clock className="h-4 w-4 text-gray-400 mt-0.5 shrink-0" />
-            <span>Sin restricción de horario automático. El estado lo controla el negocio manualmente.</span>
-          </div>
-        ) : (
-          <>
-            <div>
-              <div className="flex items-center gap-1.5 mb-2">
-                <CalendarDays className="h-3.5 w-3.5 text-gray-400" />
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Días de atención</span>
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {DAY_ORDER.map((day) => {
-                  const active = availableDays.includes(day)
-                  const isToday = day === todayKey
-                  return (
-                    <span
-                      key={day}
-                      className={`text-xs px-2 py-0.5 rounded-full font-medium border transition-colors ${
-                        active && isToday
-                          ? 'bg-primary text-primary-foreground border-primary'
-                          : active
-                          ? 'bg-gray-100 text-gray-700 border-gray-200'
-                          : 'bg-gray-50 text-gray-300 border-gray-100 line-through'
-                      }`}
-                    >
-                      {DAY_LABELS[day].slice(0, 3)}
-                    </span>
-                  )
-                })}
-              </div>
-            </div>
-
-            {timeSlots.length > 0 && (
-              <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Clock className="h-3.5 w-3.5 text-gray-400" />
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Horarios</span>
-                </div>
-                <div className="space-y-1.5">
-                  {timeSlots.map((slot, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <div className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
-                      <span className="text-sm text-gray-700 font-medium tabular-nums">
-                        {slot.start} – {slot.end}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
-        )}
-        <p className="text-[11px] text-gray-400 pt-1 border-t border-gray-100">
-          Horario en zona horaria de Colombia (GMT-5)
-        </p>
-      </div>
+      {popoverInner()}
     </PopoverContent>
   )
 
@@ -203,12 +224,12 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
           {/* Badge de estado en esquina superior derecha — solo cuando NO hay foto */}
           {!business?.image_url && (
             <div className="absolute top-2 sm:top-3 right-3 z-10">
-              <Popover>
+                  <Popover>
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    onMouseDown={(e) => e.stopPropagation()}
-                    onClick={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => { e.stopPropagation(); if (isMobile) setMobileSheetOpen(true) }}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium shadow-sm border cursor-pointer hover:shadow-md transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-1 ${pillColors}`}
                     aria-label="Ver horarios de atención"
                   >
@@ -221,7 +242,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
                     </span>
                   </button>
                 </PopoverTrigger>
-                {popoverContent('bottom', 'end')}
+                {!isMobile && popoverContent('bottom', 'end')}
               </Popover>
             </div>
           )}
@@ -237,7 +258,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
                         type="button"
                         className="relative focus:outline-none group"
                         onMouseDown={(e) => e.stopPropagation()}
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(e) => { e.stopPropagation(); if (isMobile) setMobileSheetOpen(true) }}
                         aria-label="Ver horarios de atención"
                       >
                         <div className="rounded-full p-0.5 bg-white shadow-sm">
@@ -273,7 +294,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
                         </span>
                       </button>
                     </PopoverTrigger>
-                    {popoverContent('bottom', 'start')}
+                    {!isMobile && popoverContent('bottom', 'start')}
                   </Popover>
                 </div>
               )}
@@ -329,6 +350,13 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
               )}
             </div>
           )}
+          {/* Mobile bottom sheet */}
+          <Dialog open={mobileSheetOpen} onOpenChange={(open) => setMobileSheetOpen(open)}>
+            <DialogContent className="p-0 sm:hidden fixed bottom-0 left-0 right-0 translate-x-0 translate-y-0 top-auto max-w-none rounded-t-2xl shadow-xl overflow-auto h-[95vh]">
+                <DialogTitle className="sr-only">Información</DialogTitle>
+                {popoverInner()}
+              </DialogContent>
+          </Dialog>
         </div>
       </div>
     </div>

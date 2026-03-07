@@ -18,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreVertical, Eye, Calendar, Clock, DollarSign, Package, ExternalLink, FileText, Truck, MessageCircle, ShoppingCart, RefreshCw, Banknote, SmartphoneNfc } from 'lucide-react'
+import { MoreVertical, Eye, Calendar, Clock, DollarSign, Package, ExternalLink, FileText, MessageCircle, ShoppingCart, RefreshCw, Banknote, SmartphoneNfc, Motorbike } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toBogotaDate } from '@/lib/fecha'
@@ -557,7 +557,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                               className="h-8 w-8 sm:h-9 sm:w-9 text-orange-600 bg-orange-50 hover:bg-orange-100 hover:text-orange-700"
                               title="Requiere domicilio"
                             >
-                              <Truck className="h-4 w-4" />
+                              <Motorbike className="h-4 w-4" />
                             </Button>
                           )}
 

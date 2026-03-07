@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Calendar, ExternalLink, User, Pencil, Plus, Minus, Trash2, Search, X, Loader2, Save, Check, Truck } from 'lucide-react'
+import { Calendar, ExternalLink, User, Pencil, Plus, Minus, Trash2, Search, X, Loader2, Save, Check, Motorbike } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { FormattedDate } from '@/components/ui/formatted-date'
@@ -444,7 +444,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                                 <span className="font-medium">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                               </div>
                               <div className="flex justify-between items-center text-sm">
-                                <span className="text-muted-foreground flex items-center gap-1"><Truck className="h-3.5 w-3.5" /> Domicilio:</span>
+                                <span className="text-muted-foreground flex items-center gap-1"><Motorbike className="h-3.5 w-3.5" /> Domicilio:</span>
                                 <span className="font-medium">${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                               </div>
                             </>
@@ -609,7 +609,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                   <div className="mt-4 pt-4 border-t space-y-3">
                     <div className="flex items-center justify-between">
                       <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
-                        <Truck className="h-4 w-4" />
+                        <Motorbike className="h-4 w-4" />
                         Domicilio
                       </label>
                       <Switch

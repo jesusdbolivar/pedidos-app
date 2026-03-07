@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { OrderStatus } from '@/types/database'
-import { Check, X, Package, ClipboardCheck, ChefHat, Bell, Truck, CheckCircle } from 'lucide-react'
+import { Check, X, Package, ClipboardCheck, ChefHat, Bell, CheckCircle, Motorbike } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 
@@ -46,7 +46,7 @@ const timelineSteps: TimelineStep[] = [
   {
     status: 'delivered',
     label: 'En Camino',
-    icon: <Truck className="w-5 h-5" />,
+    icon: <Motorbike className="w-5 h-5" />,
     description: 'En camino',
   },
   {

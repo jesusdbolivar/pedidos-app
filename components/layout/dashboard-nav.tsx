@@ -201,7 +201,7 @@ export function DashboardNav() {
       >
         <div className="flex h-full flex-col">
           <div className="border-b p-6">
-            <h2 className="text-2xl font-bold">Pedidos App</h2>
+            <h2 className="text-2xl font-bold">Oasis</h2>
             <p className="text-sm text-muted-foreground">Gestión de Pedidos</p>
           </div>
 
