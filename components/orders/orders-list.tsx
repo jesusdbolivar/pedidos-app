@@ -71,8 +71,8 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         .from('orders')
         .select(`
           *,
-          form_template:form_templates(id, name, whatsapp_message_template),
-          items:order_items(*, product:products(name, image_url))
+          form_template:form_templates(id, name, type, business_id, delivery_price, whatsapp_message_template),
+          items:order_items(*, product:products(name, image_url, price_normal, price_wholesale))
         `)
         .eq('id', orderId)
         .single()
@@ -258,8 +258,8 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         .from('orders')
         .select(`
           *,
-          form_template:form_templates(id, name, whatsapp_message_template),
-          items:order_items(*, product:products(name, image_url))
+          form_template:form_templates(id, name, type, business_id, delivery_price, whatsapp_message_template),
+          items:order_items(*, product:products(name, image_url, price_normal, price_wholesale))
         `, { count: 'exact' })
         .in('form_template_id', formIds)
         .order('created_at', { ascending: false })
@@ -633,6 +633,14 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         order={selectedOrder}
         open={!!selectedOrder}
         onOpenChange={(open) => !open && setSelectedOrder(null)}
+        businessId={businessId}
+        onOrderUpdated={async () => {
+          fetchOrders(currentPage, pageSize)
+          if (selectedOrder) {
+            const full = await fetchFullOrder(selectedOrder.id)
+            if (full) setSelectedOrder(full)
+          }
+        }}
       />
     </>
   )
