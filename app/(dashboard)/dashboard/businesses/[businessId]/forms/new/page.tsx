@@ -83,7 +83,6 @@ export default async function NewFormPage({ params }: NewFormPageProps) {
           Diseña un formulario personalizado para {business.name}
         </p>
       </div>
-
       <FormBuilder 
         businessId={businessId} 
         businessSlug={(business as any).slug}

@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom'
 import PublicFormHeader from '@/components/public-forms/PublicFormHeader'
 import { PublicOrderForm } from '@/components/public-forms/PublicOrderForm'
 import { PublicFormLoader } from '@/components/public-forms/PublicFormLoader'
+import { PromoOverlay } from '@/components/public-forms/PromoOverlay'
 import { DEFAULT_CONTACT_SECTION } from '@/lib/constants/default-form-fields'
 import { getEffectiveStatus } from '@/lib/form-status'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -38,7 +39,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
   // 2. Obtener el formulario asociado al negocio
   const { data: form, error: formError } = await supabase
     .from('form_templates')
-    .select('*')
+    .select('*, promo_image_urls')
     .eq('slug', formSlug)
     .eq('business_id', business.id)
     .eq('is_active', true)
@@ -125,6 +126,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
             effectiveStatus={effectiveStatus}
             isAutoClosedBySchedule={isAutoClosedBySchedule}
           />
+          <PromoOverlay urls={(formWithBusiness as any).promo_image_urls || []} />
         </div>
       </div>
   )

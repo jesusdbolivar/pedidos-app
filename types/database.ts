@@ -240,6 +240,7 @@ export interface FormTemplate {
   wholesale_min_total_quantity: number | null
   gdrive_folder_id: string | null
   delivery_price: number
+  promo_image_urls?: string[] | null
   show_payment_proof: boolean
   default_view_mode?: ViewMode | null
   custom_card_template?: CustomCardTemplate | null

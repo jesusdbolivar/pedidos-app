@@ -25,6 +25,7 @@ import { createClient } from '@/lib/supabase/client'
 import { FormFieldsBuilder } from './FormFieldsBuilder'
 import { FormPreviewDialog } from './FormPreviewDialog'
 import { LockedFieldPreview } from './LockedFieldPreview'
+import { PromoImagesEditor } from '../PromoImagesEditor'
 import { DEFAULT_CONTACT_SECTION } from '@/lib/constants/default-form-fields'
 import { CardTemplateMiniature } from './CardTemplateMiniature'
 
@@ -39,6 +40,7 @@ interface FormBuilderProps {
 
 export function FormBuilder({ businessId, businessSlug, products, existingForm, existingFields, isEditing = false }: FormBuilderProps) {
   const [isLoading, setIsLoading] = useState(false)
+  const [promoUrls, setPromoUrls] = useState<string[]>((existingForm as any)?.promo_image_urls || [])
   // Excluir campos bloqueados al editar (solo mostrar los personalizados)
   const [fields, setFields] = useState<any[]>(existingFields?.filter(f => !f.is_locked) || [])
   const [showPreview, setShowPreview] = useState(false)
@@ -323,6 +325,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             wholesale_min_total_quantity: data.type === 'wholesale' ? data.wholesale_min_total_quantity : null,
             gdrive_folder_id: data.gdrive_folder_id || null,
             delivery_price: data.delivery_price,
+            promo_image_urls: promoUrls.filter((u) => u && u.trim() !== '') ,
             default_view_mode: data.default_view_mode,
             show_payment_proof: data.show_payment_proof,
             is_active: data.is_active,
@@ -372,6 +375,13 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
 
   return (
     <>
+      <div>
+        <PromoImagesEditor
+          formId={(existingForm as any)?.id}
+          initialUrls={(existingForm as any)?.promo_image_urls || promoUrls}
+          onChange={(urls) => setPromoUrls(urls)}
+        />
+      </div>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Tabs defaultValue="config" className="w-full">
           <TabsList className="grid w-full grid-cols-3">
