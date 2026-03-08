@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { formTemplateSchema, stripHtml, type FormTemplateFormData, type TimeSlotData } from '@/lib/validations/form'
 import type { Product, FormField } from '@/types/database'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
@@ -150,6 +151,9 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
     // prefer explicit per-day schedule saved in form; otherwise keep empty
     return (existingForm?.delivery_time_by_day as Record<string, TimeSlotData[]>) || {}
   })
+
+  const [showScheduleModal, setShowScheduleModal] = useState(false)
+  const activeDaysCount = Object.keys(deliveryTimeByDay || {}).length
 
   const updateDaySlot = (day: string, index: number, field: 'start' | 'end', value: string) => {
     setDeliveryTimeByDay((prev) => {
@@ -889,88 +893,102 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                 {/* Control 3: Días disponibles — edición por día con hasta 2 franjas */}
                 {watch('auto_close_by_schedule') && (
                   <div className="space-y-2">
-                    <Label>Días disponibles y franjas por día</Label>
-                    <p className="text-xs text-muted-foreground">
-                      Habilita los días y define hasta dos franjas horarias por día. No es necesario enviar un registro para los días cerrados; simplemente omítelos (el campo JSON no incluirá esos días).
-                    </p>
-
-                    <div className="space-y-3 mt-3">
-                      {DAY_LIST.map(({ key, label }) => {
-                        const slots = deliveryTimeByDay?.[key] || []
-                        const isActive = Array.isArray(slots) && slots.length > 0
-                        return (
-                          <div key={key} className="flex items-center gap-4">
-                            <div className="w-24">
-                              <div className="flex items-center space-x-2">
-                                <div className="w-12 font-medium">{label}</div>
-                                <Switch
-                                  id={`day_${key}`}
-                                  checked={isActive}
-                                  onCheckedChange={(checked) => toggleDayActive(key, checked as boolean)}
-                                />
-                              </div>
-                            </div>
-
-                            <div className="flex-1 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
-                              {slots.map((s, idx) => (
-                                <div key={idx} className="space-y-1">
-                                  <div className="text-xs text-muted-foreground">Inicio</div>
-                                  <Input
-                                    type="time"
-                                    step="900"
-                                    value={s?.start || ''}
-                                    onChange={(e) => updateDaySlot(key, idx, 'start', e.target.value)}
-                                    disabled={!isActive}
-                                  />
-                                  <div className="text-xs text-muted-foreground">Fin</div>
-                                  <Input
-                                    type="time"
-                                    step="900"
-                                    value={s?.end || ''}
-                                    onChange={(e) => updateDaySlot(key, idx, 'end', e.target.value)}
-                                    disabled={!isActive}
-                                  />
-                                </div>
-                              ))}
-
-                              <div className="flex items-center gap-2">
-                                {slots.length < 2 && (
-                                  <Button type="button" variant="outline" size="sm" onClick={() => addSlotToDay(key)} disabled={!isActive}>
-                                    Agregar franja
-                                  </Button>
-                                )}
-                                {slots.length > 0 && (
-                                  <Button
-                                    type="button"
-                                    variant="destructive"
-                                    size="sm"
-                                    onClick={() => {
-                                      // If there's more than one slot, remove the last one.
-                                      // Otherwise, hide the day.
-                                      setDeliveryTimeByDay((prev) => {
-                                        const next = { ...(prev || {}) }
-                                        const arr = next[key] ? [...next[key]] : []
-                                        if (!arr || arr.length <= 1) {
-                                          delete next[key]
-                                          return next
-                                        }
-                                        arr.pop()
-                                        next[key] = arr
-                                        return next
-                                      })
-                                    }}
-                                    disabled={!isActive}
-                                  >
-                                    Quitar franja
-                                  </Button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        )
-                      })}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label>Días disponibles y franjas por día</Label>
+                        <p className="text-xs text-muted-foreground">
+                          Habilita los días y define hasta dos franjas horarias por día.
+                        </p>
+                        <div className="flex items-center gap-3 pt-2">
+                          <Button type="button" variant="outline" size="sm" className='cursor-pointer' onClick={() => setShowScheduleModal(true)}>
+                            Configurar horarios
+                          </Button>
+                          {activeDaysCount > 0 && (
+                            <p className="text-xs text-muted-foreground">{activeDaysCount} días activos</p>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                    {/* validation messages for per-day schedules are shown via delivery_time_by_day errors */}
+
+                    <Dialog open={showScheduleModal} onOpenChange={setShowScheduleModal}>
+                      <DialogContent className="max-w-3xl">
+                        <DialogHeader>
+                          <DialogTitle>Configurar días y franjas</DialogTitle>
+                        </DialogHeader>
+
+                        <div className="space-y-3 mt-3">
+                          {DAY_LIST.map(({ key, label }) => {
+                            const slots = deliveryTimeByDay?.[key] || []
+                            const isActive = Array.isArray(slots) && slots.length > 0
+                            return (
+                              <div key={key} className="mb-4">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-12 font-medium">{label}</div>
+                                    <Switch
+                                      id={`day_${key}`}
+                                      checked={isActive}
+                                      onCheckedChange={(checked) => toggleDayActive(key, checked as boolean)}
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="mt-2 space-y-2">
+                                  {slots.map((s, idx) => (
+                                    <div key={idx} className="flex items-center gap-2">
+                                      <div className="flex flex-col">
+                                        <div className="text-xs text-muted-foreground">Inicio</div>
+                                        <Input
+                                          type="time"
+                                          step="900"
+                                          value={s?.start || ''}
+                                          onChange={(e) => updateDaySlot(key, idx, 'start', e.target.value)}
+                                          disabled={!isActive}
+                                          className="w-full"
+                                        />
+                                      </div>
+                                      <div className="flex flex-col">
+                                        <div className="text-xs text-muted-foreground">Fin</div>
+                                        <Input
+                                          type="time"
+                                          step="900"
+                                          value={s?.end || ''}
+                                          onChange={(e) => updateDaySlot(key, idx, 'end', e.target.value)}
+                                          disabled={!isActive}
+                                          className="w-full"
+                                        />
+                                      </div>
+                                      {isActive && (
+                                        <Button
+                                          type="button"
+                                          variant="destructive"
+                                          size="sm"
+                                          onClick={() => removeSlotFromDay(key, idx)}
+                                        >
+                                          <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                      )}
+                                    </div>
+                                  ))}
+
+                                  <div className="flex items-center gap-2">
+                                    {isActive && slots.length < 2 && (
+                                      <Button type="button" variant="outline" size="sm" onClick={() => addSlotToDay(key)}>
+                                        Agregar franja
+                                      </Button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+
+                        <div className="flex justify-end mt-4">
+                          <Button onClick={() => setShowScheduleModal(false)}>Cerrar</Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 )}
               </CardContent>
