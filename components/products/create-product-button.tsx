@@ -25,6 +25,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { productSchema, type ProductFormData } from '@/lib/validations/product'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
+import { countBusinessProductImages } from '@/lib/storage-utils'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -49,6 +50,10 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
   const [catQuery, setCatQuery] = useState('')
+  const [imageCount, setImageCount] = useState<number>(0)
+  const [imageUrl, setImageUrl] = useState<string>('')
+  const [imageUrlPreview, setImageUrlPreview] = useState<string | null>(null)
+  const [imageUrlError, setImageUrlError] = useState<string | null>(null)
   const router = useRouter()
   const supabase = createClient()
 
@@ -103,6 +108,25 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
     }
   }
 
+  const handleImageUrlChange = (value: string) => {
+    setImageUrl(value)
+    setImageUrlError(null)
+    
+    if (!value.trim()) {
+      setImageUrlPreview(null)
+      return
+    }
+
+    // Validar que sea una URL válida
+    try {
+      new URL(value)
+      setImageUrlPreview(value)
+    } catch {
+      setImageUrlError('La URL no es válida. Asegúrate de incluir https://')
+      setImageUrlPreview(null)
+    }
+  }
+
   const onSubmit = async (data: ProductFormData) => {
     setIsLoading(true)
 
@@ -115,24 +139,31 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         throw new Error(`Has alcanzado el límite de ${maxCount} productos para este negocio`)
       }
 
-      let imageUrl = null
+      let finalImageUrls: string[] | null = null
 
-      // Subir imagen si existe
-      if (imageFile) {
-        const fileExt = imageFile.name.split('.').pop()
-        const fileName = `${user.id}/${Date.now()}.${fileExt}`
+      if (imageCount < 3) {
+        // Modo subida de archivo (Storage)
+        if (imageFile) {
+          const fileExt = imageFile.name.split('.').pop()
+          const fileName = `${user.id}/${Date.now()}.${fileExt}`
 
-        const { error: uploadError } = await supabase.storage
-          .from('products')
-          .upload(fileName, imageFile)
+          const { error: uploadError } = await supabase.storage
+            .from('products')
+            .upload(fileName, imageFile)
 
-        if (uploadError) throw uploadError
+          if (uploadError) throw uploadError
 
-        const { data: { publicUrl } } = supabase.storage
-          .from('products')
-          .getPublicUrl(fileName)
+          const { data: { publicUrl } } = supabase.storage
+            .from('products')
+            .getPublicUrl(fileName)
 
-        imageUrl = publicUrl
+          finalImageUrls = [publicUrl]
+        }
+      } else {
+        // Modo URL externa
+        if (imageUrl.trim()) {
+          finalImageUrls = [imageUrl.trim()]
+        }
       }
 
       // Compute next order_index based on current max in products for this business
@@ -162,7 +193,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         price_wholesale: data.price_wholesale || null,
         is_active: data.is_active,
         order_index: nextOrderIndex,
-        image_url: imageUrl,
+        image_urls: finalImageUrls,
         form_template_ids: selectedFormIds.length > 0 ? selectedFormIds : null,
       }).select().maybeSingle()
 
@@ -193,6 +224,9 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
       setImageFile(null)
       setImagePreview(null)
       setSelectedCategoryIds([])
+      setImageUrl('')
+      setImageUrlPreview(null)
+      setImageUrlError(null)
       
       setOpen(false)
       router.refresh()
@@ -221,6 +255,10 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
       setSelectedCategoryIds([])
       setCatQuery('')
       setForms([])
+      setImageUrl('')
+      setImageUrlPreview(null)
+      setImageUrlError(null)
+      setImageCount(0)
     }
   }
 
@@ -249,6 +287,16 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
           console.error('Error fetching categories', e)
         }
       })()
+      // Cargar conteo de imágenes del negocio
+      ;(async () => {
+        try {
+          const count = await countBusinessProductImages(businessId)
+          setImageCount(count)
+        } catch (e) {
+          console.error('Error counting images', e)
+          setImageCount(0)
+        }
+      })()
     }
   }, [open, businessId])
 
@@ -274,48 +322,111 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="image">Imagen del Producto (Opcional)</Label>
-              <div className="flex items-center gap-4">
-                {imagePreview ? (
-                  <div className="relative h-32 w-32 rounded-lg overflow-hidden border group">
-                    <img src={imagePreview} alt="Preview" className="object-cover h-full w-full" />
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="icon"
-                      className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={() => {
-                        setImageFile(null)
-                        setImagePreview(null)
-                        const input = document.getElementById('image') as HTMLInputElement
-                        if (input) input.value = ''
-                        toast.success('Imagen eliminada')
-                      }}
+              <Label>Imagen del Producto (Opcional)</Label>
+
+              {imageCount < 3 ? (
+                // --- MODO SUBIDA DE ARCHIVO (menos de 3 imágenes en el negocio) ---
+                <div className="flex items-center gap-4">
+                  {imagePreview ? (
+                    <div className="relative h-32 w-32 rounded-lg overflow-hidden border group">
+                      <img src={imagePreview} alt="Preview" className="object-cover h-full w-full" />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => {
+                          setImageFile(null)
+                          setImagePreview(null)
+                          const input = document.getElementById('image') as HTMLInputElement
+                          if (input) input.value = ''
+                          toast.success('Imagen eliminada')
+                        }}
+                        disabled={isLoading}
+                      >
+                        ✕
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="h-32 w-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center bg-slate-50 text-center p-2">
+                      <Upload className="h-8 w-8 text-slate-400 mb-1" />
+                      <p className="text-xs text-slate-500 font-medium">Recomendado:</p>
+                      <p className="text-xs text-slate-400">800x800px</p>
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <Input
+                      id="image"
+                      type="file"
+                      accept="image/jpeg,image/png,image/jpg"
+                      onChange={handleImageChange}
                       disabled={isLoading}
-                    >
-                      ✕
-                    </Button>
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      JPG o PNG, máximo 10MB. Dimensiones recomendadas: 800x800px (cuadrada)
+                    </p>
                   </div>
-                ) : (
-                  <div className="h-32 w-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center bg-slate-50 text-center p-2">
-                    <Upload className="h-8 w-8 text-slate-400 mb-1" />
-                    <p className="text-xs text-slate-500 font-medium">Recomendado:</p>
-                    <p className="text-xs text-slate-400">800x800px</p>
-                  </div>
-                )}
-                <div className="flex-1">
-                  <Input
-                    id="image"
-                    type="file"
-                    accept="image/jpeg,image/png,image/jpg"
-                    onChange={handleImageChange}
-                    disabled={isLoading}
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    JPG o PNG, máximo 10MB. Dimensiones recomendadas: 800x800px (cuadrada)
-                  </p>
                 </div>
-              </div>
+              ) : (
+                // --- MODO URL EXTERNA (3 o más imágenes ya en el negocio) ---
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 p-2 bg-amber-50 border border-amber-200 rounded-md">
+                    <p className="text-xs text-amber-700">
+                      Has alcanzado el límite de almacenamiento. Pega la URL de una imagen externa (ej: de Google Drive, Imgur, Cloudinary, etc.)
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    {imageUrlPreview ? (
+                      <div className="relative h-32 w-32 rounded-lg overflow-hidden border group flex-shrink-0">
+                        <img
+                          src={imageUrlPreview}
+                          alt="Preview"
+                          className="object-cover h-full w-full"
+                          onError={() => {
+                            setImageUrlError('No se pudo cargar la imagen desde esta URL')
+                            setImageUrlPreview(null)
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="icon"
+                          className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => {
+                            setImageUrl('')
+                            setImageUrlPreview(null)
+                            setImageUrlError(null)
+                          }}
+                          disabled={isLoading}
+                        >
+                          ✕
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="h-32 w-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center bg-slate-50 text-center p-2 flex-shrink-0">
+                        <Upload className="h-8 w-8 text-slate-400 mb-1" />
+                        <p className="text-xs text-slate-400">Previsualización</p>
+                      </div>
+                    )}
+                    <div className="flex-1">
+                      <Input
+                        id="image-url"
+                        type="url"
+                        placeholder="https://ejemplo.com/imagen.jpg"
+                        value={imageUrl}
+                        onChange={(e) => handleImageUrlChange(e.target.value)}
+                        disabled={isLoading}
+                      />
+                      {imageUrlError && (
+                        <p className="text-xs text-red-500 mt-1">{imageUrlError}</p>
+                      )}
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Pega una URL directa a una imagen (debe terminar en .jpg, .png, .webp, etc. o ser un enlace directo a la imagen)
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">

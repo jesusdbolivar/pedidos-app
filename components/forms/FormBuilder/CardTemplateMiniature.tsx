@@ -54,7 +54,7 @@ export function CardTemplateMiniature({ template, product }: CardTemplateMiniatu
   const productName = product?.name || 'Nombre'
   const productPrice = product ? `$${product.price_normal.toLocaleString('es-CO')}` : '$0'
   const productDesc = product?.description || 'Descripción...'
-  const productImage = product?.image_url || null
+  const productImage = product?.image_urls?.[0] || null
 
   // Cargar fuentes custom de Google Fonts
   useEffect(() => {

@@ -40,9 +40,9 @@ export function FormPreviewDialog({ open, onOpenChange, formData }: FormPreviewD
                   {formData.products.slice(0, 4).map(product => (
                     <div key={product.id} className="border rounded-lg p-3">
                       <div className="flex items-center gap-3">
-                        {product.image_url && (
+                        {product.image_urls?.[0] && (
                           <img
-                            src={product.image_url}
+                            src={product.image_urls[0]}
                             alt={product.name}
                             className="w-12 h-12 object-cover rounded"
                           />

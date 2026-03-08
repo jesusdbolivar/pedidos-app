@@ -34,13 +34,18 @@ export function DeleteProductDialog({ product, open, onOpenChange }: DeleteProdu
     setIsLoading(true)
 
     try {
-      // Si el producto tiene imagen, la eliminamos de storage
-      if (product.image_url) {
-        const oldPath = product.image_url.split('/products/')[1]
-        if (oldPath) {
-          const { error: rmError } = await supabase.storage.from('products').remove([oldPath])
-          if (rmError) {
-            console.error('Error removing product image from storage', rmError)
+      // Si el producto tiene imágenes en Storage, las eliminamos
+      if (product.image_urls && Array.isArray(product.image_urls)) {
+        for (const imageUrl of product.image_urls) {
+          // Solo eliminar si es de nuestro Storage (contiene '/products/')
+          if (imageUrl.includes('/products/')) {
+            const oldPath = imageUrl.split('/products/')[1]
+            if (oldPath) {
+              const { error: rmError } = await supabase.storage.from('products').remove([oldPath])
+              if (rmError) {
+                console.error('Error removing product image from storage', rmError)
+              }
+            }
           }
         }
       }

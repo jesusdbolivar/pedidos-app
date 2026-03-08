@@ -503,9 +503,9 @@ export function ProductSelectionCustom({
                 <DialogDescription>{previewProduct?.description || ''}</DialogDescription>
               </DialogHeader>
               <div className="relative w-full h-[70vh] md:h-[60vh] rounded-md overflow-hidden">
-                {previewProduct?.image_url ? (
+                {previewProduct?.image_urls?.[0] ? (
                   <LazyImage
-                    src={previewProduct.image_url}
+                    src={previewProduct.image_urls[0]}
                     alt={previewProduct.name}
                     className="w-full h-full object-cover"
                     placeholder={<div className="w-full h-full bg-muted/30" />}
@@ -762,9 +762,9 @@ function CardElementRenderer({
     case 'IMAGE':
       return (
         <div style={{ ...baseStyle, backgroundColor: 'transparent', border: 'none' }} className="cursor-pointer" onClick={onImageClick}>
-          {product.image_url ? (
+          {product.image_urls?.[0] ? (
             <LazyImage
-              src={product.image_url}
+              src={product.image_urls[0]}
               alt={product.name}
               className="w-full h-full"
               style={{

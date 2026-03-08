@@ -106,7 +106,7 @@ function productToStoreFormat(p: Product) {
     name: p.name,
     desc: p.description || '',
     price: `$${(p.price_normal ?? 0).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
-    image: p.image_url || '',
+    image: p.image_urls?.[0] || '',
   }
 }
 
@@ -350,8 +350,8 @@ function DraggableElement({
     }
 
     if (element.type === 'IMAGE' || element.type === 'IMAGE_LINK') {
-      const imgSrc = element.type === 'IMAGE' && editorProduct?.image_url
-        ? editorProduct.image_url
+      const imgSrc = element.type === 'IMAGE' && editorProduct?.image_urls?.[0]
+        ? editorProduct.image_urls[0]
         : element.content
       return (
         <img

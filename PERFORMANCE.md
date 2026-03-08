@@ -268,7 +268,7 @@ export default function Error({ error, reset }) {
 import Image from 'next/image'
 
 <Image
-  src={product.image_url}
+  src={product.image_urls?.[0] || ''}
   width={400}
   height={300}
   alt={product.name}

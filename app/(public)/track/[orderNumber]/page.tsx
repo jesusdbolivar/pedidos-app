@@ -134,9 +134,9 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
               <div className="space-y-4">
                 {order.items?.map((item: any) => (
                   <div key={item.id} className="flex items-center gap-4 pb-4 border-b last:border-0">
-                    {item.product?.image_url && (
+                    {item.product?.image_urls?.[0] && (
                       <img
-                        src={item.product.image_url}
+                        src={item.product.image_urls[0]}
                         alt={item.product.name}
                         className="w-16 h-16 object-cover rounded-lg"
                       />
