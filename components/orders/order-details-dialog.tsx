@@ -222,17 +222,27 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
   const editTotal = editSubtotal + (editNeedsDelivery ? editDeliveryCost : 0)
 
   // Base delivery price from form template (minimum allowed)
-  const baseDeliveryPrice = order?.form_template?.delivery_price ?? 0
+  const baseDeliveryPrice = order?.form_data?.delivery_cost ?? 0
 
   const saveChanges = async () => {
     if (!order || editItems.length === 0) {
       toast.error('El pedido debe tener al menos un producto')
       return
     }
-    // validate delivery cost against base price if not zero
-    if (editNeedsDelivery && editDeliveryCost > 0 && editDeliveryCost < baseDeliveryPrice) {
-      toast.error(`El valor de domicilio debe ser cero o al menos ${baseDeliveryPrice}`)
-      return
+    // Validación: si se solicita domicilio, el costo debe cumplir el mínimo del formulario
+    if (editNeedsDelivery) {
+      if (baseDeliveryPrice > 0) {
+        if (editDeliveryCost < baseDeliveryPrice) {
+          toast.error(`El valor de domicilio debe ser al menos ${baseDeliveryPrice}`)
+          return
+        }
+      } else {
+        // Si el formulario no define un precio base (>0), no permitimos 0
+        if (editDeliveryCost <= 0) {
+          toast.error('El valor de domicilio debe ser mayor que 0')
+          return
+        }
+      }
     }
     setIsSaving(true)
     try {

@@ -366,6 +366,8 @@ export function ContactInfoSection({
       forma_de_pago: formaDePago,
       contact_enviar_correo: wantsEmail,
       contact_email: wantsEmail === 'Si' ? email : '',
+      // Incluir costo del domicilio actual (se manda con los datos del formulario)
+      delivery_cost: requiereDomicilio ? deliveryPrice : 0,
     })
   }, [nombre, whatsapp, direccion, requiereDomicilio, deliveryDate, wantsEmail, email, formaDePago])
   
@@ -607,6 +609,12 @@ export function ContactInfoSection({
                 setRequiereDomicilio(needsDelivery)
                 if (onDeliveryChange) {
                   onDeliveryChange(needsDelivery, needsDelivery ? deliveryPrice : 0)
+                }
+                // Guardar el costo del domicilio en los datos del formulario
+                try {
+                  setValue && setValue('customer_data.delivery_cost', needsDelivery ? deliveryPrice : 0)
+                } catch (e) {
+                  // ignore if nested setValue isn't supported
                 }
               }}
             >
