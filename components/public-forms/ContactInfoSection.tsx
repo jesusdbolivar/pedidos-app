@@ -133,6 +133,9 @@ export function ContactInfoSection({
         .replace(/\.00$/, '')} días`
     : `${form.delivery_min_hours} horas`;
 
+  // Determine if there are any time slots configured across days
+  const hasAnySlots = !!Object.values(form.delivery_time_by_day || {}).flat().length;
+
   // Sincronizar estados locales con los valores del formulario cuando cambien
   useEffect(() => {
     const watchedCustomer = watch ? watch('customer_data') : undefined
@@ -192,7 +195,10 @@ export function ContactInfoSection({
       const today = new Date()
       setMinDateTimeString(format(today, "yyyy-MM-dd"))
     } else {
-      const minDateTime = addHours(new Date(), form.delivery_min_hours)
+      // clear seconds so the minute doesn't round down unexpectedly
+      const now = new Date()
+      now.setSeconds(0, 0)
+      const minDateTime = addHours(now, form.delivery_min_hours)
       setMinDateTimeString(format(minDateTime, "yyyy-MM-dd'T'HH:mm"))
     }
     
@@ -202,7 +208,9 @@ export function ContactInfoSection({
       setNextValidDateTime(`A partir del ${nextValid}`)
       setNextValidValue(format(today, "yyyy-MM-dd"))
     } else {
-      const minDateTime = addHours(new Date(), form.delivery_min_hours)
+      const now = new Date()
+      now.setSeconds(0, 0)
+      const minDateTime = addHours(now, form.delivery_min_hours)
       const nextValid = format(minDateTime, "dd/MM/yyyy 'a las' HH:mm", { locale: es })
       setNextValidDateTime(nextValid)
       setNextValidValue(format(minDateTime, "yyyy-MM-dd'T'HH:mm"))
@@ -312,7 +320,11 @@ export function ContactInfoSection({
         timeInMinutes >= range.start && timeInMinutes <= range.end
       )
 
-      if (form.delivery_min_hours === 0) {
+      const hasSlots = timeRanges.length > 0
+      if (!hasSlots) {
+        // no configured slots, only enforce minimum hours
+        setShowDateWarning(selectedDateTime < minDateTime)
+      } else if (form.delivery_min_hours === 0) {
         setShowDateWarning(!matchingRange)
       } else {
         if (selectedDateTime < minDateTime || !matchingRange) {
@@ -325,8 +337,19 @@ export function ContactInfoSection({
       // compute next valid datetime; if current day has no slots, scan forward for first available day
       let nextDT = new Date(suggested)
       if (timeRanges.length === 0) {
+        // when no slots exist anywhere, just default to minDateTime
+        nextDT = new Date(minDateTime)
+        // add 30 minutes for the "no slots" extra rule
+        if (dateType === 'datetime') {
+          nextDT = new Date(nextDT.getTime() + 30 * 60 * 1000)
+        }
+        // clear seconds to avoid rounding issues
+        nextDT.setSeconds(0, 0)
+        if (timeRanges.length === 0) {
+          // we already set nextDT; nothing else to do
+        }
+        // otherwise the existing loop would run but will never enter the if
         let pointer = new Date(minDateTime)
-        // clear time so we can set later
         pointer.setHours(0,0,0,0)
         for (let i = 0; i < 7; i++) {
           const dn = dayNames[pointer.getDay()]
@@ -532,7 +555,18 @@ export function ContactInfoSection({
                       const todayStr = format(new Date(), "yyyy-MM-dd")
                       setDeliveryDate(todayStr)
                     } else {
-                      setDeliveryDate(minDateTimeString)
+                      // start from current time rounded down to minute
+                      const now = new Date()
+                      now.setSeconds(0, 0)
+                      let d = addHours(now, form.delivery_min_hours)
+                      // when no slots exist, jump 30 extra minutes so value is valid
+                      if (!hasAnySlots) {
+                        d = new Date(d.getTime() + 30 * 60 * 1000)
+                      }
+                      // ensure seconds cleared after add
+                      d.setSeconds(0, 0)
+                      const formatted = format(d, "yyyy-MM-dd'T'HH:mm")
+                      setDeliveryDate(formatted)
                     }
                   }}
                 >
@@ -552,21 +586,32 @@ export function ContactInfoSection({
                         <li>
                           Mínimo {minAnticipationLabel} de anticipación ({form.delivery_min_hours} horas)
                         </li>
-                        <li>Horarios de atención según configuraste por día</li>
+                        {hasAnySlots && <li>Horarios de atención según configuraste por día</li>}
                       </>
                     )}
                   </ul>
                   <p className="mt-2 font-bold">
                     {dateType === 'date' 
                       ? 'Fecha válida a partir de hoy'
-                      : `La fecha más pronta posible dentro de nuestro horario es: ${nextValidDateTime}`
+                      : hasAnySlots
+                        ? `La fecha más pronta posible dentro de nuestro horario es: ${nextValidDateTime}`
+                        : `La fecha más pronta posible es: ${nextValidDateTime}`
                     }
                   </p>
                   {nextValidValue && (
                     <button
                       type="button"
                       className="mt-1 text-sm text-blue-600 underline"
-                      onClick={() => setDeliveryDate(nextValidValue)}
+                      onClick={() => {
+                        if (!hasAnySlots && dateType === 'datetime') {
+                          // add extra 30 minutes when no slots exist
+                          const d = new Date(nextValidValue)
+                          d.setMinutes(d.getMinutes() + 30)
+                          setDeliveryDate(format(d, "yyyy-MM-dd'T'HH:mm"))
+                        } else {
+                          setDeliveryDate(nextValidValue)
+                        }
+                      }}
                     >
                       Seleccionar esta fecha
                     </button>

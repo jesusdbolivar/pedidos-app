@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -125,6 +125,14 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
 
   const formType = watch('type')
   const formName = watch('name')
+  const deliveryDateType = watch('delivery_date_type')
+
+  // when switching to "date" only mode, reset the anticipation hours field
+  useEffect(() => {
+    if (deliveryDateType === 'date') {
+      setValue('delivery_min_hours', 0)
+    }
+  }, [deliveryDateType, setValue])
 
   // Memoized handlers for Select components to avoid unstable inline callbacks
   const handleTypeChange = useCallback((value: any) => setValue('type', value), [setValue])
@@ -732,18 +740,20 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                     </p>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="delivery_min_hours">Horas Mínimas de Anticipación *</Label>
-                    <Input
-                      id="delivery_min_hours"
-                      type="number"
-                      min="0"
-                      {...register('delivery_min_hours')}
-                    />
-                    {errors.delivery_min_hours && (
-                      <p className="text-sm text-red-500">{errors.delivery_min_hours.message}</p>
-                    )}
-                  </div>
+                  {watch('delivery_date_type') === 'datetime' && (
+                    <div className="space-y-2">
+                      <Label htmlFor="delivery_min_hours">Horas Mínimas de Anticipación *</Label>
+                      <Input
+                        id="delivery_min_hours"
+                        type="number"
+                        min="0"
+                        {...register('delivery_min_hours')}
+                      />
+                      {errors.delivery_min_hours && (
+                        <p className="text-sm text-red-500">{errors.delivery_min_hours.message}</p>
+                      )}
+                    </div>
+                  )}
                   {formType === 'wholesale' && (
                     <div className="space-y-2">
                       <Label htmlFor="wholesale_min_total_quantity">Cantidad Mínima Total de Productos</Label>
