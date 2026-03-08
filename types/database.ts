@@ -197,7 +197,7 @@ export interface Product {
   business_id: string
   name: string
   description: string | null
-  image_url: string | null
+  image_urls: string[] | null
   price_normal: number
   price_wholesale: number | null
   // wholesale_min_quantity and wholesale_min_quantity_specific removed to simplify product model
@@ -320,6 +320,7 @@ export interface FeatureFlags {
   max_products_per_business: number
   max_forms_per_business: number
   max_orders_per_month: number
+  max_product_images: number
   feature_realtime_enabled?: boolean
   created_at: string
   updated_at: string

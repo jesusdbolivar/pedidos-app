@@ -28,6 +28,7 @@ import { SortableContext, arrayMove, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { DeleteProductDialog } from './delete-product-dialog'
 import { EditProductDialog } from './edit-product-dialog'
+import { resolveProductImageUrl } from '@/lib/storage-utils'
 import { Pagination } from '@/components/ui/pagination'
 import { createClient } from '@/lib/supabase/client'
 import type { FormTemplate } from '@/types/database'
@@ -738,14 +739,14 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
             <SortableProduct key={product.id} id={product.id}>
               <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-grab active:cursor-grabbing relative">
             <CardHeader className="p-0">
-              {product.image_url ? (
+              {product.image_urls?.[0] ? (
                 <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
                   <Checkbox className="absolute top-2 left-2 z-20" checked={selectedIds.includes(product.id)} onCheckedChange={(checked) => {
                     if (checked) setSelectedIds(s => Array.from(new Set([...s, product.id])))
                     else setSelectedIds(s => s.filter(id => id !== product.id))
                   }} onMouseDown={(e)=>e.preventDefault()} />
                   <img
-                    src={product.image_url}
+                    src={resolveProductImageUrl(product.image_urls[0] ?? '')}
                     alt={product.name}
                     className="w-full h-full object-cover"
                   />
@@ -871,10 +872,10 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                       if (checked) setSelectedIds(s => Array.from(new Set([...s, product.id])))
                       else setSelectedIds(s => s.filter(id => id !== product.id))
                     }} onMouseDown={(e)=>e.preventDefault()} />
-                {product.image_url ? (
+                {product.image_urls?.[0] ? (
                   <div className="h-32 w-32 flex-shrink-0 bg-slate-100 overflow-hidden">
                     <img
-                      src={product.image_url}
+                      src={resolveProductImageUrl(product.image_urls[0] ?? '')}
                       alt={product.name}
                       className="w-full h-full object-cover"
                     />

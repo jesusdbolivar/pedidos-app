@@ -32,7 +32,7 @@ export default async function FeaturesPage() {
   }
 
   // Obtener feature flags, estadísticas y configuración por defecto en paralelo
-  const [featureFlagsRes, statsRes, systemSettingsRes] = await Promise.all([
+  const [featureFlagsRes, statsRes, systemSettingsRes, allowedDomainsRes] = await Promise.all([
     supabase
       .from('feature_flags')
       .select(`
@@ -52,6 +52,11 @@ export default async function FeaturesPage() {
       .from('system_settings')
       .select('value')
       .eq('key', 'default_feature_flags')
+      .single(),
+    supabase
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'allowed_image_domains')
       .single()
   ])
 
@@ -73,6 +78,7 @@ export default async function FeaturesPage() {
     max_forms_per_business: 10,
     max_orders_per_month: 500,
     additional_orders: 0,
+    max_product_images: 3,
     feature_realtime_enabled: false,
     feature_email_notifications: true,
     feature_telegram_notifications: true,
@@ -80,6 +86,21 @@ export default async function FeaturesPage() {
     feature_wholesale_forms: true,
     feature_custom_form_builder: true,
     feature_multiple_businesses: true,
+  }
+
+  // Procesar dominios permitidos
+  let allowedImageDomains: string[] = ['https://image2url.com']
+  const domainsData = allowedDomainsRes.data?.value
+  if (domainsData) {
+    if (Array.isArray(domainsData)) {
+      allowedImageDomains = domainsData
+    } else if (typeof domainsData === 'string') {
+      try {
+        allowedImageDomains = JSON.parse(domainsData)
+      } catch {
+        allowedImageDomains = ['https://image2url.com']
+      }
+    }
   }
   
   const error = featureFlagsRes.error || statsRes.error
@@ -110,7 +131,7 @@ export default async function FeaturesPage() {
       </Card>
 
       <div className='mt-6'>
-        <DefaultSettingsForm initialSettings={defaultSettings} />
+        <DefaultSettingsForm initialSettings={defaultSettings} initialImageDomains={allowedImageDomains} />
       </div>
 
       <div className='mt-6'>

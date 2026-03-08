@@ -17,6 +17,7 @@ interface DefaultSettings {
   max_forms_per_business: number
   max_orders_per_month: number
   additional_orders: number
+  max_product_images: number
   feature_realtime_enabled: boolean
   feature_email_notifications: boolean
   feature_telegram_notifications: boolean
@@ -26,13 +27,21 @@ interface DefaultSettings {
   feature_multiple_businesses: boolean
 }
 
-interface DefaultSettingsFormProps {
-  initialSettings: DefaultSettings
+interface DefaultSettingsWithImageDomains extends DefaultSettings {
+  allowed_image_domains?: string[] | string
 }
 
-export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProps) {
+interface DefaultSettingsFormProps {
+  initialSettings: DefaultSettings
+  initialImageDomains?: string[]
+}
+
+export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['https://image2url.com'] }: DefaultSettingsFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [settings, setSettings] = useState<DefaultSettings>(initialSettings)
+  const [allowedImageDomainsText, setAllowedImageDomainsText] = useState<string>(
+    (Array.isArray(initialImageDomains) ? initialImageDomains : []).join(', ')
+  )
   const router = useRouter()
   const supabase = createClient()
 
@@ -44,10 +53,19 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('No autenticado')
 
-      
+      // Procesar dominios: separar por coma y limpiar espacios en blanco
+      const domains = allowedImageDomainsText
+        .split(',')
+        .map(d => d.trim())
+        .filter(d => d.length > 0)
+        .map(d => (d.startsWith('http://') || d.startsWith('https://') ? d : 'https://' + d))
 
-      // Actualizar system_settings
-      const { data, error } = await supabase
+      if (domains.length === 0) {
+        throw new Error('Debe especificar al menos un dominio permitido')
+      }
+
+      // Actualizar feature_flags en system_settings
+      const { error: flagsError } = await supabase
         .from('system_settings')
         .update({
           value: settings,
@@ -57,15 +75,28 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
         .eq('key', 'default_feature_flags')
         .select()
 
-      
-
-      if (error) {
-        console.error('Error de Supabase:', error)
-        throw new Error(`Error al actualizar: ${error.message || JSON.stringify(error)}`)
+      if (flagsError) {
+        console.error('Error de Supabase:', flagsError)
+        throw new Error(`Error al actualizar flags: ${flagsError.message || JSON.stringify(flagsError)}`)
       }
 
-      if (!data || data.length === 0) {
-        throw new Error('No se pudo actualizar la configuración. Verifica que tengas permisos de superadmin.')
+      // Actualizar dominios permitidos en system_settings
+      const { error: domainsError } = await supabase
+        .from('system_settings')
+        .upsert(
+          {
+            key: 'allowed_image_domains',
+            value: domains,
+            updated_by: user.id,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'key' }
+        )
+        .select()
+
+      if (domainsError) {
+        console.error('Error al guardar dominios:', domainsError)
+        throw new Error(`Error al actualizar dominios: ${domainsError.message || JSON.stringify(domainsError)}`)
       }
 
       toast.success('Configuración actualizada exitosamente')
@@ -149,6 +180,45 @@ export function DefaultSettingsForm({ initialSettings }: DefaultSettingsFormProp
                 disabled={isLoading}
               />
               <p className="text-sm text-muted-foreground">Pool de pedidos que el admin puede asignar y que se descuentan por cada pedido cuando se agota la cuota mensual.</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="max_product_images">
+                Máximo de imágenes al bucket por negocio
+              </Label>
+              <Input
+                id="max_product_images"
+                type="number"
+                min="0"
+                value={settings.max_product_images?.toString() ?? '3'}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    max_product_images: parseInt(e.target.value) || 0,
+                  })
+                }
+                disabled={isLoading}
+              />
+              <p className="text-xs text-muted-foreground">
+                Número de imágenes que un negocio puede subir al Storage. Al superar este límite, los usuarios deberán pegar una URL externa. Valor 0 = no permitir ninguna subida al bucket.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="allowed_image_domains">
+                Dominios permitidos para URLs de imágenes externas
+              </Label>
+              <Input
+                id="allowed_image_domains"
+                type="text"
+                placeholder="https://image2url.com, https://otro-dominio.com"
+                value={allowedImageDomainsText}
+                onChange={(e) => setAllowedImageDomainsText(e.target.value)}
+                disabled={isLoading}
+              />
+              <p className="text-xs text-muted-foreground">
+                Dominios separados por coma. Cuando un usuario alcanza el límite de imágenes al bucket, solo podrá pegar URLs de estos dominios. Los dominios sin http/https se convertirán automáticamente a https://
+              </p>
             </div>
           </div>
 

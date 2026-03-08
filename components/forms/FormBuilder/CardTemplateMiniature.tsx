@@ -6,6 +6,7 @@
 
 import { useEffect } from 'react'
 import type { CustomCardTemplate, CardTheme, Product } from '@/types/database'
+import { resolveProductImageUrl } from '@/lib/storage-utils'
 
 function hexToRgb(hex: string): string {
   if (!hex) return '0, 0, 0'
@@ -54,7 +55,7 @@ export function CardTemplateMiniature({ template, product }: CardTemplateMiniatu
   const productName = product?.name || 'Nombre'
   const productPrice = product ? `$${product.price_normal.toLocaleString('es-CO')}` : '$0'
   const productDesc = product?.description || 'Descripción...'
-  const productImage = product?.image_url || null
+  const productImage = product?.image_urls?.[0] ? resolveProductImageUrl(product.image_urls[0]) : null
 
   // Cargar fuentes custom de Google Fonts
   useEffect(() => {

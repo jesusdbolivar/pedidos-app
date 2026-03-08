@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
+import { resolveProductImageUrl } from '@/lib/storage-utils'
 
 interface FormPreviewDialogProps {
   open: boolean
@@ -40,9 +41,9 @@ export function FormPreviewDialog({ open, onOpenChange, formData }: FormPreviewD
                   {formData.products.slice(0, 4).map(product => (
                     <div key={product.id} className="border rounded-lg p-3">
                       <div className="flex items-center gap-3">
-                        {product.image_url && (
+                        {product.image_urls?.[0] && (
                           <img
-                            src={product.image_url}
+                            src={resolveProductImageUrl(product.image_urls[0])}
                             alt={product.name}
                             className="w-12 h-12 object-cover rounded"
                           />
