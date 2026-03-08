@@ -8,6 +8,7 @@ import { Package, Calendar, MapPin, Phone, Mail, FileText, Building2, PlusCircle
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import OrderStatusAdmin from '@/components/orders/order-status-admin'
+import { resolveProductImageUrl } from '@/lib/storage-utils'
 
 interface PageProps {
   params: Promise<{ orderNumber: string }>
@@ -34,7 +35,7 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
         *,
         product:products(
           name,
-          image_url
+          image_urls
         )
       )
     `)
@@ -136,7 +137,7 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
                   <div key={item.id} className="flex items-center gap-4 pb-4 border-b last:border-0">
                     {item.product?.image_urls?.[0] && (
                       <img
-                        src={item.product.image_urls[0]}
+                        src={resolveProductImageUrl(item.product.image_urls[0])}
                         alt={item.product.name}
                         className="w-16 h-16 object-cover rounded-lg"
                       />

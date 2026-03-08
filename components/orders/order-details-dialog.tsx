@@ -14,12 +14,13 @@ import { Switch } from '@/components/ui/switch'
 import { ORDER_STATUS_LABELS } from '@/lib/constants'
 import { OrderStatus } from '@/types/database'
 import { toast } from 'sonner'
+import { resolveProductImageUrl } from '@/lib/storage-utils'
 
 interface EditItem {
   id: string
   product_id: string
   name: string
-  image_url: string | null
+  image_urls: string[] | null
   quantity: number
   unit_price: number
 }
@@ -32,7 +33,7 @@ function nextEditItemId() {
 interface AvailableProduct {
   id: string
   name: string
-  image_url: string | null
+  image_urls: string[] | null
   price_normal: number
   price_wholesale: number | null
 }
@@ -99,7 +100,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
           id: nextEditItemId(),
           product_id: item.product_id,
           name: item.product.name,
-          image_url: item.product.image_url,
+          image_urls: item.product.image_urls,
           quantity: item.quantity,
           unit_price: item.unit_price,
         })
@@ -207,7 +208,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
       id: nextEditItemId(),
       product_id: product.id,
       name: product.name,
-      image_url: product.image_url,
+      image_urls: product.image_urls,
       quantity: 1,
       unit_price: price,
     }])
@@ -420,9 +421,9 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                         className="flex items-center justify-between border-b pb-3 last:border-0"
                       >
                         <div className="flex items-center gap-3">
-                          {item.product.image_url && (
+                          {item.product.image_urls?.[0] && (
                             <img
-                              src={item.product.image_url}
+                              src={resolveProductImageUrl(item.product.image_urls[0])}
                               alt={item.product.name}
                               className="w-12 h-12 object-cover rounded"
                             />
@@ -478,9 +479,9 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                         className="flex items-center justify-between border-b pb-3 last:border-0 gap-2"
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                          {item.image_url && (
+                          {item.image_urls?.[0] && (
                             <img
-                              src={item.image_url}
+                              src={resolveProductImageUrl(item.image_urls[0])}
                               alt={item.name}
                               className="w-10 h-10 object-cover rounded shrink-0"
                             />
@@ -586,9 +587,9 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                                 className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent text-left transition-colors"
                                 onClick={() => addProduct(product)}
                               >
-                                {product.image_url ? (
+                                {product.image_urls?.[0] ? (
                                   <img
-                                    src={product.image_url}
+                                    src={resolveProductImageUrl(product.image_urls[0])}
                                     alt={product.name}
                                     className="w-8 h-8 object-cover rounded shrink-0"
                                   />
