@@ -222,11 +222,12 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
     // Validar que la hora esté dentro de los horarios disponibles (solo para fecha y hora)
     if (form.delivery_date_type !== 'date') {
       const selectedTime = deliveryDateTime.getHours() * 60 + deliveryDateTime.getMinutes()
-      const timeSlots = form.delivery_time_slots && form.delivery_time_slots.length > 0
-        ? form.delivery_time_slots
-        : [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }]
+      // determine slots for the selected weekday using per-day schedule
+      const dayNames: string[] = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday']
+      const currentDay = dayNames[deliveryDateTime.getDay()]
+      const slots = form.delivery_time_by_day?.[currentDay] || []
 
-      const isInSlot = timeSlots.some(slot => {
+      const isInSlot = slots.some(slot => {
         const [startHour, startMin] = slot.start.split(':').map(Number)
         const [endHour, endMin] = slot.end.split(':').map(Number)
         const startMinutes = startHour * 60 + startMin

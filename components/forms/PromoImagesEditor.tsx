@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { X } from 'lucide-react'
@@ -20,27 +20,23 @@ export function PromoImagesEditor({ formId, initialUrls = [], onChange }: PromoI
     setUrls((prev) => {
       const copy = [...prev]
       copy[index] = value
-      onChange?.(copy.filter((u) => u.trim() !== ''))
       return copy
     })
   }
 
   const addUrl = () => {
     if (urls.length >= 3) return
-    setUrls((prev) => {
-      const next = [...prev, '']
-      onChange?.(next.filter((u) => u.trim() !== ''))
-      return next
-    })
+    setUrls((prev) => [...prev, ''])
   }
 
   const removeUrl = (index: number) => {
-    setUrls((prev) => {
-      const next = prev.filter((_, i) => i !== index)
-      onChange?.(next.filter((u) => u.trim() !== ''))
-      return next
-    })
+    setUrls((prev) => prev.filter((_, i) => i !== index))
   }
+
+  // Notify parent after state updates to avoid setState during render
+  useEffect(() => {
+    onChange?.(urls.filter((u) => u.trim() !== ''))
+  }, [urls, onChange])
 
   const handleSave = async () => {
     setIsSaving(true)

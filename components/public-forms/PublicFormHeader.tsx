@@ -56,8 +56,11 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
   }, [])
 
   const autoClose: boolean = form?.auto_close_by_schedule ?? false
-  const availableDays: string[] = form?.available_days ?? DAY_ORDER
-  const timeSlots: { start: string; end: string }[] = form?.delivery_time_slots ?? []
+  const timeSlots: { start: string; end: string }[] = [] // legacy column removed
+  const timeByDay: Record<string, { start: string; end: string }[]> | undefined = (form as any)?.delivery_time_by_day || (form as any)?.delivery_schedule
+  const availableDays: string[] = timeByDay && Object.keys(timeByDay).filter(k => Array.isArray(timeByDay[k]) && timeByDay[k].length > 0).length > 0
+    ? Object.keys(timeByDay).filter(k => Array.isArray(timeByDay[k]) && timeByDay[k].length > 0)
+    : DAY_ORDER
   const todayKey = getColombiaDay()
 
   const statusText = effectiveStatus === 'open' ? 'Abierto' : effectiveStatus === 'busy' ? 'Ocupado' : 'Cerrado'
@@ -70,18 +73,6 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
     ? 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100 focus:ring-orange-400'
     : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100 focus:ring-red-400'
 
-  const scheduleRows: { days: string[]; slots: { start: string; end: string }[] }[] = []
-  if (autoClose) {
-    DAY_ORDER.forEach((day) => {
-      if (!availableDays.includes(day)) return
-      const last = scheduleRows[scheduleRows.length - 1]
-      if (last && JSON.stringify(last.slots) === JSON.stringify(timeSlots)) {
-        last.days.push(day)
-      } else {
-        scheduleRows.push({ days: [day], slots: timeSlots })
-      }
-    })
-  }
 
   /** Inner content shared between Popover and mobile sheet */
   const popoverInner = () => (
@@ -93,18 +84,19 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
 
       <div className="px-4 pt-4 pb-4 space-y-4 bg-white">
         {/* Status pill */}
-        <div className="flex items-center gap-3">
-          <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${pillColors}`}>
-            {statusDot}
-            <span>{statusText}</span>
-          </span>
-        </div>
+        
 
         {/* Business title and actions */}
         <div className="flex items-center justify-between">
           <div>
             <h4 className="text-lg font-bold text-gray-900">{business?.name}</h4>
           </div>
+          <div className="flex items-center gap-3">
+          <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${pillColors}`}>
+            {statusDot}
+            <span>{statusText}</span>
+          </span>
+        </div>
         </div>
 
         {/* Service types */}
@@ -128,13 +120,9 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
                         return 'Entrega gratis'
                       }
 
-                      // fallback: if there are delivery_time_slots, assume delivery available
-                      if ((form as any)?.delivery_time_slots && (form as any).delivery_time_slots.length > 0) {
-                        return 'Entrega disponible'
-                      }
-
-                      // else, not available
-                      return 'No disponible'
+                      // fallback: if any per-day slots exist, delivery available
+                      const hasAny = timeByDay && Object.values(timeByDay).some(arr => Array.isArray(arr) && arr.length > 0)
+                      return hasAny ? 'Entrega disponible' : 'No disponible'
                     })()}
                   </div>
                 </div>
@@ -147,39 +135,77 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
         {/* Horarios */}
         <div>
           <h5 className="text-sm font-semibold mb-2">Horarios de atención</h5>
-          <div className="space-y-1">
-            {DAY_ORDER.map((day) => {
-              const isToday = day === todayKey
-              // determine slots for day:
-              // 1) if explicit delivery_schedule on form, use that
-              // 2) else, if day not in available_days -> closed (no slots)
-              // 3) else, if there are global timeSlots, use them
-              // 4) else closed
-              let slots: { start: string; end: string }[] | null = null
-              if ((form as any)?.delivery_schedule && (form as any).delivery_schedule[day]) {
-                slots = (form as any).delivery_schedule[day]
-              } else if (!availableDays.includes(day)) {
-                slots = []
-              } else if (timeSlots && timeSlots.length > 0) {
-                slots = timeSlots
-              } else {
-                slots = []
+          {autoClose ? (
+            (() => {
+              const anySlots =
+                timeByDay &&
+                Object.values(timeByDay).some(
+                  (arr) => Array.isArray(arr) && arr.length > 0
+                )
+
+              if (!anySlots) {
+                // user turned on auto-close but didn't add franjas
+                return (
+                  <div className="text-sm text-red-600">
+                    Corrige los errores del formulario antes de guardar
+                  </div>
+                )
               }
 
+              // show actual schedule
               return (
-                <div key={day} className={`flex items-center justify-between px-2 py-1 rounded ${isToday ? 'bg-blue-50' : ''}`}>
-                  <div className={`text-sm ${isToday ? 'text-blue-700 font-medium' : 'text-gray-700'}`}>{DAY_LABELS[day]}</div>
-                  <div className="text-sm text-gray-600 tabular-nums">
-                    {slots && slots.length > 0 ? (
-                      slots.map((s, i) => <span key={i}>{s.start} – {s.end}{i < slots.length - 1 ? ', ' : ''}</span>)
-                    ) : (
-                      <span className="text-gray-400">Cerrado</span>
-                    )}
-                  </div>
+                <div className="space-y-1">
+                  {DAY_ORDER.map((day) => {
+                    const isToday = day === todayKey
+                    // determine slots for day:
+                    // 1) if explicit per-day schedule exists, use that
+                    // 2) else closed (no slots)
+                    let slots: { start: string; end: string }[] | null = null
+                    if (timeByDay && timeByDay[day]) {
+                      slots = timeByDay[day]
+                    } else {
+                      slots = []
+                    }
+
+                    return (
+                      <div
+                        key={day}
+                        className={`flex items-center justify-between px-2 py-1 rounded ${
+                          isToday ? 'bg-blue-50' : ''
+                        }`}
+                      >
+                        <div
+                          className={`text-sm ${
+                            isToday
+                              ? 'text-blue-700 font-medium'
+                              : 'text-gray-700'
+                          }`}
+                        >
+                          {DAY_LABELS[day]}
+                        </div>
+                        <div className="text-sm text-gray-600 tabular-nums">
+                          {slots && slots.length > 0 ? (
+                            slots.map((s, i) => (
+                              <span key={i}>
+                                {s.start} – {s.end}
+                                {i < slots.length - 1 ? ', ' : ''}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-gray-400">Cerrado</span>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               )
-            })}
-          </div>
+            })()
+          ) : (
+            <div className="text-sm text-gray-500">
+              Este negocio valida su horario de servicio de forma manual
+            </div>
+          )}
         </div>
 
         <div className="text-xs text-gray-400 pt-2 border-t border-gray-100">Oasis</div>

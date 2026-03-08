@@ -33,29 +33,33 @@ export const formTemplateSchema = z.object({
   slug: z.string().min(3, 'El slug debe tener al menos 3 caracteres')
     .regex(/^[a-z0-9-]+$/, 'Solo minúsculas, números y guiones'),
   delivery_min_hours: z.coerce.number().int().min(0, 'Mínimo 0 horas'),
-  delivery_time_slots: z
-    .array(timeSlotSchema)
-    .min(1, 'Agrega al menos un horario')
-    .superRefine((slots, ctx) => {
-      // Solo validar solapamientos si todos los slots tienen formato válido
-      const valid = slots.filter(
-        (s) => /^\d{2}:\d{2}$/.test(s.start) && /^\d{2}:\d{2}$/.test(s.end) && toMinutes(s.end) > toMinutes(s.start)
-      )
-      if (valid.length < 2) return
 
-      const sorted = valid
-        .map((s, originalIdx) => ({ ...s, originalIdx: slots.indexOf(s) }))
-        .sort((a, b) => toMinutes(a.start) - toMinutes(b.start))
-
-      for (let j = 1; j < sorted.length; j++) {
-        const prev = sorted[j - 1]
-        const curr = sorted[j]
-        if (toMinutes(curr.start) < toMinutes(prev.end)) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `Se solapa con el bloque ${to12h(prev.start)}–${to12h(prev.end)}`,
-            path: [curr.originalIdx, 'start'],
-          })
+  // Nuevo: horarios por día (hasta 2 franjas por día)
+  delivery_time_by_day: z
+    .record(z.string(), z.array(timeSlotSchema).max(2))
+    .optional()
+    .superRefine((record, ctx) => {
+      // for each day, validate no overlap between up to 2 slots
+      const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+      for (const [day, arr] of Object.entries(record || {})) {
+        if (!Array.isArray(arr) || arr.length === 0) continue
+        if (arr.length > 1) {
+          const [a, b] = arr
+          if (a?.start && a?.end && b?.start && b?.end) {
+            const aStart = toMin(a.start)
+            const aEnd = toMin(a.end)
+            const bStart = toMin(b.start)
+            const bEnd = toMin(b.end)
+            if (aEnd <= aStart) {
+              ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'La hora de fin debe ser posterior a la de inicio', path: ['delivery_time_by_day', day, '0', 'end'] })
+            }
+            if (bEnd <= bStart) {
+              ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'La hora de fin debe ser posterior a la de inicio', path: ['delivery_time_by_day', day, '1', 'end'] })
+            }
+            if (aStart < bEnd && bStart < aEnd) {
+              ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Las franjas se solapan', path: ['delivery_time_by_day', day] })
+            }
+          }
         }
       }
     }),
@@ -69,7 +73,6 @@ export const formTemplateSchema = z.object({
   whatsapp_message_template: z.string().optional().nullable(),
   status: z.enum(['open', 'busy', 'closed']).default('open'),
   auto_close_by_schedule: z.boolean().default(false),
-  available_days: z.array(z.string()).default(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']),
   description: z.string()
     .optional()
     .nullable()
@@ -78,13 +81,16 @@ export const formTemplateSchema = z.object({
       return stripHtml(val).length <= 2000
     }, { message: 'La descripción no puede exceder 2000 caracteres' }),
 }).refine((data) => {
-  if (data.auto_close_by_schedule && data.available_days.length === 0) {
+  // Requerir al menos un horario por día solo si el cierre automático está activo
+  if (!data.auto_close_by_schedule) return true
+  const hasByDay = data.delivery_time_by_day && Object.keys(data.delivery_time_by_day).some(k => Array.isArray(data.delivery_time_by_day?.[k]) && data.delivery_time_by_day?.[k].length > 0)
+  if (!hasByDay) {
     return false
   }
   return true
 }, {
-  message: 'Debes seleccionar al menos un día disponible',
-  path: ['available_days'],
+  message: 'Comprueba los días y horarios: configura franjas por día',
+  path: ['delivery_time_by_day'],
 })
 
 export const formFieldSchema = z.object({

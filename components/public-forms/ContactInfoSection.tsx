@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import {
   Select,
   SelectContent,
@@ -110,10 +111,13 @@ export function ContactInfoSection({
   )
   
   const [minDateTimeString, setMinDateTimeString] = useState('')
+  // ensure delivery_date_type treated as union instead of literal
+  const dateType = form.delivery_date_type as 'date' | 'datetime'
   const [showAdditional, setShowAdditional] = useState(() => {
     return !!(watchedObservaciones || watchedData?.contact_payment_proof_name)
   })
   const [nextValidDateTime, setNextValidDateTime] = useState<string>('')
+  const [nextValidValue, setNextValidValue] = useState<string>('')
   const [showDateWarning, setShowDateWarning] = useState(false)
   const [selectedFileName, setSelectedFileName] = useState<string>(
     watchedData?.contact_payment_proof_name || 
@@ -196,12 +200,48 @@ export function ContactInfoSection({
       const today = new Date()
       const nextValid = format(today, "dd/MM/yyyy", { locale: es })
       setNextValidDateTime(`A partir del ${nextValid}`)
+      setNextValidValue(format(today, "yyyy-MM-dd"))
     } else {
       const minDateTime = addHours(new Date(), form.delivery_min_hours)
       const nextValid = format(minDateTime, "dd/MM/yyyy 'a las' HH:mm", { locale: es })
       setNextValidDateTime(nextValid)
+      setNextValidValue(format(minDateTime, "yyyy-MM-dd'T'HH:mm"))
     }
   }, [form.delivery_min_hours, form.delivery_date_type])
+
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+
+  // schedule popover content helper
+  const renderScheduleList = () => {
+    const translations: Record<string, string> = {
+      monday: 'Lunes',
+      tuesday: 'Martes',
+      wednesday: 'Miércoles',
+      thursday: 'Jueves',
+      friday: 'Viernes',
+      saturday: 'Sábado',
+      sunday: 'Domingo',
+    }
+    const order = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday']
+    const entries = order
+      .filter(day => form.delivery_time_by_day && day in form.delivery_time_by_day)
+      .map(day => [day, form.delivery_time_by_day![day] || []] as [string, any[]])
+
+    return (
+      <div className="bg-white p-4">
+        <h3 className="text-sm font-semibold mb-2">Horarios de entrega</h3>
+        {entries.map(([day, slots]) => (
+          <div key={day} className="text-sm mb-1">
+            <span className="font-medium capitalize">{translations[day] || day}</span>: {' '}
+            {slots.length > 0 ?
+              slots.map((s, i) => <span key={i}>{s.start}–{s.end}{i < slots.length-1 ? ', ' : ''}</span>)
+              : <span className="text-gray-400">Cerrado</span>
+            }
+          </div>
+        ))}
+      </div>
+    )
+  }
 
   // Validar fecha seleccionada
   useEffect(() => {
@@ -216,16 +256,23 @@ export function ContactInfoSection({
       today.setHours(0, 0, 0, 0)
       setShowDateWarning(selectedDate < today)
       setNextValidDateTime(`A partir del ${format(today, "dd/MM/yyyy", { locale: es })}`)
+      setNextValidValue(format(today, "yyyy-MM-dd"))
     } else {
       let suggested = new Date(minDateTime)
       let suggestedMins = suggested.getHours() * 60 + suggested.getMinutes()
 
-      const timeSlots = form.delivery_time_slots && form.delivery_time_slots.length > 0
-        ? form.delivery_time_slots
-        : [
-            { start: '07:00', end: '11:00', label: 'Mañana' },
-            { start: '14:00', end: '19:00', label: 'Tarde' }
-          ]
+      // build slot list for the selected day of week
+      const dayNames = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday']
+      const currentDayName = (() => {
+        if (!deliveryDate) return null
+        const d = new Date(deliveryDate)
+        return dayNames[d.getDay()]
+      })()
+
+      const timeSlots: { start: string; end: string; label?: string }[] =
+        currentDayName && form.delivery_time_by_day
+          ? form.delivery_time_by_day[currentDayName] || []
+          : []
 
       const timeRanges = timeSlots.map(slot => {
         const [startHour, startMin] = slot.start.split(':').map(Number)
@@ -252,6 +299,7 @@ export function ContactInfoSection({
       }
 
       if (!foundSlot && sortedRanges.length > 0) {
+        // if there are ranges today but suggested is outside, move to next day's first slot
         suggested.setDate(suggested.getDate() + 1)
         const firstSlot = sortedRanges[0]
         suggested.setHours(Math.floor(firstSlot.start / 60), firstSlot.start % 60, 0, 0)
@@ -274,9 +322,35 @@ export function ContactInfoSection({
         }
       }
 
-      setNextValidDateTime(format(suggested, "EEEE d 'de' MMMM 'de' yyyy 'a las' h:mm a", { locale: es }))
+      // compute next valid datetime; if current day has no slots, scan forward for first available day
+      let nextDT = new Date(suggested)
+      if (timeRanges.length === 0) {
+        let pointer = new Date(minDateTime)
+        // clear time so we can set later
+        pointer.setHours(0,0,0,0)
+        for (let i = 0; i < 7; i++) {
+          const dn = dayNames[pointer.getDay()]
+          const slots = (form.delivery_time_by_day && form.delivery_time_by_day[dn]) || []
+          if (slots.length > 0) {
+            // first slot of that day
+            const [h, m] = slots[0].start.split(':').map(Number)
+            pointer.setHours(h, m, 0, 0)
+            nextDT = new Date(pointer)
+            break
+          }
+          pointer.setDate(pointer.getDate() + 1)
+        }
+      }
+
+      setNextValidDateTime(format(nextDT, "EEEE d 'de' MMMM 'de' yyyy 'a las' h:mm a", { locale: es }))
+      // store suitable value for input
+      setNextValidValue(
+        dateType === 'date'
+          ? format(nextDT, "yyyy-MM-dd")
+          : format(nextDT, "yyyy-MM-dd'T'HH:mm")
+      )
     }
-  }, [deliveryDate, form.delivery_time_slots, form.delivery_min_hours, form.delivery_date_type])
+  }, [deliveryDate, form.delivery_min_hours, form.delivery_date_type])
 
   // NUEVO: Sincronizar cambios locales con setValue inmediatamente
   useEffect(() => {
@@ -437,13 +511,13 @@ export function ContactInfoSection({
           <div className="">
             <div className="space-y-2">
               <Label htmlFor="delivery_date" className="text-base font-semibold">
-                {form.delivery_date_type === 'date' ? 'Fecha de Entrega' : 'Fecha y Hora de Entrega'} <span className="text-red-500">*</span>
+                {dateType === 'date' ? 'Fecha de Entrega' : 'Fecha y Hora de Entrega'} <span className="text-red-500">*</span>
               </Label>
               <div className="flex items-center gap-2">
                 <Input
                   id="delivery_date"
-                  type={form.delivery_date_type === 'date' ? 'date' : 'datetime-local'}
-                  min={form.delivery_date_type === 'date' ? minDateTimeString.split('T')[0] : minDateTimeString}
+                  type={dateType === 'date' ? 'date' : 'datetime-local'}
+                  min={dateType === 'date' ? minDateTimeString.split('T')[0] : minDateTimeString}
                   value={deliveryDate}
                   onChange={(e) => setDeliveryDate(e.target.value)}
                 />
@@ -452,7 +526,7 @@ export function ContactInfoSection({
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    if (form.delivery_date_type === 'date') {
+                    if (dateType === 'date') {
                       const todayStr = format(new Date(), "yyyy-MM-dd")
                       setDeliveryDate(todayStr)
                     } else {
@@ -466,48 +540,52 @@ export function ContactInfoSection({
               {showDateWarning ? (
                 <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-800 text-sm mt-2">
                   <p className="font-medium">
-                    ⚠️ {form.delivery_date_type === 'date' ? 'Fecha inválida' : 'Fecha u hora inválida'}. Verifica que tu pedido cumpla con:
+                    ⚠️ {dateType === 'date' ? 'Fecha inválida' : 'Fecha u hora inválida'}. Verifica que tu pedido cumpla con:
                   </p>
                   <ul className="list-disc list-inside mt-2 space-y-1">
-                    {form.delivery_date_type === 'date' ? (
+                    {dateType === 'date' ? (
                       <li>La fecha debe ser hoy o en el futuro</li>
                     ) : (
                       <>
                         <li>
                           Mínimo {minAnticipationLabel} de anticipación ({form.delivery_min_hours} horas)
                         </li>
-                        <li>Horarios de atención: {
-                          form.delivery_time_slots && form.delivery_time_slots.length > 0
-                            ? form.delivery_time_slots.map((slot, idx) => (
-                                idx === form.delivery_time_slots!.length - 1
-                                  ? `${formatTime12h(slot.start)}-${formatTime12h(slot.end)}`
-                                  : `${formatTime12h(slot.start)}-${formatTime12h(slot.end)}, `
-                              ))
-                            : '7:00am-11:00am y 2:00pm-7:00pm'
-                        }</li>
+                        <li>Horarios de atención según configuraste por día</li>
                       </>
                     )}
                   </ul>
                   <p className="mt-2 font-bold">
-                    {form.delivery_date_type === 'date' 
+                    {dateType === 'date' 
                       ? 'Fecha válida a partir de hoy'
                       : `La fecha más pronta posible dentro de nuestro horario es: ${nextValidDateTime}`
                     }
+                  </p>
+                  {nextValidValue && (
+                    <button
+                      type="button"
+                      className="mt-1 text-sm text-blue-600 underline"
+                      onClick={() => setDeliveryDate(nextValidValue)}
+                    >
+                      Seleccionar esta fecha
+                    </button>
+                  )}
+                  <p className="mt-2 text-sm">
+                    Consulta los{' '}
+                    <Popover open={scheduleOpen} onOpenChange={setScheduleOpen}>
+                      <PopoverTrigger asChild>
+                        <button className="text-blue-600 underline">horarios</button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-64">
+                        {renderScheduleList()}
+                      </PopoverContent>
+                    </Popover>
                   </p>
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground mt-2">
                   {form.delivery_date_type === 'date' 
                     ? 'Selecciona la fecha deseada para tu entrega'
-                    : `Mínimo ${minAnticipationLabel} de anticipación. Horarios: ${
-                        form.delivery_time_slots && form.delivery_time_slots.length > 0
-                          ? form.delivery_time_slots.map((slot, idx) => (
-                              idx === form.delivery_time_slots!.length - 1
-                                ? `${formatTime12h(slot.start)}-${formatTime12h(slot.end)}`
-                                : `${formatTime12h(slot.start)}-${formatTime12h(slot.end)}, `
-                            ))
-                          : '7:00am-11:00am y 2:00pm-7:00pm'
-                      }`                  }.
+                    : `Mínimo ${minAnticipationLabel} de anticipación.`                  }.
                 </p>
               )}
             </div>

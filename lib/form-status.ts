@@ -35,7 +35,7 @@ function getColombiaTime(): Date {
 /**
  * Evaluate the effective status of a form combining:
  * 1. Manual status set by the owner
- * 2. Auto-close by schedule (delivery_time_slots)
+ * 2. Auto-close by schedule (per-day delivery_time_by_day)
  * 3. Available days of the week
  *
  * Priority rules:
@@ -62,9 +62,23 @@ export function getEffectiveStatus(form: FormTemplate): EffectiveStatus {
   // Sub-condition A: check available day
   const dayNames: string[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
   const currentDay = dayNames[colombiaTime.getDay()]
-  const availableDays = form.available_days ?? [
-    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
-  ]
+
+  // Determine available days from per-day schedule when present.
+  // If `delivery_time_by_day` exists with at least one non-empty day, use its keys.
+  // Otherwise assume all days are available (global slots apply to all days).
+  const byDay = form.delivery_time_by_day
+  // if a schedule object exists with at least one key, use its keys with nonempty
+  // slot arrays; any missing day is considered closed. Only when the whole
+  // object is null/undefined (i.e. legacy form without per-day hours) do we
+  // fall back to assuming all days are available.
+  let availableDays: string[]
+  if (byDay && Object.keys(byDay).length > 0) {
+    availableDays = Object.keys(byDay).filter((k) => Array.isArray(byDay[k]) && byDay[k].length > 0)
+  } else {
+    availableDays = [
+      'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+    ]
+  }
 
   // Debug logging (can be removed in production)
   if (process.env.NODE_ENV === 'development') {
@@ -81,33 +95,39 @@ export function getEffectiveStatus(form: FormTemplate): EffectiveStatus {
     return 'closed'
   }
 
-  // Sub-condition B: check delivery time slots
-  const timeSlots = form.delivery_time_slots
-  if (!timeSlots || timeSlots.length === 0) {
-    // No time slots defined — consider open (no restriction)
+  // Sub-condition B: check delivery time slots — prefer per-day schedule
+  const todaySlots = form.delivery_time_by_day && form.delivery_time_by_day[currentDay]
+
+  const currentMinutes = colombiaTime.getHours() * 60 + colombiaTime.getMinutes()
+
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`  Current Time: ${String(colombiaTime.getHours()).padStart(2, '0')}:${String(colombiaTime.getMinutes()).padStart(2, '0')} (${currentMinutes} minutes)`)
+    console.log(`  Using ${todaySlots ? 'per-day slots' : 'no slots'}`)
+  }
+
+  const slotsToCheck = Array.isArray(todaySlots) && todaySlots.length > 0 ? todaySlots : null
+
+  if (!slotsToCheck || slotsToCheck.length === 0) {
     if (process.env.NODE_ENV === 'development') {
       console.log(`  Result: OPEN (no time slots defined)`)
     }
     return 'open'
   }
 
-  const currentMinutes = colombiaTime.getHours() * 60 + colombiaTime.getMinutes()
-
   if (process.env.NODE_ENV === 'development') {
-    console.log(`  Current Time: ${String(colombiaTime.getHours()).padStart(2, '0')}:${String(colombiaTime.getMinutes()).padStart(2, '0')} (${currentMinutes} minutes)`)
     console.log(`  Time Slots:`)
   }
 
-  const isInSlot = timeSlots.some((slot) => {
+  const isInSlot = slotsToCheck.some((slot) => {
     const [startH, startM] = slot.start.split(':').map(Number)
     const [endH, endM] = slot.end.split(':').map(Number)
     const startMinutes = startH * 60 + startM
     const endMinutes = endH * 60 + endM === 0 ? 1440 : endH * 60 + endM
-    
+
     if (process.env.NODE_ENV === 'development') {
       console.log(`    ${slot.start} - ${slot.end} (${startMinutes} - ${endMinutes} minutes)`)
     }
-    
+
     return currentMinutes >= startMinutes && currentMinutes <= endMinutes
   })
 

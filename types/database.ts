@@ -235,7 +235,8 @@ export interface FormTemplate {
   slug: string
   is_active: boolean
   delivery_min_hours: number
-  delivery_time_slots: DeliveryTimeSlot[]
+  // legacy global slots removed; scheduling now per-day
+  delivery_time_by_day?: { [day: string]: DeliveryTimeSlot[] } | null
   delivery_date_type: 'date' | 'datetime'
   wholesale_min_total_quantity: number | null
   gdrive_folder_id: string | null
@@ -246,7 +247,6 @@ export interface FormTemplate {
   custom_card_template?: CustomCardTemplate | null
   status: 'open' | 'busy' | 'closed'
   auto_close_by_schedule: boolean
-  available_days: string[]
   created_at: string
   updated_at: string
 }

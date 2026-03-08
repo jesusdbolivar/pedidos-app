@@ -160,7 +160,7 @@ export function FormList({ forms, businessId, businessSlug }: FormListProps) {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Horarios:</span>
-                  <span className="font-medium">{form.delivery_time_slots.length}</span>
+                  <span className="font-medium">configurados por día</span>
                 </div>
                 {form.type === 'wholesale' && form.wholesale_min_total_quantity && (
                   <div className="flex justify-between">

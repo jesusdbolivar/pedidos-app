@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -79,6 +79,9 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
     control,
     watch,
     setValue,
+    setError,
+    clearErrors,
+    reset,
     trigger,
   } = useForm({
     resolver: zodResolver(formTemplateSchema),
@@ -88,7 +91,8 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       slug: existingForm.slug,
       type: existingForm.type,
       delivery_min_hours: existingForm.delivery_min_hours,
-      delivery_time_slots: existingForm.delivery_time_slots || [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }],
+      // delivery_time_slots removed; schedule defined per-day
+      delivery_time_by_day: existingForm.delivery_time_by_day || {},
       delivery_date_type: existingForm?.delivery_date_type || 'date',
       wholesale_min_total_quantity: existingForm.wholesale_min_total_quantity,
       gdrive_folder_id: existingForm.gdrive_folder_id,
@@ -98,12 +102,12 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       default_view_mode: existingForm.default_view_mode ?? 'grid',
       status: existingForm.status ?? 'open',
       auto_close_by_schedule: existingForm.auto_close_by_schedule ?? false,
-      available_days: existingForm.available_days ?? ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
       whatsapp_message_template: existingForm.whatsapp_message_template || 'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?',
     } : {
       type: 'normal' as const,
       delivery_min_hours: 0,
-      delivery_time_slots: [{ start: '07:00', end: '11:00' }, { start: '14:00', end: '19:00' }],
+      // delivery_time_slots removed; schedule defined per-day
+      delivery_time_by_day: {},
       delivery_date_type: 'date' as const,
       delivery_price: 0,
       show_payment_proof: true,
@@ -111,23 +115,143 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       default_view_mode: 'grid' as const,
       status: 'open' as const,
       auto_close_by_schedule: false,
-      available_days: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
       whatsapp_message_template: 'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?',
       description: '',
     },
   })
 
-  const { fields: timeSlots, append: appendTimeSlot, remove: removeTimeSlot } = useFieldArray({
-    name: 'delivery_time_slots',
-    control,
-  })
+  
 
   const formType = watch('type')
   const formName = watch('name')
 
+  // Memoized handlers for Select components to avoid unstable inline callbacks
+  const handleTypeChange = useCallback((value: any) => setValue('type', value), [setValue])
+  const handleDefaultViewModeChange = useCallback((value: any) => setValue('default_view_mode', value), [setValue])
+  const handleDeliveryDateTypeChange = useCallback((value: any) => setValue('delivery_date_type', value), [setValue])
+  const handleStatusChange = useCallback((value: 'open' | 'busy' | 'closed') => setValue('status', value), [setValue])
+  const handlePromoUrlsChange = useCallback((urls: string[]) => setPromoUrls(urls), [setPromoUrls])
+
   const descriptionHtml = watch('description') || ''
   // reuse shared helper to ensure client and schema count match
   const descriptionCount = stripHtml(descriptionHtml).length
+
+  const DAY_LIST = [
+    { key: 'monday', label: 'Lun' },
+    { key: 'tuesday', label: 'Mar' },
+    { key: 'wednesday', label: 'Mié' },
+    { key: 'thursday', label: 'Jue' },
+    { key: 'friday', label: 'Vie' },
+    { key: 'saturday', label: 'Sáb' },
+    { key: 'sunday', label: 'Dom' },
+  ] as const
+
+  const [deliveryTimeByDay, setDeliveryTimeByDay] = useState<Record<string, TimeSlotData[]>>(() => {
+    // prefer explicit per-day schedule saved in form; otherwise keep empty
+    return (existingForm?.delivery_time_by_day as Record<string, TimeSlotData[]>) || {}
+  })
+
+  const updateDaySlot = (day: string, index: number, field: 'start' | 'end', value: string) => {
+    setDeliveryTimeByDay((prev) => {
+      const next = { ...(prev || {}) }
+      const arr = next[day] ? [...next[day]] : []
+      arr[index] = { ...(arr[index] || { start: '08:00', end: '12:00' }), [field]: value }
+
+      const toMin = (t: string) => { const [h, m] = (t || '00:00').split(':').map(Number); return h * 60 + m }
+
+      // Validate only the slot being edited (index). If start or end is missing, allow (user typing).
+      const cur = arr[index]
+      // only validate the slot being edited when it has two valid HH:mm endpoints
+      const validTime = (t: string) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(t)
+      if (cur && validTime(cur.start) && validTime(cur.end)) {
+        const sStart = toMin(cur.start)
+        const sEnd = toMin(cur.end)
+        if (sEnd <= sStart) {
+          setError('delivery_time_by_day', { type: 'manual', message: 'La hora de fin debe ser posterior a la de inicio' })
+          return prev || {}
+        }
+      }
+      // if no issues were set earlier, clear any previous errors everywhere
+      clearErrors && clearErrors()
+      // if exactly two fully-defined slots exist with valid times, ensure they don't overlap
+      if (arr.length === 2) {
+        const [a, b] = arr
+        if (a && validTime(a.start) && validTime(a.end) && b && validTime(b.start) && validTime(b.end)) {
+          const aStart = toMin(a.start)
+          const aEnd = toMin(a.end)
+          const bStart = toMin(b.start)
+          const bEnd = toMin(b.end)
+          // overlap if a starts before b ends AND b starts before a ends
+          if (aStart < bEnd && bStart < aEnd) {
+            setError('delivery_time_by_day', { type: 'manual', message: 'Las franjas se solapan' })
+            return prev || {}
+          }
+        }
+      }
+
+      next[day] = arr
+      // keep react-hook-form in sync so zod resolver sees updates
+      setValue('delivery_time_by_day', next)
+      return next
+    })
+  }
+
+  const addSlotToDay = (day: string) => {
+    setDeliveryTimeByDay((prev) => {
+      const next = { ...(prev || {}) }
+      const arr = next[day] ? [...next[day]] : []
+      if (arr.length >= 2) {
+        // keep form value in sync even if we bail out
+        setValue('delivery_time_by_day', next)
+        return next
+      }
+
+      const toMin = (t: string) => { const [h, m] = (t || '00:00').split(':').map(Number); return h * 60 + m }
+      // Suggest a non-overlapping slot: after last end or default 14:00-16:00
+      let suggestedStart = 14 * 60
+      if (arr.length > 0) {
+        const last = arr[arr.length - 1]
+        suggestedStart = Math.min(toMin(last.end) + 60, 22 * 60)
+      }
+      const suggestedEnd = Math.min(suggestedStart + 120, 23 * 60 + 59)
+      arr.push({ start: `${String(Math.floor(suggestedStart/60)).padStart(2,'0')}:${String(suggestedStart%60).padStart(2,'0')}`, end: `${String(Math.floor(suggestedEnd/60)).padStart(2,'0')}:${String(suggestedEnd%60).padStart(2,'0')}` })
+      next[day] = arr
+      setValue('delivery_time_by_day', next)
+      return next
+    })
+  }
+
+  const removeSlotFromDay = (day: string, index: number) => {
+    setDeliveryTimeByDay((prev) => {
+      const next = { ...(prev || {}) }
+      const arr = next[day] ? [...next[day]] : []
+      if (arr.length <= 1) {
+        delete next[day]
+        setValue('delivery_time_by_day', next)
+        return next
+      }
+      arr.splice(index, 1)
+      next[day] = arr
+      setValue('delivery_time_by_day', next)
+      return next
+    })
+  }
+
+  const toggleDayActive = (day: string, active: boolean) => {
+    setDeliveryTimeByDay((prev) => {
+      const next = { ...(prev || {}) }
+      if (active) {
+        // If enabling the day, ensure it has a single default time slot
+        if (!next[day] || !Array.isArray(next[day]) || next[day].length === 0) {
+          next[day] = [{ start: '08:00', end: '12:00' }]
+        }
+      } else {
+        delete next[day]
+      }
++      setValue('delivery_time_by_day', next)
+      return next
+    })
+  }
 
   const generateSlug = (name: string) => {
     return name
@@ -169,6 +293,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
   }
 
   const onSubmit = async (data: FormTemplateFormData) => {
+    console.log('onSubmit called', data)
     // Los campos fijos siempre están presentes, los personalizados son opcionales
 
     // Validar si puede crear formularios mayoristas
@@ -216,6 +341,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
         // Verificar si el slug ya existe (excluyendo el formulario actual)
         const slugExists = await checkSlugExists(data.slug, businessId, existingForm.id)
         if (slugExists) {
+          console.warn('slug conflict detected', data.slug)
           toast.error(`Ya existe otro formulario con el slug "${data.slug}". Por favor, usa un nombre diferente.`)
           setIsLoading(false)
           return
@@ -229,7 +355,16 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             type: data.type,
             slug: data.slug,
             delivery_min_hours: data.delivery_min_hours,
-            delivery_time_slots: data.delivery_time_slots,
+                        // only include days with slots; omitted keys mean closed days
+            delivery_time_by_day: (() => {
+              const clean: Record<string, TimeSlotData[]> = {}
+              for (const [d, slots] of Object.entries(deliveryTimeByDay || {})) {
+                if (Array.isArray(slots) && slots.length > 0) {
+                  clean[d] = slots
+                }
+              }
+              return Object.keys(clean).length ? clean : null
+            })(),
             delivery_date_type: data.delivery_date_type,
             wholesale_min_total_quantity: data.type === 'wholesale' ? data.wholesale_min_total_quantity : null,
             gdrive_folder_id: data.gdrive_folder_id || null,
@@ -240,13 +375,15 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             whatsapp_message_template: data.whatsapp_message_template,
             status: data.status,
             auto_close_by_schedule: data.auto_close_by_schedule,
-            available_days: data.available_days,
           })
           .eq('id', existingForm.id)
 
         if (formError) throw formError
 
-        // Eliminar solo campos NO bloqueados
+        // Remove any validation errors, sync form values and local schedule state
+        clearErrors && clearErrors()
+        reset && reset(data)
+        setDeliveryTimeByDay(data.delivery_time_by_day || {})
         const { error: deleteError } = await supabase
           .from('form_fields')
           .delete()
@@ -275,6 +412,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
 
         if (fieldsError) throw fieldsError
 
+        console.log('update result', formError)
         toast.success('Formulario actualizado exitosamente')
         // cuando se edita un formulario, dejamos al usuario en la misma página
         // y confiamos en que utilizará el botón "Cancelar" o el back del navegador
@@ -320,7 +458,16 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             type: data.type,
             slug: data.slug,
             delivery_min_hours: data.delivery_min_hours,
-            delivery_time_slots: data.delivery_time_slots,
+                        // only include days with slots; omitted keys mean closed days
+            delivery_time_by_day: (() => {
+              const clean: Record<string, TimeSlotData[]> = {}
+              for (const [d, slots] of Object.entries(deliveryTimeByDay || {})) {
+                if (Array.isArray(slots) && slots.length > 0) {
+                  clean[d] = slots
+                }
+              }
+              return Object.keys(clean).length ? clean : null
+            })(),
             delivery_date_type: data.delivery_date_type,
             wholesale_min_total_quantity: data.type === 'wholesale' ? data.wholesale_min_total_quantity : null,
             gdrive_folder_id: data.gdrive_folder_id || null,
@@ -332,15 +479,14 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
             whatsapp_message_template: data.whatsapp_message_template,
             status: data.status,
             auto_close_by_schedule: data.auto_close_by_schedule,
-            available_days: data.available_days,
           })
           .select()
           .single()
 
         if (formError) throw formError
 
-        // NOTA: Los campos predeterminados (DEFAULT_CONTACT_SECTION) ya están definidos en el código
-        // y no se insertan en la tabla `form_fields`. Solo se guardan los campos personalizados.
+        clearErrors && clearErrors()
+        setDeliveryTimeByDay(data.delivery_time_by_day || {})
 
         // 2. Crear campos PERSONALIZADOS del usuario
         const fieldsToInsert = fields.map((field, index) => ({
@@ -362,6 +508,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
 
         if (fieldsError) throw fieldsError
 
+        console.log('insert result', formData)
         toast.success('Formulario creado exitosamente')
         router.push(`/dashboard/businesses/${businessId}/forms`)
         router.refresh()
@@ -379,10 +526,10 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
         <PromoImagesEditor
           formId={(existingForm as any)?.id}
           initialUrls={(existingForm as any)?.promo_image_urls || promoUrls}
-          onChange={(urls) => setPromoUrls(urls)}
+          onChange={handlePromoUrlsChange}
         />
       </div>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit, (errs) => { console.log('validation errors', errs); toast.error('Si has habilitado la opción de cierre automático por horario, asegúrate de haber definido almenos un horario de atención'); })} className="space-y-6">
         <Tabs defaultValue="config" className="w-full">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="config">Configuración</TabsTrigger>
@@ -432,7 +579,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                     <Label htmlFor="type">Tipo de Formulario *</Label>
                     <Select
                       value={watch('type')}
-                      onValueChange={(value: any) => setValue('type', value)}
+                      onValueChange={handleTypeChange}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -448,7 +595,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                     <Label htmlFor="default_view_mode">Vista por defecto</Label>
                     <Select
                       value={watch('default_view_mode')}
-                      onValueChange={(value: any) => setValue('default_view_mode', value)}
+                      onValueChange={handleDefaultViewModeChange}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -566,7 +713,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                     <Label htmlFor="delivery_date_type">Tipo de Fecha de Entrega</Label>
                     <Select
                       value={watch('delivery_date_type')}
-                      onValueChange={(value: any) => setValue('delivery_date_type', value)}
+                      onValueChange={handleDeliveryDateTypeChange}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -691,7 +838,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                   <Label htmlFor="status">Estado manual</Label>
                   <Select
                     value={watch('status')}
-                    onValueChange={(value: 'open' | 'busy' | 'closed') => setValue('status', value)}
+                    onValueChange={handleStatusChange}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -739,150 +886,97 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                   </p>
                 </div>
 
-                {/* Control 3: Días disponibles */}
+                {/* Control 3: Días disponibles — edición por día con hasta 2 franjas */}
                 {watch('auto_close_by_schedule') && (
                   <div className="space-y-2">
-                    <Label>Días disponibles</Label>
-                    <div className="flex flex-wrap gap-2">
-                      {([
-                        { key: 'monday', label: 'Lun' },
-                        { key: 'tuesday', label: 'Mar' },
-                        { key: 'wednesday', label: 'Mié' },
-                        { key: 'thursday', label: 'Jue' },
-                        { key: 'friday', label: 'Vie' },
-                        { key: 'saturday', label: 'Sáb' },
-                        { key: 'sunday', label: 'Dom' },
-                      ] as const).map(({ key, label }) => {
-                        const days = watch('available_days') || []
-                        const isActive = days.includes(key)
+                    <Label>Días disponibles y franjas por día</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Habilita los días y define hasta dos franjas horarias por día. No es necesario enviar un registro para los días cerrados; simplemente omítelos (el campo JSON no incluirá esos días).
+                    </p>
+
+                    <div className="space-y-3 mt-3">
+                      {DAY_LIST.map(({ key, label }) => {
+                        const slots = deliveryTimeByDay?.[key] || []
+                        const isActive = Array.isArray(slots) && slots.length > 0
                         return (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => {
-                              const current = watch('available_days') || []
-                              if (isActive) {
-                                setValue('available_days', current.filter((d: string) => d !== key))
-                              } else {
-                                setValue('available_days', [...current, key])
-                              }
-                            }}
-                            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                              isActive
-                                ? 'bg-primary text-primary-foreground'
-                                : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                            }`}
-                          >
-                            {label}
-                          </button>
+                          <div key={key} className="flex items-center gap-4">
+                            <div className="w-24">
+                              <div className="flex items-center space-x-2">
+                                <div className="w-12 font-medium">{label}</div>
+                                <Switch
+                                  id={`day_${key}`}
+                                  checked={isActive}
+                                  onCheckedChange={(checked) => toggleDayActive(key, checked as boolean)}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="flex-1 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+                              {slots.map((s, idx) => (
+                                <div key={idx} className="space-y-1">
+                                  <div className="text-xs text-muted-foreground">Inicio</div>
+                                  <Input
+                                    type="time"
+                                    step="900"
+                                    value={s?.start || ''}
+                                    onChange={(e) => updateDaySlot(key, idx, 'start', e.target.value)}
+                                    disabled={!isActive}
+                                  />
+                                  <div className="text-xs text-muted-foreground">Fin</div>
+                                  <Input
+                                    type="time"
+                                    step="900"
+                                    value={s?.end || ''}
+                                    onChange={(e) => updateDaySlot(key, idx, 'end', e.target.value)}
+                                    disabled={!isActive}
+                                  />
+                                </div>
+                              ))}
+
+                              <div className="flex items-center gap-2">
+                                {slots.length < 2 && (
+                                  <Button type="button" variant="outline" size="sm" onClick={() => addSlotToDay(key)} disabled={!isActive}>
+                                    Agregar franja
+                                  </Button>
+                                )}
+                                {slots.length > 0 && (
+                                  <Button
+                                    type="button"
+                                    variant="destructive"
+                                    size="sm"
+                                    onClick={() => {
+                                      // If there's more than one slot, remove the last one.
+                                      // Otherwise, hide the day.
+                                      setDeliveryTimeByDay((prev) => {
+                                        const next = { ...(prev || {}) }
+                                        const arr = next[key] ? [...next[key]] : []
+                                        if (!arr || arr.length <= 1) {
+                                          delete next[key]
+                                          return next
+                                        }
+                                        arr.pop()
+                                        next[key] = arr
+                                        return next
+                                      })
+                                    }}
+                                    disabled={!isActive}
+                                  >
+                                    Quitar franja
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
                         )
                       })}
                     </div>
-                    {errors.available_days && (
-                      <p className="text-sm text-red-500">{errors.available_days.message}</p>
-                    )}
+                    {/* validation messages for per-day schedules are shown via delivery_time_by_day errors */}
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Horarios de Entrega</CardTitle>
-                <CardDescription>Define los bloques de horarios disponibles</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {watch('delivery_time_slots')?.map((slot: any, index: number) => (
-                  <div key={index} className="space-y-1">
-                    <div className="flex items-end gap-4">
-                      <div className="flex-1 space-y-2">
-                        <Label>Inicio</Label>
-                        <Input
-                          type="time"
-                          value={slot.start}
-                          onChange={(e) => {
-                            const slots = [...watch('delivery_time_slots')]
-                            slots[index].start = e.target.value
-                            setValue('delivery_time_slots', slots)
-                            trigger('delivery_time_slots')
-                          }}
-                          className={(errors.delivery_time_slots as any)?.[index]?.start ? 'border-red-500' : ''}
-                        />
-                      </div>
-                      <div className="flex-1 space-y-2">
-                        <Label>Fin</Label>
-                        <Input
-                          type="time"
-                          value={slot.end}
-                          onChange={(e) => {
-                            const slots = [...watch('delivery_time_slots')]
-                            slots[index].end = e.target.value
-                            setValue('delivery_time_slots', slots)
-                            trigger('delivery_time_slots')
-                          }}
-                          className={(errors.delivery_time_slots as any)?.[index]?.end ? 'border-red-500' : ''}
-                        />
-                      </div>
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => {
-                          const slots = watch('delivery_time_slots').filter((_, i) => i !== index)
-                          setValue('delivery_time_slots', slots)
-                          trigger('delivery_time_slots')
-                        }}
-                        disabled={watch('delivery_time_slots').length === 1}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    {/* Errores inline por slot */}
-                    {(errors.delivery_time_slots as any)?.[index]?.start && (
-                      <p className="text-xs text-red-500 ml-0.5">
-                        {(errors.delivery_time_slots as any)[index].start.message}
-                      </p>
-                    )}
-                    {(errors.delivery_time_slots as any)?.[index]?.end && (
-                      <p className="text-xs text-red-500 ml-0.5">
-                        {(errors.delivery_time_slots as any)[index].end.message}
-                      </p>
-                    )}
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    const currentSlots = watch('delivery_time_slots')
-                    // Calcular un horario sugerido que empiece después del último bloque
-                    const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
-                    const toTime = (mins: number) => {
-                      const h = Math.floor(mins / 60) % 24
-                      const m = mins % 60
-                      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
-                    }
-                    const lastEnd = currentSlots.reduce((max, s) => Math.max(max, toMin(s.end)), 0)
-                    // Sugerir inicio 1h después del último fin, duración de 2h
-                    const suggestedStart = Math.min(lastEnd + 60, 22 * 60)
-                    const suggestedEnd = Math.min(suggestedStart + 120, 23 * 60 + 59)
-                    setValue('delivery_time_slots', [
-                      ...currentSlots,
-                      { start: toTime(suggestedStart), end: toTime(suggestedEnd) },
-                    ])
-                    trigger('delivery_time_slots')
-                  }}
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Agregar Horario
-                </Button>
-                {errors.delivery_time_slots && (
-                  <p className="text-sm text-red-500">
-                    {errors.delivery_time_slots.message as string}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+            {/* Global time slots removed — schedule is configured per-day via `delivery_time_by_day` */}
           </TabsContent>
 
           <TabsContent value="fields">

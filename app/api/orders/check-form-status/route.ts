@@ -15,7 +15,7 @@ export async function GET(req: Request) {
 
     const { data: form, error } = await supabase
       .from('form_templates')
-      .select('id, status, auto_close_by_schedule, available_days, delivery_time_slots')
+      .select('id, status, auto_close_by_schedule, delivery_time_by_day')
       .eq('id', formId)
       .single()
 
