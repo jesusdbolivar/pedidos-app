@@ -25,7 +25,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { productSchema, type ProductFormData } from '@/lib/validations/product'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
-import { countBusinessProductImages } from '@/lib/storage-utils'
+import { countBusinessProductImages, extractStoragePath, getProductImageUploadLimit, isValidImageUrl, getAllowedImageDomains } from '@/lib/storage-utils'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -51,9 +51,11 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
   const [catQuery, setCatQuery] = useState('')
   const [imageCount, setImageCount] = useState<number>(0)
+  const [imageUploadLimit, setImageUploadLimit] = useState<number>(3)
   const [imageUrl, setImageUrl] = useState<string>('')
   const [imageUrlPreview, setImageUrlPreview] = useState<string | null>(null)
   const [imageUrlError, setImageUrlError] = useState<string | null>(null)
+  const [allowedImageDomains, setAllowedImageDomains] = useState<string[]>(['https://image2url.com'])
   const router = useRouter()
   const supabase = createClient()
 
@@ -120,6 +122,16 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
     // Validar que sea una URL válida
     try {
       new URL(value)
+      
+      // Validar que el dominio esté permitido
+      const isAllowed = allowedImageDomains.some(domain => value.startsWith(domain))
+      if (!isAllowed) {
+        const allowedDomainsText = allowedImageDomains.join(', ')
+        setImageUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
+        setImageUrlPreview(null)
+        return
+      }
+      
       setImageUrlPreview(value)
     } catch {
       setImageUrlError('La URL no es válida. Asegúrate de incluir https://')
@@ -141,7 +153,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
 
       let finalImageUrls: string[] | null = null
 
-      if (imageCount < 3) {
+      if (imageCount < imageUploadLimit) {
         // Modo subida de archivo (Storage)
         if (imageFile) {
           const fileExt = imageFile.name.split('.').pop()
@@ -153,15 +165,25 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
 
           if (uploadError) throw uploadError
 
-          const { data: { publicUrl } } = supabase.storage
-            .from('products')
-            .getPublicUrl(fileName)
-
-          finalImageUrls = [publicUrl]
+          // Guardar SOLO el path relativo, no la URL completa
+          finalImageUrls = [fileName]
         }
       } else {
         // Modo URL externa
         if (imageUrl.trim()) {
+          // Validar que la URL sea de un dominio permitido antes de guardar
+          try {
+            new URL(imageUrl.trim())
+          } catch {
+            throw new Error('La URL no es válida. Asegúrate de incluir https://')
+          }
+          
+          const isAllowed = allowedImageDomains.some(domain => imageUrl.startsWith(domain))
+          if (!isAllowed) {
+            const allowedDomainsText = allowedImageDomains.join(', ')
+            throw new Error(`Solo se permiten URLs de: ${allowedDomainsText}`)
+          }
+          
           finalImageUrls = [imageUrl.trim()]
         }
       }
@@ -259,6 +281,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
       setImageUrlPreview(null)
       setImageUrlError(null)
       setImageCount(0)
+      setImageUploadLimit(3)
     }
   }
 
@@ -287,14 +310,22 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
           console.error('Error fetching categories', e)
         }
       })()
-      // Cargar conteo de imágenes del negocio
+      // Cargar conteo de imágenes y límite del negocio
       ;(async () => {
         try {
-          const count = await countBusinessProductImages(businessId)
+          const [count, limit, domains] = await Promise.all([
+            countBusinessProductImages(businessId),
+            getProductImageUploadLimit(businessId),
+            getAllowedImageDomains(),
+          ])
           setImageCount(count)
+          setImageUploadLimit(limit)
+          setAllowedImageDomains(domains)
         } catch (e) {
-          console.error('Error counting images', e)
+          console.error('Error loading image config', e)
           setImageCount(0)
+          setImageUploadLimit(3)
+          setAllowedImageDomains(['https://image2url.com'])
         }
       })()
     }
@@ -324,7 +355,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
             <div className="space-y-2">
               <Label>Imagen del Producto (Opcional)</Label>
 
-              {imageCount < 3 ? (
+              {imageCount < imageUploadLimit ? (
                 // --- MODO SUBIDA DE ARCHIVO (menos de 3 imágenes en el negocio) ---
                 <div className="flex items-center gap-4">
                   {imagePreview ? (

@@ -9,6 +9,7 @@ import type { CustomCardTemplate, CardElement, CardElementType, CardTheme, Produ
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { resolveProductImageUrl } from '@/lib/storage-utils'
 import {
   Type,
   Image as ImageIcon,
@@ -106,7 +107,7 @@ function productToStoreFormat(p: Product) {
     name: p.name,
     desc: p.description || '',
     price: `$${(p.price_normal ?? 0).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
-    image: p.image_urls?.[0] || '',
+    image: p.image_urls?.[0] ? resolveProductImageUrl(p.image_urls[0]) : '',
   }
 }
 
@@ -351,7 +352,7 @@ function DraggableElement({
 
     if (element.type === 'IMAGE' || element.type === 'IMAGE_LINK') {
       const imgSrc = element.type === 'IMAGE' && editorProduct?.image_urls?.[0]
-        ? editorProduct.image_urls[0]
+        ? resolveProductImageUrl(editorProduct.image_urls[0])
         : element.content
       return (
         <img

@@ -25,7 +25,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { productSchema, type ProductFormData } from '@/lib/validations/product'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
-import { countBusinessProductImages } from '@/lib/storage-utils'
+import { countBusinessProductImages, resolveProductImageUrl, extractStoragePath, getProductImageUploadLimit, getAllowedImageDomains } from '@/lib/storage-utils'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -54,9 +54,11 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
   const [catQuery, setCatQuery] = useState('')
   const [imageCount, setImageCount] = useState<number>(0)
+  const [imageUploadLimit, setImageUploadLimit] = useState<number>(3)
   const [imageUrl, setImageUrl] = useState<string>('')
   const [imageUrlPreview, setImageUrlPreview] = useState<string | null>(null)
   const [imageUrlError, setImageUrlError] = useState<string | null>(null)
+  const [allowedImageDomains, setAllowedImageDomains] = useState<string[]>(['https://image2url.com'])
   const router = useRouter()
   const supabase = createClient()
 
@@ -82,8 +84,9 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
         is_active: product.is_active,
       })
       // Usar la primera imagen del array image_urls si existe
-      const firstImage = product.image_urls?.[0] ?? null
-      setImagePreview(firstImage)
+      // Resolver el path relativo a URL completa para mostrar la previsualización
+      const firstImagePath = product.image_urls?.[0] ?? null
+      setImagePreview(firstImagePath ? resolveProductImageUrl(firstImagePath) : null)
       setImageFile(null)
       setSelectedFormIds(product.form_template_ids || [])
       // load categories and assigned categories
@@ -123,21 +126,32 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
           console.error('Error fetching forms', e)
         }
       })()
-      // Cargar conteo de imágenes del negocio
+      // Cargar conteo de imágenes y límite del negocio
       ;(async () => {
         try {
-          const count = await countBusinessProductImages(businessId)
+          const [count, limit, domains] = await Promise.all([
+            countBusinessProductImages(businessId),
+            getProductImageUploadLimit(businessId),
+            getAllowedImageDomains(),
+          ])
           setImageCount(count)
+          setImageUploadLimit(limit)
+          setAllowedImageDomains(domains)
         } catch (e) {
-          console.error('Error counting images', e)
+          console.error('Error loading image config', e)
           setImageCount(0)
+          setImageUploadLimit(3)
+          setAllowedImageDomains(['https://image2url.com'])
         }
       })()
       // Inicializar el input de URL con la imagen existente del producto (si aplica)
-      const existingImage = product.image_urls?.[0] ?? ''
-      setImageUrl(existingImage)
-      if (existingImage) {
-        setImageUrlPreview(existingImage)
+      const existingPath = product.image_urls?.[0] ?? ''
+      // Si el path existente es una URL externa (modo URL), mostrarlo tal cual
+      // Si es un path relativo, resolverlo a URL para la previsualización
+      const isExternalUrl = existingPath.startsWith('http')
+      setImageUrl(existingPath)
+      if (existingPath) {
+        setImageUrlPreview(isExternalUrl ? existingPath : resolveProductImageUrl(existingPath))
       }
     } else if (!open) {
       // Limpiar estado al cerrar el dialog
@@ -151,6 +165,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
       setImageUrlPreview(null)
       setImageUrlError(null)
       setImageCount(0)
+      setImageUploadLimit(3)
     }
   }, [product, open, reset])
 
@@ -202,6 +217,16 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
 
     try {
       new URL(value)
+      
+      // Validar que el dominio esté permitido
+      const isAllowed = allowedImageDomains.some(domain => value.startsWith(domain))
+      if (!isAllowed) {
+        const allowedDomainsText = allowedImageDomains.join(', ')
+        setImageUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
+        setImageUrlPreview(null)
+        return
+      }
+      
       setImageUrlPreview(value)
     } catch {
       setImageUrlError('La URL no es válida. Asegúrate de incluir https://')
@@ -220,16 +245,14 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
 
       let finalImageUrls: string[] | null = null
 
-      if (imageCount < 3) {
+      if (imageCount < imageUploadLimit) {
         // Modo subida de archivo
         if (imageFile) {
           // Eliminar imagen anterior si existe en Storage
-          const oldUrl = product.image_urls?.[0]
-          if (oldUrl) {
-            const oldPath = oldUrl.split('/products/')[1]
-            if (oldPath) {
-              await supabase.storage.from('products').remove([oldPath])
-            }
+          const oldPath = product.image_urls?.[0]
+          if (oldPath && !oldPath.startsWith('http')) {
+            // Solo eliminar si es un path relativo (subido en este bucket)
+            await supabase.storage.from('products').remove([oldPath])
           }
 
           const fileExt = imageFile.name.split('.').pop()
@@ -241,15 +264,13 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
 
           if (uploadError) throw uploadError
 
-          const { data: { publicUrl } } = supabase.storage
-            .from('products')
-            .getPublicUrl(fileName)
-
-          finalImageUrls = [publicUrl]
+          // Guardar SOLO el path relativo, no la URL completa
+          finalImageUrls = [fileName]
         } else if (!imagePreview && product.image_urls?.[0]) {
           // Se eliminó la imagen sin subir una nueva
-          const oldPath = product.image_urls[0].split('/products/')[1]
-          if (oldPath) {
+          const oldPath = product.image_urls[0]
+          if (oldPath && !oldPath.startsWith('http')) {
+            // Solo eliminar si es un path relativo (subido en este bucket)
             await supabase.storage.from('products').remove([oldPath])
           }
           finalImageUrls = null
@@ -260,8 +281,40 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
       } else {
         // Modo URL externa
         if (imageUrl.trim()) {
+          // Validar que la URL sea de un dominio permitido antes de guardar
+          try {
+            new URL(imageUrl.trim())
+          } catch {
+            throw new Error('La URL no es válida. Asegúrate de incluir https://')
+          }
+          
+          const isAllowed = allowedImageDomains.some(domain => imageUrl.startsWith(domain))
+          if (!isAllowed) {
+            const allowedDomainsText = allowedImageDomains.join(', ')
+            throw new Error(`Solo se permiten URLs de: ${allowedDomainsText}`)
+          }
+          
+          // Si la imagen anterior era relativa (en bucket) y es diferente a la nueva URL, eliminarla
+          const oldPath = product.image_urls?.[0]
+          if (oldPath && !oldPath.startsWith('http') && oldPath !== imageUrl.trim()) {
+            await supabase.storage.from('products').remove([oldPath])
+          }
+          
           finalImageUrls = [imageUrl.trim()]
         } else if (imageUrlPreview) {
+          // Validar la URL existente que viene de imageUrlPreview
+          const isAllowed = allowedImageDomains.some(domain => imageUrlPreview.startsWith(domain))
+          if (!isAllowed) {
+            const allowedDomainsText = allowedImageDomains.join(', ')
+            throw new Error(`Solo se permiten URLs de: ${allowedDomainsText}`)
+          }
+          
+          // Si la imagen anterior era relativa (en bucket) y es diferente a la nueva URL, eliminarla
+          const oldPath = product.image_urls?.[0]
+          if (oldPath && !oldPath.startsWith('http') && oldPath !== imageUrlPreview) {
+            await supabase.storage.from('products').remove([oldPath])
+          }
+          
           finalImageUrls = [imageUrlPreview]
         } else {
           // Sin cambios o sin imagen
@@ -341,7 +394,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
             <div className="space-y-2">
               <Label>Imagen del Producto (Opcional)</Label>
 
-              {imageCount < 3 ? (
+              {imageCount < imageUploadLimit ? (
                 // --- MODO SUBIDA DE ARCHIVO ---
                 <div className="flex items-center gap-4">
                   {imagePreview ? (

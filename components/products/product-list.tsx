@@ -28,6 +28,7 @@ import { SortableContext, arrayMove, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { DeleteProductDialog } from './delete-product-dialog'
 import { EditProductDialog } from './edit-product-dialog'
+import { resolveProductImageUrl } from '@/lib/storage-utils'
 import { Pagination } from '@/components/ui/pagination'
 import { createClient } from '@/lib/supabase/client'
 import type { FormTemplate } from '@/types/database'
@@ -745,7 +746,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                     else setSelectedIds(s => s.filter(id => id !== product.id))
                   }} onMouseDown={(e)=>e.preventDefault()} />
                   <img
-                    src={product.image_urls[0]}
+                    src={resolveProductImageUrl(product.image_urls[0] ?? '')}
                     alt={product.name}
                     className="w-full h-full object-cover"
                   />
@@ -874,7 +875,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                 {product.image_urls?.[0] ? (
                   <div className="h-32 w-32 flex-shrink-0 bg-slate-100 overflow-hidden">
                     <img
-                      src={product.image_urls[0]}
+                      src={resolveProductImageUrl(product.image_urls[0] ?? '')}
                       alt={product.name}
                       className="w-full h-full object-cover"
                     />

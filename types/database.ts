@@ -320,6 +320,7 @@ export interface FeatureFlags {
   max_products_per_business: number
   max_forms_per_business: number
   max_orders_per_month: number
+  max_product_images: number
   feature_realtime_enabled?: boolean
   created_at: string
   updated_at: string

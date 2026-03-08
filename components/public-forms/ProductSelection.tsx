@@ -10,6 +10,7 @@ import { useInfiniteProducts } from '@/hooks/useInfiniteProducts'
 import { Button } from '@/components/ui/button'
 import { LazyImage } from '../ui/LazyImage'
 import { motion, AnimatePresence } from 'framer-motion'
+import { resolveProductImageUrl } from '@/lib/storage-utils'
 
 interface ProductSelectionProps {
   // instead of receiving an array, we fetch them lazily using a custom hook
@@ -534,7 +535,7 @@ export function ProductSelection({
                   {product.image_urls?.[0] && (
                     <div className="cursor-pointer relative" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
                       <LazyImage
-                        src={product.image_urls[0]}
+                        src={resolveProductImageUrl(product.image_urls[0])}
                         alt={product.name}
                         className="w-full h-28 md:h-40 object-cover rounded-lg mb-3"
                         placeholder={<div className="w-full h-28 md:h-40 bg-muted/30 rounded-lg mb-3" />}
@@ -634,7 +635,7 @@ export function ProductSelection({
                   {product.image_urls?.[0] ? (
                     <div className="relative cursor-pointer" onClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}>
                       <LazyImage
-                        src={product.image_urls[0]}
+                        src={resolveProductImageUrl(product.image_urls[0])}
                         alt={product.name}
                         className="w-full h-40 md:h-56 object-cover"
                         placeholder={<div className="w-full h-40 md:h-56 bg-muted/30" />}
@@ -747,7 +748,7 @@ export function ProductSelection({
               <div className="relative w-full h-[70vh] md:h-[60vh] rounded-md overflow-hidden">
                 {previewProduct?.image_urls?.[0] ? (
                   <LazyImage
-                    src={previewProduct.image_urls[0]}
+                    src={resolveProductImageUrl(previewProduct.image_urls[0])}
                     alt={previewProduct.name}
                     className="w-full h-full object-cover"
                     placeholder={<div className="w-full h-full bg-muted/30" />}

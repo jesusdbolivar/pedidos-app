@@ -53,6 +53,7 @@ interface Tenant {
     max_forms_per_business: number
     max_orders_per_month?: number
     additional_orders?: number
+    max_product_images?: number
     feature_custom_form_builder: boolean
     feature_email_notifications: boolean
     feature_telegram_notifications: boolean
@@ -85,6 +86,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
     max_forms_per_business: number
     max_orders_per_month: number
     additional_orders: number
+    max_product_images: number
     feature_custom_form_builder: boolean
     feature_email_notifications: boolean
     feature_telegram_notifications: boolean
@@ -101,6 +103,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
     max_forms_per_business: 10,
     max_orders_per_month: 500,
     additional_orders: 0,
+    max_product_images: 3,
     feature_custom_form_builder: true,
     feature_email_notifications: true,
     feature_telegram_notifications: true,
@@ -132,6 +135,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                 max_forms_per_business: data.max_forms_per_business,
             max_orders_per_month: data.max_orders_per_month ?? 500,
             additional_orders: data.additional_orders ?? 0,
+            max_product_images: data.max_product_images ?? 3,
                 feature_custom_form_builder: data.feature_custom_form_builder,
                 feature_email_notifications: data.feature_email_notifications,
                 feature_telegram_notifications: data.feature_telegram_notifications,
@@ -149,6 +153,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                 max_forms_per_business: 10,
             max_orders_per_month: 500,
             additional_orders: 0,
+            max_product_images: 3,
                 feature_custom_form_builder: true,
                 feature_email_notifications: true,
                 feature_telegram_notifications: true,
@@ -298,6 +303,8 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                       <span>Formularios: {flags.max_forms_per_business}</span>
                       <span>•</span>
                       <span>Pedidos: {flags.max_orders_per_month ?? 500}</span>
+                      <span>•</span>
+                      <span>Imgs bucket: {flags.max_product_images ?? 3}</span>
                       {flags.feature_realtime_enabled && (
                         <>
                           <span>•</span>
@@ -484,6 +491,27 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                   }
                 />
                 <p className="text-sm text-muted-foreground">Pool que se descontará por cada pedido cuando se agote la cuota mensual.</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="max_product_images">
+                  Máximo de imágenes al bucket (por negocio)
+                </Label>
+                <Input
+                  id="max_product_images"
+                  type="number"
+                  min="0"
+                  value={formData.max_product_images.toString()}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      max_product_images: parseInt(e.target.value) || 0,
+                    })
+                  }
+                />
+                <p className="text-sm text-muted-foreground">
+                  Al superar este número, el usuario deberá pegar una URL externa en vez de subir archivo.
+                </p>
               </div>
 
               <div className="flex items-center justify-between">
