@@ -16,7 +16,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'formId requerido' }, { status: 400 })
     }
     if (!Array.isArray(promoUrls) || promoUrls.length > 3) {
-      return NextResponse.json({ error: 'promoUrls debe ser arreglo de hasta 3 URLs' }, { status: 400 })
+      return NextResponse.json({ error: 'promoUrls debe ser arreglo de hasta 3 Elementos' }, { status: 400 })
     }
 
     const supabase = await createClient()
