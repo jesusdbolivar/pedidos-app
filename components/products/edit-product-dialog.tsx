@@ -498,7 +498,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                       />
                       {isImageReadOnly ? (
                         <p className="text-xs text-blue-600 mt-1">
-                          Esta imagen está guardada en almacenamiento. Has alcanzado el límite de subidas.
+                          Esta imagen está guardada en nuestro sistema. Para mantener este servicio gratuito, usamos enlaces de imágenes de Internet para nuevas subidas.
                         </p>
                       ) : imageUrlError ? (
                         <p className="text-xs text-red-600 mt-1">{imageUrlError}</p>
@@ -509,7 +509,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                       )}
                       {imageCount >= imageUploadLimit && !isImageReadOnly && (
                         <p className="text-xs text-amber-600 mt-1">
-                          Has alcanzado el límite de imágenes en almacenamiento. Usa una URL externa.
+                          Para que este servicio siga siendo gratuito, te invitamos a usar un enlace de imagen de Internet.
                         </p>
                       )}
                     </div>

@@ -536,7 +536,7 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                         />
                         {isLogoReadOnly ? (
                           <p className="text-xs text-blue-600 mt-1">
-                            Esta imagen está guardada en almacenamiento. Has alcanzado el límite de subidas.
+                            Esta imagen está guardada en nuestro sistema. Para mantener este servicio gratuito, usamos enlaces de imágenes de Internet para nuevas subidas.
                           </p>
                         ) : imageUrlError ? (
                           <p className="text-xs text-red-600 mt-1">{imageUrlError}</p>
@@ -547,7 +547,7 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                         )}
                         {!canUploadToStorage && !isLogoReadOnly && (
                           <p className="text-xs text-amber-600 mt-1">
-                            Has alcanzado el límite de imágenes en almacenamiento. Usa una URL externa.
+                            Para que este servicio siga siendo gratuito, te invitamos a usar un enlace de imagen de Internet.
                           </p>
                         )}
                       </div>
@@ -671,7 +671,7 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                         />
                         {isCoverReadOnly ? (
                           <p className="text-xs text-blue-600 mt-1">
-                            Esta portada está guardada en almacenamiento. Has alcanzado el límite de subidas.
+                            Esta portada está guardada en nuestro sistema. Para mantener este servicio gratuito, usamos enlaces de imágenes de Internet para nuevas subidas.
                           </p>
                         ) : coverUrlError ? (
                           <p className="text-xs text-red-600 mt-1">{coverUrlError}</p>
@@ -682,7 +682,7 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                         )}
                         {!canUploadToStorage && !isCoverReadOnly && (
                           <p className="text-xs text-amber-600 mt-1">
-                            Has alcanzado el límite de imágenes en almacenamiento. Usa una URL externa.
+                            Para que este servicio siga siendo gratuito, te invitamos a usar un enlace de imagen de Internet.
                           </p>
                         )}
                       </div>

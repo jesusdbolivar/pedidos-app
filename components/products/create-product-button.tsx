@@ -433,7 +433,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
                       )}
                       {!canUploadToStorage && (
                         <p className="text-xs text-amber-600 mt-1">
-                          Has alcanzado el límite de imágenes en almacenamiento. Usa una URL externa.
+                          Para que este servicio siga siendo gratuito, te invitamos a usar un enlace de imagen de Internet.
                         </p>
                       )}
                     </div>
