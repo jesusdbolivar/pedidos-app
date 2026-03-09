@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,20 +22,56 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { businessSchema, type BusinessFormData, generateSlug } from '@/lib/validations/business'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
+import { getAllowedImageDomains } from '@/lib/storage-utils'
 
 interface CreateBusinessButtonProps {
   canCreate: boolean
   currentCount: number
   maxCount: number
+  maxBusinessImages: number          // nuevo: máximo de imágenes permitidas
+  currentBusinessImagesCount: number // nuevo: cuántas imágenes tiene en el bucket
 }
 
-export function CreateBusinessButton({ canCreate, currentCount, maxCount }: CreateBusinessButtonProps) {
+export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBusinessImages, currentBusinessImagesCount }: CreateBusinessButtonProps) {
   const [open, setOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  
+  // Logo
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [imageMode, setImageMode] = useState<'url' | 'upload'>('url')
+  const [imageUrl, setImageUrl] = useState<string>('')
+  const [imageUrlPreview, setImageUrlPreview] = useState<string | null>(null)
+  
+  // Cover
+  const [coverFile, setCoverFile] = useState<File | null>(null)
+  const [coverPreview, setCoverPreview] = useState<string | null>(null)
+  const [coverMode, setCoverMode] = useState<'url' | 'upload'>('url')
+  const [coverUrl, setCoverUrl] = useState<string>('')
+  const [coverUrlPreview, setCoverUrlPreview] = useState<string | null>(null)
+  
+  // Allowed domains for images
+  const [allowedDomains, setAllowedDomains] = useState<string[]>(['https://image2url.com'])
+  const [imageUrlError, setImageUrlError] = useState<string | null>(null)
+  const [coverUrlError, setCoverUrlError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const loadAllowedDomains = async () => {
+      try {
+        const domains = await getAllowedImageDomains()
+        setAllowedDomains(domains)
+      } catch (error) {
+        console.error('Error loading allowed domains:', error)
+      }
+    }
+    loadAllowedDomains()
+  }, [])
+  
   const router = useRouter()
   const supabase = createClient()
+
+  // Nuevo: calcular si puede subir al storage
+  const canUploadToStorage = currentBusinessImagesCount < maxBusinessImages
 
   const {
     register,
@@ -46,10 +82,77 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
     resolver: zodResolver(businessSchema),
   })
 
+  // Manejar cambios en el input de URL - Logo
+  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.trim()
+    setImageUrl(value)
+    setImageUrlError(null)
+
+    if (!value) {
+      setImageUrlPreview(null)
+      return
+    }
+
+    // Validar que sea URL válida
+    try {
+      new URL(value)
+
+      // Validar que el dominio esté permitido
+      const isAllowed = allowedDomains.some(domain => value.startsWith(domain))
+      if (!isAllowed) {
+        const allowedDomainsText = allowedDomains.join(', ')
+        setImageUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
+        setImageUrlPreview(null)
+        return
+      }
+
+      setImageUrlPreview(value)
+    } catch {
+      setImageUrlError('La URL no es válida. Asegúrate de incluir https://')
+      setImageUrlPreview(null)
+    }
+  }
+
+  // Manejar cambios en el input de URL - Cover
+  const handleCoverUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.trim()
+    setCoverUrl(value)
+    setCoverUrlError(null)
+
+    if (!value) {
+      setCoverUrlPreview(null)
+      return
+    }
+
+    // Validar que sea URL válida
+    try {
+      new URL(value)
+
+      // Validar que el dominio esté permitido
+      const isAllowed = allowedDomains.some(domain => value.startsWith(domain))
+      if (!isAllowed) {
+        const allowedDomainsText = allowedDomains.join(', ')
+        setCoverUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
+        setCoverUrlPreview(null)
+        return
+      }
+
+      setCoverUrlPreview(value)
+    } catch {
+      setCoverUrlError('La URL no es válida. Asegúrate de incluir https://')
+      setCoverUrlPreview(null)
+    }
+  }
+
   const onSubmit = async (data: BusinessFormData) => {
     setIsLoading(true)
 
     try {
+      // Validar que no haya errores de URL
+      if (imageUrlError || coverUrlError) {
+        throw new Error('Por favor corrige los errores de las URLs de las imágenes')
+      }
+
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('No autenticado')
 
@@ -73,24 +176,38 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
 
       const slug = data.slug || generateSlug(data.name)
 
-      let imageUrl = null
-
-      // Subir imagen si existe
-      if (imageFile) {
+      // Procesar logo
+      let logoImagePath: string | null = null
+      if (imageMode === 'upload' && imageFile) {
         const fileExt = imageFile.name.split('.').pop()
         const fileName = `${user.id}/${Date.now()}.${fileExt}`
-
         const { error: uploadError } = await supabase.storage
           .from('businesses')
           .upload(fileName, imageFile)
-
         if (uploadError) throw uploadError
+        logoImagePath = fileName
+      } else if (imageMode === 'url' && imageUrl) {
+        logoImagePath = imageUrl
+      }
 
-        const { data: { publicUrl } } = supabase.storage
+      // Procesar cover
+      let coverImagePath: string | null = null
+      if (coverMode === 'upload' && coverFile) {
+        const fileExt = coverFile.name.split('.').pop()
+        const fileName = `${user.id}/${Date.now()}.${fileExt}`
+        const { error: uploadError } = await supabase.storage
           .from('businesses')
-          .getPublicUrl(fileName)
+          .upload(fileName, coverFile)
+        if (uploadError) throw uploadError
+        coverImagePath = fileName
+      } else if (coverMode === 'url' && coverUrl) {
+        coverImagePath = coverUrl
+      }
 
-        imageUrl = publicUrl
+      // Construir objeto images con logo y cover
+      const imagesObject = {
+        ...(logoImagePath && { logo: logoImagePath }),
+        ...(coverImagePath && { cover: coverImagePath }),
       }
 
       const { error } = await supabase.from('businesses').insert({
@@ -100,7 +217,7 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
         slug,
         contact_email: data.contact_email || null,
         contact_phone: data.contact_phone || null,
-        image_url: imageUrl,
+        images: Object.keys(imagesObject).length > 0 ? imagesObject : null,
       })
 
       if (error) throw error
@@ -108,8 +225,17 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
       toast.success('Negocio creado exitosamente')
       setOpen(false)
       reset()
+      // Reset de nueva lógica de imágenes
+      setImageMode('url')
+      setImageUrl('')
+      setImageUrlPreview(null)
       setImageFile(null)
       setImagePreview(null)
+      setCoverMode('url')
+      setCoverUrl('')
+      setCoverUrlPreview(null)
+      setCoverFile(null)
+      setCoverPreview(null)
       // Notificar a otros componentes (ej. sidebar) que la lista de negocios cambió
       try {
         window.dispatchEvent(new CustomEvent('businesses:changed'))
@@ -161,6 +287,43 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
     }
   }
 
+  const handleCoverImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error('La portada no puede superar los 10MB')
+        return
+      }
+      if (!['image/jpeg', 'image/png', 'image/jpg'].includes(file.type)) {
+        toast.error('Solo se permiten imágenes JPG o PNG')
+        return
+      }
+
+      try {
+        toast.loading('Comprimiendo portada...')
+        const compressedFile = await compressImage(file, 800, 800, 0.85)
+        toast.dismiss()
+
+        const originalSizeKB = (file.size / 1024).toFixed(2)
+        const compressedSizeKB = (compressedFile.size / 1024).toFixed(2)
+        const savings = ((1 - compressedFile.size / file.size) * 100).toFixed(0)
+
+        toast.success(`Portada optimizada: ${originalSizeKB}KB → ${compressedSizeKB}KB (${savings}% menos)`)
+
+        setCoverFile(compressedFile)
+        const reader = new FileReader()
+        reader.onloadend = () => {
+          setCoverPreview(reader.result as string)
+        }
+        reader.readAsDataURL(compressedFile)
+      } catch (error) {
+        toast.dismiss()
+        toast.error('Error al comprimir la portada')
+        console.error(error)
+      }
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -183,48 +346,255 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount }: Crea
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="image">Imagen del Negocio (Opcional)</Label>
-              <div className="flex items-center gap-4">
-                {imagePreview ? (
-                  <div className="relative h-32 w-32 rounded-lg overflow-hidden border group">
-                    <img src={imagePreview} alt="Preview" className="object-cover h-full w-full" />
-                    <Button
+            <div className="space-y-4">
+              {/* LOGO */}
+              <div className="space-y-2 p-4 border rounded-lg bg-slate-50">
+                <Label htmlFor="image">Logo del Negocio (Opcional)</Label>
+                
+                {canUploadToStorage && (
+                  <div className="flex rounded-md border overflow-hidden w-fit mb-4">
+                    <button
                       type="button"
-                      variant="destructive"
-                      size="icon"
-                      className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={() => {
-                        setImageFile(null)
-                        setImagePreview(null)
-                        const input = document.getElementById('image') as HTMLInputElement
-                        if (input) input.value = ''
-                        toast.success('Imagen eliminada')
-                      }}
-                      disabled={isLoading}
+                      onClick={() => setImageMode('url')}
+                      className={imageMode === 'url' ? 'bg-primary text-primary-foreground px-3 py-1 text-sm' : 'px-3 py-1 text-sm hover:bg-accent'}
                     >
-                      ✕
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="h-32 w-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center bg-slate-50 text-center p-2">
-                    <Upload className="h-8 w-8 text-slate-400 mb-1" />
-                    <p className="text-xs text-slate-500 font-medium">Recomendado:</p>
-                    <p className="text-xs text-slate-400">800x800px</p>
+                      Pegar URL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setImageMode('upload')}
+                      className={imageMode === 'upload' ? 'bg-primary text-primary-foreground px-3 py-1 text-sm' : 'px-3 py-1 text-sm hover:bg-accent'}
+                    >
+                      Subir archivo
+                    </button>
                   </div>
                 )}
-                <div className="flex-1">
-                  <Input
-                    id="image"
-                    type="file"
-                    accept="image/jpeg,image/png,image/jpg"
-                    onChange={handleImageChange}
-                    disabled={isLoading}
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    JPG o PNG, máximo 10MB. Dimensiones recomendadas: 800x800px (cuadrada)
-                  </p>
-                </div>
+
+                {!canUploadToStorage || imageMode === 'url' ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-4">
+                      {imageUrlPreview ? (
+                        <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
+                          <img
+                            src={imageUrlPreview}
+                            alt="Logo Preview"
+                            className="object-cover h-full w-full"
+                            onError={() => {
+                              setImageUrlPreview(null)
+                              toast.error('No se pudo cargar la imagen desde esa URL')
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="icon"
+                            className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={() => {
+                              setImageUrl('')
+                              setImageUrlPreview(null)
+                            }}
+                            disabled={isLoading}
+                          >
+                            ✕
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="h-32 w-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center bg-white text-center p-2 shrink-0">
+                          <Upload className="h-8 w-8 text-slate-400 mb-1" />
+                          <p className="text-xs text-slate-400">Previsualización</p>
+                        </div>
+                      )}
+                      <div className="flex-1">
+                        <Input
+                          type="url"
+                          placeholder="https://ejemplo.com/logo.jpg"
+                          value={imageUrl}
+                          onChange={handleUrlChange}
+                          disabled={isLoading}
+                          className={imageUrlError ? 'border-red-500' : ''}
+                        />
+                        {imageUrlError ? (
+                          <p className="text-xs text-red-600 mt-1">{imageUrlError}</p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Pega la URL pública de una imagen (JPG, PNG, WEBP)
+                          </p>
+                        )}
+                        {!canUploadToStorage && (
+                          <p className="text-xs text-amber-600 mt-1">
+                            Has alcanzado el límite de imágenes en almacenamiento. Usa una URL externa.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-4">
+                    {imagePreview ? (
+                      <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
+                        <img src={imagePreview} alt="Logo Preview" className="object-cover h-full w-full" />
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="icon"
+                          className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => {
+                            setImageFile(null)
+                            setImagePreview(null)
+                            const input = document.getElementById('image') as HTMLInputElement
+                            if (input) input.value = ''
+                          }}
+                          disabled={isLoading}
+                        >
+                          ✕
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="h-32 w-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center bg-white text-center p-2 shrink-0">
+                        <Upload className="h-8 w-8 text-slate-400 mb-1" />
+                        <p className="text-xs text-slate-500 font-medium">Recomendado:</p>
+                        <p className="text-xs text-slate-400">800x800px</p>
+                      </div>
+                    )}
+                    <div className="flex-1">
+                      <Input
+                        id="image"
+                        type="file"
+                        accept="image/jpeg,image/png,image/jpg"
+                        onChange={handleImageChange}
+                        disabled={isLoading}
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        JPG o PNG, máximo 10MB. Dimensiones recomendadas: 800x800px (cuadrada)
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* COVER/PORTADA */}
+              <div className="space-y-2 p-4 border rounded-lg bg-slate-50">
+                <Label htmlFor="cover-image">Portada del Negocio (Opcional)</Label>
+                
+                {canUploadToStorage && (
+                  <div className="flex rounded-md border overflow-hidden w-fit mb-4">
+                    <button
+                      type="button"
+                      onClick={() => setCoverMode('url')}
+                      className={coverMode === 'url' ? 'bg-primary text-primary-foreground px-3 py-1 text-sm' : 'px-3 py-1 text-sm hover:bg-accent'}
+                    >
+                      Pegar URL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCoverMode('upload')}
+                      className={coverMode === 'upload' ? 'bg-primary text-primary-foreground px-3 py-1 text-sm' : 'px-3 py-1 text-sm hover:bg-accent'}
+                    >
+                      Subir archivo
+                    </button>
+                  </div>
+                )}
+
+                {!canUploadToStorage || coverMode === 'url' ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-4">
+                      {coverUrlPreview ? (
+                        <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
+                          <img
+                            src={coverUrlPreview}
+                            alt="Cover Preview"
+                            className="object-cover h-full w-full"
+                            onError={() => {
+                              setCoverUrlPreview(null)
+                              toast.error('No se pudo cargar la portada desde esa URL')
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="icon"
+                            className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={() => {
+                              setCoverUrl('')
+                              setCoverUrlPreview(null)
+                            }}
+                            disabled={isLoading}
+                          >
+                            ✕
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="h-32 w-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center bg-white text-center p-2 shrink-0">
+                          <Upload className="h-8 w-8 text-slate-400 mb-1" />
+                          <p className="text-xs text-slate-400">Previsualización</p>
+                        </div>
+                      )}
+                      <div className="flex-1">
+                        <Input
+                          type="url"
+                          placeholder="https://ejemplo.com/cover.jpg"
+                          value={coverUrl}
+                          onChange={handleCoverUrlChange}
+                          disabled={isLoading}
+                          className={coverUrlError ? 'border-red-500' : ''}
+                        />
+                        {coverUrlError ? (
+                          <p className="text-xs text-red-600 mt-1">{coverUrlError}</p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Pega la URL pública de una imagen (JPG, PNG, WEBP)
+                          </p>
+                        )}
+                        {!canUploadToStorage && (
+                          <p className="text-xs text-amber-600 mt-1">
+                            Has alcanzado el límite de imágenes en almacenamiento. Usa una URL externa.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-4">
+                    {coverPreview ? (
+                      <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
+                        <img src={coverPreview} alt="Cover Preview" className="object-cover h-full w-full" />
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="icon"
+                          className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => {
+                            setCoverFile(null)
+                            setCoverPreview(null)
+                            const input = document.getElementById('cover-image') as HTMLInputElement
+                            if (input) input.value = ''
+                          }}
+                          disabled={isLoading}
+                        >
+                          ✕
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="h-32 w-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center bg-white text-center p-2 shrink-0">
+                        <Upload className="h-8 w-8 text-slate-400 mb-1" />
+                        <p className="text-xs text-slate-500 font-medium">Recomendado:</p>
+                        <p className="text-xs text-slate-400">1200x600px</p>
+                      </div>
+                    )}
+                    <div className="flex-1">
+                      <Input
+                        id="cover-image"
+                        type="file"
+                        accept="image/jpeg,image/png,image/jpg"
+                        onChange={handleCoverImageChange}
+                        disabled={isLoading}
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        JPG o PNG, máximo 10MB. Dimensiones recomendadas: 1200x600px (panorámica)
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
             <div className="space-y-2">

@@ -18,6 +18,7 @@ interface DefaultSettings {
   max_orders_per_month: number
   additional_orders: number
   max_product_images: number
+  max_business_images: number  // nuevo
   feature_realtime_enabled: boolean
   feature_email_notifications: boolean
   feature_telegram_notifications: boolean
@@ -201,6 +202,28 @@ export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['h
               />
               <p className="text-xs text-muted-foreground">
                 Número de imágenes que un negocio puede subir al Storage. Al superar este límite, los usuarios deberán pegar una URL externa. Valor 0 = no permitir ninguna subida al bucket.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="max_business_images">
+                Máximo de imágenes de negocios (logo/portada) al bucket
+              </Label>
+              <Input
+                id="max_business_images"
+                type="number"
+                min="0"
+                value={settings.max_business_images?.toString() ?? '3'}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    max_business_images: parseInt(e.target.value) || 0,
+                  })
+                }
+                disabled={isLoading}
+              />
+              <p className="text-xs text-muted-foreground">
+                Número de imágenes de negocios (logos/portadas) que cada usuario puede subir al Storage. Al superar este límite, deberá pegar URLs externas. Valor 0 = no permitir ninguna subida al bucket.
               </p>
             </div>
 

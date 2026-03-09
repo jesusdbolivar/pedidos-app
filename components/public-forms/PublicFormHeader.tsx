@@ -5,6 +5,7 @@ import { ChevronUp, ChevronDown, Clock, CalendarDays, Pointer, Phone, Star, Shar
 import * as RadixPopover from '@radix-ui/react-popover'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { getBusinessImageUrl } from '@/lib/supabase/storage-helpers'
 
 const DAY_LABELS: Record<string, string> = {
   monday: 'Lunes',
@@ -248,7 +249,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
           onClick={() => !open && setOpen(true)}
         >
           {/* Badge de estado en esquina superior derecha — solo cuando NO hay foto */}
-          {!business?.image_url && (
+          {!business?.images?.logo && (
             <div className="absolute top-2 sm:top-3 right-3 z-10">
                   <Popover>
                 <PopoverTrigger asChild>
@@ -275,7 +276,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
 
           <div className={`flex items-center gap-4 ${open ? 'justify-center md:justify-start' : 'justify-between'}`}>
             <div className={`flex items-center gap-4 ${open ? '' : 'ml-1'}`}>
-              {business?.image_url && (
+              {business?.images?.logo && (
                 <div className="shrink-0">
                   <Popover>
                     <PopoverTrigger asChild>
@@ -293,8 +294,17 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
                               open ? 'h-20 w-20 sm:h-24 sm:w-24' : 'h-8 w-8'
                             }`}
                           >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={business.image_url} alt={business.name} className="h-full w-full object-cover" />
+                            {(() => {
+                              const imageUrl = getBusinessImageUrl(business.images?.logo, business.updated_at)
+                              return imageUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={imageUrl} alt={business.name} className="h-full w-full object-cover" />
+                              ) : (
+                                <div className="h-full w-full bg-linear-to-br from-gray-200 to-gray-300 flex items-center justify-center text-gray-400">
+                                  <span className="text-xs font-medium">{business.name.charAt(0).toUpperCase()}</span>
+                                </div>
+                              )
+                            })()}
                           </div>
                         </div>
 

@@ -13,6 +13,7 @@ export async function updateTenantSettings(
     max_orders_per_month: number
     additional_orders: number
     max_product_images: number
+    max_business_images: number  // nuevo
     feature_custom_form_builder: boolean
     feature_email_notifications: boolean
     feature_telegram_notifications: boolean

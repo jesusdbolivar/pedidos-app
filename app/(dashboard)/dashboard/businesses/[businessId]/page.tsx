@@ -17,6 +17,8 @@ import {
 import Link from 'next/link'
 import { FormattedDate } from '@/components/ui/formatted-date'
 import { EditBusinessButton } from '@/components/businesses/edit-business-button'
+import { countUserBusinessImages } from '@/lib/supabase/business-image-quota'
+import { BusinessAvatar } from '@/components/businesses/business-avatar'
 
 interface BusinessDetailPageProps {
   params: Promise<{ businessId: string }>
@@ -44,6 +46,16 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
   if (error || !business) {
     notFound()
   }
+
+  // Obtener feature flags para max_business_images
+  const { data: features } = await supabase
+    .from('feature_flags')
+    .select('max_business_images')
+    .eq('tenant_id', user.id)
+    .single()
+
+  // Obtener count de imágenes en el bucket
+  const currentImagesInBucket = await countUserBusinessImages(user.id)
 
   // Obtener estadísticas
   const [productsCount, formsCount, ordersResult] = await Promise.all([
@@ -82,6 +94,9 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
     if (phone) uniqueCustomers.add(phone)
     else if (email) uniqueCustomers.add(email.toLowerCase())
   })
+
+  // Variables para EditBusinessButton
+  const maxBusinessImages = features?.max_business_images ?? 3
 
   const stats = [
     {
@@ -123,14 +138,12 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6 md:mb-8">
         <div className="flex flex-col md:flex-row md:items-center gap-4">
-          <div className="h-12 w-12 md:h-16 md:w-16 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-            {business.image_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={business.image_url} alt={business.name} className="h-full w-full object-cover" />
-            ) : (
-              <Building2 className="h-6 w-6 md:h-8 md:w-8 text-primary" />
-            )}
-          </div>
+          <BusinessAvatar 
+            logoPath={business.images?.logo} 
+            updatedAt={business.updated_at}
+            name={business.name}
+            size="lg"
+          />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl md:text-3xl font-bold break-words">{business.name}</h1>
             <p className="text-sm md:text-base text-muted-foreground mt-1 line-clamp-2">
@@ -139,7 +152,11 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
           </div>
         </div>
         <div className="w-full md:w-auto">
-          <EditBusinessButton business={business} />
+          <EditBusinessButton 
+            business={business}
+            maxBusinessImages={maxBusinessImages}
+            currentBusinessImagesCount={currentImagesInBucket}
+          />
         </div>
       </div>
 

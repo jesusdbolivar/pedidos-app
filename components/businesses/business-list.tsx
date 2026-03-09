@@ -23,14 +23,17 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { DeleteBusinessDialog } from './delete-business-dialog'
 import { EditBusinessDialog } from './edit-business-dialog'
+import { BusinessAvatar } from './business-avatar'
 import { Pagination } from '@/components/ui/pagination'
 import { FormattedDate } from '@/components/ui/formatted-date'
 
 interface BusinessListProps {
   businesses: Business[]
+  maxBusinessImages?: number          // nuevo
+  currentBusinessImagesCount?: number // nuevo
 }
 
-export function BusinessList({ businesses }: BusinessListProps) {
+export function BusinessList({ businesses, maxBusinessImages = 3, currentBusinessImagesCount = 0 }: BusinessListProps) {
   const [businessToDelete, setBusinessToDelete] = useState<Business | null>(null)
   const [businessToEdit, setBusinessToEdit] = useState<Business | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
@@ -73,15 +76,12 @@ export function BusinessList({ businesses }: BusinessListProps) {
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                        {business.image_url ? (
-                          // Mostrar imagen del negocio si existe
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={business.image_url} alt={business.name} className="h-full w-full object-cover" />
-                        ) : (
-                          <Building2 className="h-5 w-5 text-primary" />
-                        )}
-                      </div>
+                      <BusinessAvatar 
+                        logoPath={business.images?.logo} 
+                        updatedAt={business.updated_at}
+                        name={business.name}
+                        size="sm"
+                      />
                       <div className="min-w-0 flex-1">
                         <CardTitle className="text-lg truncate">{business.name}</CardTitle>
                         <CardDescription className="text-xs">
@@ -171,6 +171,8 @@ export function BusinessList({ businesses }: BusinessListProps) {
         business={businessToEdit}
         open={!!businessToEdit}
         onOpenChange={(open: boolean) => !open && setBusinessToEdit(null)}
+        maxBusinessImages={maxBusinessImages}
+        currentBusinessImagesCount={currentBusinessImagesCount}
       />
     </>
   )
