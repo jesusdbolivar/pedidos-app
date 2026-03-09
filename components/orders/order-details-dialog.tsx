@@ -232,7 +232,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
     }
     // Validación: si se solicita domicilio, el costo debe cumplir el mínimo del formulario
     if (editNeedsDelivery) {
-      if (baseDeliveryPrice > 0) {
+      if (baseDeliveryPrice >= 0) {
         if (editDeliveryCost < baseDeliveryPrice) {
           toast.error(`El valor de domicilio debe ser al menos ${baseDeliveryPrice}`)
           return

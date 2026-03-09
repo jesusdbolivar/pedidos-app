@@ -179,6 +179,12 @@ export interface Tenant {
   updated_at: string
 }
 
+export interface BusinessImages {
+  logo?: string | null
+  cover?: string | null
+  // extensible: agregar más campos aquí en el futuro
+}
+
 export interface Business {
   id: string
   tenant_id: string
@@ -187,7 +193,7 @@ export interface Business {
   slug: string
   contact_email: string | null
   contact_phone: string | null
-  image_url?: string | null
+  images?: BusinessImages | null
   created_at: string
   updated_at: string
 }
@@ -320,7 +326,9 @@ export interface FeatureFlags {
   max_products_per_business: number
   max_forms_per_business: number
   max_orders_per_month: number
+  additional_orders?: number
   max_product_images: number
+  max_business_images: number
   feature_realtime_enabled?: boolean
   created_at: string
   updated_at: string

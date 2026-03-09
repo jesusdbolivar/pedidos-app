@@ -2,6 +2,7 @@ import { getUser } from '@/lib/auth-server'
 import { createClient } from '@/lib/supabase/server'
 import { BusinessList } from '@/components/businesses/business-list'
 import { CreateBusinessButton } from '@/components/businesses/create-business-button'
+import { countUserBusinessImages } from '@/lib/supabase/business-image-quota'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Building2 } from 'lucide-react'
 
@@ -26,8 +27,12 @@ export default async function BusinessesPage() {
     .eq('tenant_id', user.id)
     .single()
 
+  // Nuevo: obtener count de imágenes en el bucket
+  const currentImagesInBucket = await countUserBusinessImages(user.id)
+
   const businessCount = businesses?.length || 0
   const maxBusinesses = features?.max_businesses ?? 5
+  const maxBusinessImages = features?.max_business_images ?? 3
   const canCreateMore = maxBusinesses === 0 ? true : businessCount < maxBusinesses
 
   return (
@@ -44,12 +49,18 @@ export default async function BusinessesPage() {
             canCreate={canCreateMore}
             currentCount={businessCount}
             maxCount={maxBusinesses}
+            maxBusinessImages={maxBusinessImages}
+            currentBusinessImagesCount={currentImagesInBucket}
           />
         </div>
       </div>
 
       {businesses && businesses.length > 0 ? (
-        <BusinessList businesses={businesses} />
+        <BusinessList 
+          businesses={businesses}
+          maxBusinessImages={maxBusinessImages}
+          currentBusinessImagesCount={currentImagesInBucket}
+        />
       ) : (
         <Card>
           <CardHeader>

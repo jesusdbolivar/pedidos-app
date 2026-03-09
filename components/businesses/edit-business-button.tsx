@@ -7,9 +7,11 @@ import { EditBusinessDialog } from './edit-business-dialog'
 
 interface EditBusinessButtonProps {
   business: Business
+  maxBusinessImages?: number          // nuevo
+  currentBusinessImagesCount?: number // nuevo
 }
 
-export function EditBusinessButton({ business }: EditBusinessButtonProps) {
+export function EditBusinessButton({ business, maxBusinessImages = 3, currentBusinessImagesCount = 0 }: EditBusinessButtonProps) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -22,6 +24,8 @@ export function EditBusinessButton({ business }: EditBusinessButtonProps) {
         business={business}
         open={open}
         onOpenChange={setOpen}
+        maxBusinessImages={maxBusinessImages}
+        currentBusinessImagesCount={currentBusinessImagesCount}
       />
     </>
   )
