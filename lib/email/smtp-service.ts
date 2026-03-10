@@ -4,7 +4,7 @@ import type { SmtpConfig, EmailTemplate, SmtpTestResult } from '@/types/smtp';
 /**
  * Crear transporter de Nodemailer desde config SMTP
  */
-export function createTransporter(config: SmtpConfig) {
+function createTransporter(config: SmtpConfig) {
   return nodemailer.createTransport({
     host: config.smtp_host,
     port: config.smtp_port,

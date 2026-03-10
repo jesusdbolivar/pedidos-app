@@ -353,32 +353,19 @@ export {
   ChartTooltipContent,
   ChartLegend,
   ChartLegendContent,
-  ChartStyle,
 }
 
 // Re-export recharts components for convenient access
 export {
-  AreaChart,
-  Area,
   BarChart,
   Bar,
   LineChart,
   Line,
   PieChart,
   Pie,
-  RadialBarChart,
-  RadialBar,
-  RadarChart,
-  Radar,
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
   Cell,
   XAxis,
   YAxis,
   CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Label as RechartsLabel,
   LabelList,
 } from 'recharts'

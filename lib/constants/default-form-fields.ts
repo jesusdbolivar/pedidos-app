@@ -119,7 +119,3 @@ export const DEFAULT_CONTACT_SECTION = {
     }
   ]
 } as const;
-
-// Tipos TypeScript
-export type DefaultContactField = typeof DEFAULT_CONTACT_SECTION.fields[number];
-export type ContactSectionData = typeof DEFAULT_CONTACT_SECTION;

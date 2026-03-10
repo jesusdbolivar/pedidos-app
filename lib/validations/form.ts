@@ -93,7 +93,7 @@ export const formTemplateSchema = z.object({
   path: ['delivery_time_by_day'],
 })
 
-export const formFieldSchema = z.object({
+const formFieldSchema = z.object({
   section_name: z.string().min(1, 'El nombre de la sección es requerido'),
   field_type: z.enum(['text', 'textarea', 'email', 'datetime-local', 'file']),
   field_label: z.string().min(1, 'La etiqueta es requerida'),
@@ -104,5 +104,5 @@ export const formFieldSchema = z.object({
 })
 
 export type FormTemplateFormData = z.infer<typeof formTemplateSchema>
-export type FormFieldFormData = z.infer<typeof formFieldSchema>
+type FormFieldFormData = z.infer<typeof formFieldSchema>
 export type TimeSlotData = z.infer<typeof timeSlotSchema>

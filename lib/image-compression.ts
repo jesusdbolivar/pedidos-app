@@ -102,7 +102,7 @@ export async function compressImage(
  * Comprime un archivo PDF (simplemente valida tamaño)
  * Para PDFs, no hay compresión del lado del cliente
  */
-export async function compressPDF(file: File, maxSizeMB: number = 10): Promise<File> {
+async function compressPDF(file: File, maxSizeMB: number = 10): Promise<File> {
   const maxSizeBytes = maxSizeMB * 1024 * 1024
 
   if (file.size > maxSizeBytes) {

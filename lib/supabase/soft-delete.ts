@@ -1,6 +1,6 @@
 import { createClient } from './client'
 
-export async function softDelete(
+async function softDelete(
   table: string,
   id: string
 ): Promise<{ success: boolean; error?: string }> {
@@ -18,7 +18,7 @@ export async function softDelete(
   return { success: true }
 }
 
-export async function restoreDeleted(
+async function restoreDeleted(
   table: string,
   id: string
 ): Promise<{ success: boolean; error?: string }> {
@@ -36,7 +36,7 @@ export async function restoreDeleted(
   return { success: true }
 }
 
-export async function getDeleted(
+async function getDeleted(
   table: string,
   tenantId?: string
 ) {

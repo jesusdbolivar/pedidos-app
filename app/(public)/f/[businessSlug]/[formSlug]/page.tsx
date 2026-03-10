@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import createDOMPurify from 'dompurify'
-import { JSDOM } from 'jsdom'
+import DOMPurify from 'isomorphic-dompurify'
 import PublicFormHeader from '@/components/public-forms/PublicFormHeader'
 import { PublicOrderForm } from '@/components/public-forms/PublicOrderForm'
 import { PublicFormLoader } from '@/components/public-forms/PublicFormLoader'
@@ -93,8 +92,6 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
   let sanitizedDescription: string | null = null
   if (form.description) {
     try {
-      const window = new JSDOM('').window as any
-      const DOMPurify = createDOMPurify(window)
       sanitizedDescription = DOMPurify.sanitize(form.description as string, {
         ALLOWED_TAGS: ['img','p','br','strong','em','b','i','u','ul','ol','li','a','h2','h3','h4','code','pre'],
         ALLOWED_ATTR: ['href','target','rel', 'src', 'width', 'height', 'style', 'alt'],

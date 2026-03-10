@@ -24,7 +24,7 @@ export async function softDeleteBusiness(businessId: string) {
   return { success: true }
 }
 
-export async function restoreBusiness(businessId: string) {
+async function restoreBusiness(businessId: string) {
   const supabase = await createClient()
 
   // Usar la función de base de datos que tiene SECURITY DEFINER
