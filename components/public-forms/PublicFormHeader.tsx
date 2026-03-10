@@ -83,26 +83,24 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
         <h3 className="text-sm font-semibold">Información</h3>
       </div>
 
-      <div className="px-4 pt-4 pb-4 space-y-4 bg-white">
+      <div className="px-4 pt-3 pb-4 bg-white space-y-4">
         {/* Status pill */}
         
 
         {/* Business title and actions */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h4 className="text-lg font-bold text-gray-900">{business?.name}</h4>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex-1 min-w-0">
+            <h4 className="text-base font-bold text-gray-900 truncate">{business?.name}</h4>
           </div>
-          <div className="flex items-center gap-3">
-          <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${pillColors}`}>
+          <span className={`inline-flex flex-shrink-0 items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${pillColors}`}>
             {statusDot}
             <span>{statusText}</span>
           </span>
         </div>
-        </div>
 
         {/* Service types */}
         <div>
-          <h5 className="text-sm font-semibold mb-2">Tipos de servicio</h5>
+          <h5 className="text-xs font-semibold text-gray-900 uppercase tracking-wide mb-2">Tipos de servicio</h5>
           <div className="grid grid-cols-1 gap-2">
             <div className="flex items-center justify-between p-3 rounded-lg border bg-gray-50">
               <div className="flex items-start gap-3">
@@ -135,7 +133,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
 
         {/* Horarios */}
         <div>
-          <h5 className="text-sm font-semibold mb-2">Horarios de atención</h5>
+          <h5 className="text-xs font-semibold text-gray-900 uppercase tracking-wide mb-2">Horarios de atención</h5>
           {autoClose ? (
             (() => {
               const anySlots =
@@ -209,7 +207,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
           )}
         </div>
 
-        <div className="text-xs text-gray-400 pt-2 border-t border-gray-100">Oasis</div>
+        <div className="text-xs text-gray-400 pt-2 border-t border-gray-100 mt-2">Oasis</div>
       </div>
     </>
   )
@@ -388,7 +386,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
           )}
           {/* Mobile bottom sheet */}
           <Dialog open={mobileSheetOpen} onOpenChange={(open) => setMobileSheetOpen(open)}>
-            <DialogContent className="p-0 sm:hidden fixed bottom-0 left-0 right-0 translate-x-0 translate-y-0 top-auto max-w-none rounded-t-2xl shadow-xl overflow-auto h-[95vh]">
+            <DialogContent className="p-0 sm:hidden fixed bottom-0 left-0 right-0 translate-x-0 translate-y-0 top-auto max-w-none rounded-t-2xl shadow-xl overflow-auto max-h-[90vh] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=open]:duration-200 data-[state=closed]:duration-150">
                 <DialogTitle className="sr-only">Información</DialogTitle>
                 {popoverInner()}
               </DialogContent>
