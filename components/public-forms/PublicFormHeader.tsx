@@ -337,7 +337,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
             {/* Logo */}
             {business?.images?.logo && (
               <div className="flex justify-center sm:justify-start sm:shrink-0 -mt-10 sm:-mt-12 relative z-10 px-4 sm:px-0">
-                <div className={`rounded-2xl p-1 ${hasCover ? 'bg-transparent' : 'bg-white'} shadow-lg border-0 border-gray-100`}>
+                <div className={`rounded-2xl p-1 ${hasCover ? 'bg-transparent' : 'bg-white'} `}>
                   <div className={`${isMobile && hasCover ? 'w-[80px] border-2 border-white rounded-lg' : 'w-[76px] h-[76px]'} rounded-xl overflow-hidden sm:w-32 sm:h-32 border-2`}>                  {(() => {
                     const logoUrl = getBusinessImageUrl(business.images?.logo, business.updated_at)
                     return logoUrl ? (
@@ -400,7 +400,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
           <div
             role="button"
             title={open ? 'Haz clic para ocultar' : 'Haz clic para mostrar'}
-            className={`w-full bg-transparent shadow-sm rounded-xl border border-gray-100 overflow-hidden transition-all duration-300 ease-in-out relative ${
+            className={`w-full bg-background/95 shadow-sm rounded-xl border border-gray-100 overflow-hidden transition-all duration-300 ease-in-out relative ${
               open ? 'p-4 sm:p-6' : 'p-2 cursor-pointer hover:shadow-md'
             }`}
             style={{ maxHeight: open ? 1000 : 68 }}
