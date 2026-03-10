@@ -327,11 +327,28 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
         }
       }
 
-      // Construir objeto images
-      const imagesObject = {
-        ...(logoImagePath && { logo: logoImagePath }),
-        ...(coverImagePath && { cover: coverImagePath }),
+      // Construir objeto images preservando valores no modificados
+      const currentImages = { ...(business.images || {}) }
+      
+      // Solo actualizar logo si hubo cambios
+      if (logoImagePath !== currentLogoPath) {
+        if (logoImagePath) {
+          currentImages.logo = logoImagePath
+        } else {
+          delete currentImages.logo
+        }
       }
+      
+      // Solo actualizar cover si hubo cambios
+      if (coverImagePath !== currentCoverPath) {
+        if (coverImagePath) {
+          currentImages.cover = coverImagePath
+        } else {
+          delete currentImages.cover
+        }
+      }
+
+      const finalImages = Object.keys(currentImages).length > 0 ? currentImages : null
 
       const { error } = await supabase
         .from('businesses')
@@ -340,7 +357,7 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
           description: data.description || null,
           contact_email: data.contact_email || null,
           contact_phone: data.contact_phone || null,
-          images: Object.keys(imagesObject).length > 0 ? imagesObject : null,
+          images: finalImages,
         })
         .eq('id', business.id)
 
