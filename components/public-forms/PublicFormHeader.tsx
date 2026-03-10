@@ -320,8 +320,8 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
               )
             })()}
             
-            {/* Status badge en esquina superior izquierda — móvil y desktop */}
-            <div className="absolute top-12 left-3 z-20">
+            {/* Status badge en esquina superior izquierda — solo móvil */}
+            <div className="absolute top-12 left-3 z-20 sm:hidden">
               <button
                 onClick={() => setInfoDialogOpen(true)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium shadow-md border backdrop-blur-sm cursor-pointer hover:shadow-lg transition-shadow ${pillColors}`}
@@ -363,11 +363,20 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
                   <h1 className="text-[32px] font-bold text-gray-900 leading-tight">
                     {business?.name}
                   </h1>
-                  {/* Badge estado — solo en desktop */}
-                  <span className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${pillColors}`}>
-                    {statusDot}
-                    <span>{statusText}</span>
-                  </span>
+                  {/* Badge estado — solo en desktop, abre popover al hacer clic */}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer hover:shadow-md transition-all ${pillColors}`}
+                        aria-label="Ver horarios de atención"
+                      >
+                        {statusDot}
+                        <span>{statusText}</span>
+                      </button>
+                    </PopoverTrigger>
+                    {popoverContent('bottom', 'start')}
+                  </Popover>
                 </div>
 
                 {/* Primera línea de descripción (dirección) — solo desktop */}
