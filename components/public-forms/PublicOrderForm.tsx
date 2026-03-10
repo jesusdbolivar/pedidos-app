@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Loader2, ChevronDown, ChevronUp, ShoppingBag, ChevronLeft, ChevronRight, X, AlertTriangle } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { ProductSelection } from './ProductSelection'
@@ -515,118 +516,120 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
     toast.success('Producto eliminado')
   }
 
-  // Componente mejorado para el resumen móvil
+  // Componente de pestaña móvil con resumen expandible
   const MobileSummaryBar = () => (
-    <div className="fixed inset-x-0 bottom-0 z-50 pb-safe">
-      {/* Backdrop con gradient para mejor contraste */}
-      <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-background via-background/95 to-transparent pointer-events-none" />
-      
-      <div className="relative px-2 sm:px-3 pb-1 sm:pb-2 pt-1">
-        <div className="max-w-lg mx-auto sm:max-w-3xl">
-          {/* Resumen expandible */}
-          <Collapsible open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
-              <CollapsibleContent>
-                  <Card className="mb-1 shadow-sm border bg-card/95 backdrop-blur-sm">
-                    <CardContent className="p-2 sm:p-3 space-y-2 text-sm">
-                      <div className="flex items-center gap-2 text-muted-foreground mb-2 pb-2 border-b">
-                        <ShoppingBag className="h-4 w-4" />
-                        <span className="text-sm font-medium">Resumen del pedido</span>
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="max-h-56 md:max-h-80 overflow-y-auto pr-2">
-                          <OrderSummary />
-                        </div>
-                      </div>
-
-                      <div className="flex justify-between items-center text-sm pt-2">
-                        <span className="text-muted-foreground">Subtotal</span>
-                        <span className="font-semibold">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                      </div>
-
-                      {needsDelivery && (
-                        <div className="flex justify-between items-center text-sm">
-                          <span className="text-muted-foreground">Domicilio</span>
-                          <span className="font-semibold">${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                        </div>
-                      )}
-                      {needsDelivery && (
-                        <div className="text-xs text-muted-foreground mt-1 italic">
-                          Precio base. El costo final puede variar según la zona de entrega, horario u otras condiciones.
-                        </div>
-                      )}
-
-                      <div className="flex justify-between items-center pt-2 mt-2 border-t-2 border-primary/20">
-                        <span className="text-base font-semibold">Total</span>
-                        <span className="text-xl font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-            </CollapsibleContent>
-          </Collapsible>
-
-          {/* Barra de acción principal */}
-          <Card className="shadow-sm border bg-card/95 backdrop-blur-sm">
-            <CardContent className="px-2 py-1 sm:px-3 sm:py-1">
-              <div className="flex items-center justify-between gap-1">
-                <div className="w-8" />
-
-                {/* Total centrado con cantidad debajo */}
-                <div className="flex-1 flex flex-col justify-center items-center">
-                  <button
-                    type="button"
-                    onClick={() => setIsSummaryOpen(!isSummaryOpen)}
-                    className="flex flex-col items-center gap-0.5 touch-manipulation active:scale-95"
-                  >
-                    <div className="flex items-center gap-1">
-                      <span className="text-sm sm:text-base font-bold text-primary truncate leading-tight">
-                        ${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                      </span>
-                      {isSummaryOpen ? (
-                        <ChevronDown className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                      ) : (
-                        <ChevronUp className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                      )}
+    <div className="md:hidden fixed inset-x-0 bottom-0 z-50 pb-safe">
+      {/* Resumen expandible */}
+      <AnimatePresence initial={false}>
+        {isSummaryOpen && (
+          <motion.div
+            key="mobile-summary"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+            style={{ overflow: 'hidden' }}
+          >
+            <div className="px-2 sm:px-3">
+              <div className="max-w-lg mx-auto sm:max-w-3xl">
+                <Card className="mb-0 shadow-sm border border-b-0 rounded-b-none bg-card/95 backdrop-blur-sm">
+                  <CardContent className="p-2 sm:p-3 space-y-2 text-sm">
+                    <div className="flex items-center gap-2 text-muted-foreground mb-2 pb-2 border-b">
+                      <ShoppingBag className="h-4 w-4" />
+                      <span className="text-sm font-medium">Resumen del pedido</span>
                     </div>
-                    <span className="text-[11px] text-muted-foreground leading-none">
-                      {totalQuantity} {totalQuantity === 1 ? 'producto' : 'productos'}
-                    </span>
-                  </button>
-                </div>
 
-                {/* Botón de acción según el paso */}
-                {currentStep === 'products' && (
-                  <Button
-                    type="button"
-                    onClick={handleContinueToContact}
-                    disabled={totalQuantity === 0 || isFormBlocked}
-                    size="lg"
-                    className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-6 touch-manipulation flex-shrink-0 text-sm sm:text-base font-semibold"
-                  >
-                    Continuar
-                  </Button>
-                )}
+                    <div className="space-y-2">
+                      <div className="max-h-56 overflow-y-auto pr-2">
+                        <OrderSummary />
+                      </div>
+                    </div>
 
-                {currentStep === 'customer' && (
-                  <Button
-                    type="submit"
-                    disabled={isLoading || isFormBlocked}
-                    size="lg"
-                    className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-6 touch-manipulation flex-shrink-0 text-sm sm:text-base font-semibold"
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                        Enviando...
-                      </>
-                    ) : (
-                      'Enviar Pedido'
+                    <div className="flex justify-between items-center text-sm pt-2">
+                      <span className="text-muted-foreground">Subtotal</span>
+                      <span className="font-semibold">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                    </div>
+
+                    {needsDelivery && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-muted-foreground">Domicilio</span>
+                        <span className="font-semibold">${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                      </div>
                     )}
-                  </Button>
-                )}
+                    {needsDelivery && (
+                      <div className="text-xs text-muted-foreground mt-1 italic">
+                        Precio base. El costo final puede variar según la zona de entrega, horario u otras condiciones.
+                      </div>
+                    )}
+
+                    <div className="flex justify-between items-center pt-2 mt-2 border-t-2 border-primary/20">
+                      <span className="text-base font-semibold">Total</span>
+                      <span className="text-xl font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Pestaña de acción */}
+      <div className="px-2 sm:px-3">
+        <div className="max-w-lg mx-auto sm:max-w-3xl">
+          <div className={`flex items-center justify-between gap-2 bg-card/95 backdrop-blur-sm border border-b-0 border-border shadow-lg px-3 py-2 ${isSummaryOpen ? '' : 'rounded-t-xl'}`}>
+            {/* Precio + toggle resumen */}
+            <button
+              type="button"
+              onClick={() => setIsSummaryOpen(!isSummaryOpen)}
+              className="flex items-center gap-2 touch-manipulation active:scale-95"
+            >
+              {isSummaryOpen ? (
+                <ChevronDown className="h-4 w-4 text-primary" />
+              ) : (
+                <ChevronUp className="h-4 w-4 text-primary" />
+              )}
+              <div className="flex flex-col items-start">
+                <span className="text-sm font-bold text-primary leading-tight">
+                  ${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                </span>
+                <span className="text-[11px] text-muted-foreground leading-none">
+                  {totalQuantity} {totalQuantity === 1 ? 'producto' : 'productos'}
+                </span>
+              </div>
+            </button>
+
+            {/* Botón de acción según el paso */}
+            {currentStep === 'products' && (
+              <Button
+                type="button"
+                onClick={handleContinueToContact}
+                disabled={totalQuantity === 0 || isFormBlocked}
+                size="lg"
+                className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-6 touch-manipulation flex-shrink-0 text-sm sm:text-base font-semibold"
+              >
+                Continuar
+              </Button>
+            )}
+
+            {currentStep === 'customer' && (
+              <Button
+                type="submit"
+                disabled={isLoading || isFormBlocked}
+                size="lg"
+                className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-6 touch-manipulation flex-shrink-0 text-sm sm:text-base font-semibold"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                    Enviando...
+                  </>
+                ) : (
+                  'Enviar Pedido'
+                )}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -795,6 +798,36 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
               <span className="text-base font-semibold">Total</span>
               <span className="text-xl font-bold text-primary">${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
             </div>
+
+            {currentStep === 'products' && (
+              <Button
+                type="button"
+                onClick={handleContinueToContact}
+                disabled={totalQuantity === 0 || isFormBlocked}
+                size="lg"
+                className="w-full mt-2"
+              >
+                Continuar
+              </Button>
+            )}
+
+            {currentStep === 'customer' && (
+              <Button
+                type="submit"
+                disabled={isLoading || isFormBlocked}
+                size="lg"
+                className="w-full mt-2"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                    Enviando...
+                  </>
+                ) : (
+                  'Enviar Pedido'
+                )}
+              </Button>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -804,10 +837,21 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
         <button
           type="button"
           onClick={() => setIsDesktopOpen(true)}
-          className="hidden md:flex fixed right-0 top-1/3 z-50 h-12 w-8 items-center justify-center rounded-l-md bg-card/95 border-l border border-border hover:bg-card"
+          className="hidden md:flex fixed right-0 top-1/3 z-50 px-2 py-4 rounded-l-lg bg-primary/10 backdrop-blur-sm border-l border-t border-b border-primary/20 shadow-lg hover:bg-primary/20 hover:border-primary/30 transition-all hover:px-3 group"
           aria-label="Mostrar resumen del pedido"
         >
-          <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+          <div className="flex flex-col items-center gap-2">
+            <ChevronLeft className="h-5 w-5 text-primary group-hover:scale-110 transition-transform" />
+            <div className="flex flex-col items-center gap-1">
+              <div style={{ writingMode: 'vertical-rl' }} className="rotate-180 text-xs font-bold text-primary whitespace-nowrap">
+                ${totalPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+              </div>
+              <ShoppingBag className="h-4 w-4 text-primary/70 mt-1" />
+              <div style={{ writingMode: 'vertical-rl' }} className="rotate-180 text-[10px] text-muted-foreground whitespace-nowrap">
+                {totalQuantity}
+              </div>
+            </div>
+          </div>
         </button>
       )}
 
