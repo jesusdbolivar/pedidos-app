@@ -339,40 +339,73 @@ export function ProductSelectionCustom({
         @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Montserrat:ital,wght@0,400;0,700;1,400;1,700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Poppins:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Roboto:ital,wght@0,400;0,700;1,400;1,700&display=swap');
         ${customFonts.map(f => `@import url('https://fonts.googleapis.com/css2?family=${f.replace(/ /g, '+')}:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&display=swap');`).join('\n')}
       ` }} />
-      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur-md -mx-4 px-4 lg:mx-0 lg:px-6">
+      <div className="sticky top-0 z-50 bg-background/80 backdrop-blur-md backdrop-saturate-150 -mx-4 px-4 lg:mx-0 lg:px-6 shadow-sm">
         <div className="pt-4 pb-3">
-          {/* Fila principal: título + acciones */}
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold tracking-tight">Productos</h2>
-            <div className="flex items-center gap-1.5">
-              {formType === 'wholesale' && (
-                <Badge variant="secondary" className="text-xs">Por Mayor</Badge>
-              )}
-              <button
-                type="button"
-                className={`p-2 rounded-full transition-colors ${
-                  showSearch ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/40'
-                }`}
-                title={showSearch ? 'Cerrar búsqueda' : 'Buscar productos'}
-                aria-label={showSearch ? 'Cerrar búsqueda' : 'Buscar productos'}
-                onClick={() => {
-                  setShowSearch((s) => {
-                    const next = !s
-                    if (!next) {
-                      setSearch('')
-                      setLocalResults(null)
-                      if (totalProducts != products.length) {
-                        setWaitingServer(true)
-                        doSearch('')
-                      }
+          {/* Fila principal: búsqueda y categorías */}
+          <div className="flex items-center gap-2 mb-3">
+            {/* Búsqueda */}
+            <button
+              type="button"
+              className={`p-2 rounded-full transition-colors shrink-0 ${
+                showSearch ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/40'
+              }`}
+              title={showSearch ? 'Cerrar búsqueda' : 'Buscar productos'}
+              aria-label={showSearch ? 'Cerrar búsqueda' : 'Buscar productos'}
+              onClick={() => {
+                setShowSearch((s) => {
+                  const next = !s
+                  if (!next) {
+                    setSearch('')
+                    setLocalResults(null)
+                    if (totalProducts != products.length) {
+                      setWaitingServer(true)
+                      doSearch('')
                     }
-                    return next
-                  })
-                }}
-              >
-                {showSearch ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
-              </button>
-            </div>
+                  }
+                  return next
+                })
+              }}
+            >
+              {showSearch ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+            </button>
+
+            {/* Badge Por Mayor */}
+            {formType === 'wholesale' && (
+              <Badge variant="secondary" className="text-xs shrink-0">Por Mayor</Badge>
+            )}
+
+            {/* Categorías */}
+            {categories.length > 0 && (
+              <div className="flex-1 overflow-x-auto scrollbar-hide">
+                <div className="flex gap-2 whitespace-nowrap">
+                  <button
+                    type="button"
+                    className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-all shrink-0 ${
+                      selectedCategory === null
+                        ? 'bg-foreground text-background shadow-sm'
+                        : 'bg-muted/40 text-foreground/80 hover:bg-muted/60 hover:text-foreground'
+                    }`}
+                    onClick={() => setSelectedCategory(null)}
+                  >
+                    Todos
+                  </button>
+                  {categories.map((category) => (
+                    <button
+                      key={category.id}
+                      type="button"
+                      className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-all shrink-0 ${
+                        selectedCategory === category.id
+                          ? 'bg-foreground text-background shadow-sm'
+                          : 'bg-muted/40 text-foreground/80 hover:bg-muted/60 hover:text-foreground'
+                      }`}
+                      onClick={() => setSelectedCategory(category.id)}
+                    >
+                      {category.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Barra de búsqueda */}
@@ -405,39 +438,6 @@ export function ProductSelectionCustom({
               </motion.div>
             )}
           </AnimatePresence>
-
-          {/* Categorías */}
-          {categories.length > 0 && (
-            <div className="overflow-x-auto scrollbar-hide mt-1">
-              <div className="flex gap-2 whitespace-nowrap">
-                <button
-                  type="button"
-                  className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-all shrink-0 ${
-                    selectedCategory === null
-                      ? 'bg-foreground text-background shadow-sm'
-                      : 'bg-muted/40 text-muted-foreground hover:bg-muted/60'
-                  }`}
-                  onClick={() => setSelectedCategory(null)}
-                >
-                  Todos
-                </button>
-                {categories.map((category) => (
-                  <button
-                    key={category.id}
-                    type="button"
-                    className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-all shrink-0 ${
-                      selectedCategory === category.id
-                        ? 'bg-foreground text-background shadow-sm'
-                        : 'bg-muted/40 text-muted-foreground hover:bg-muted/60'
-                    }`}
-                    onClick={() => setSelectedCategory(category.id)}
-                  >
-                    {category.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
         {/* Línea separadora sutil */}
         <div className="h-px bg-border/50" />

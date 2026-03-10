@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from 'react'
-import { ChevronUp, ChevronDown, Clock, CalendarDays, Pointer, Phone, Star, Share2, Check, X, Motorbike } from 'lucide-react'
+import { ChevronUp, ChevronDown, Clock, CalendarDays, Pointer, Phone, Star, Share2, Check, X, Motorbike, MapPin } from 'lucide-react'
 import * as RadixPopover from '@radix-ui/react-popover'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -40,6 +40,12 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
   const [showPointer, setShowPointer] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false)
+  const [infoDialogOpen, setInfoDialogOpen] = useState(false)
+  const [descriptionOpen, setDescriptionOpen] = useState(true)
+  const [firstDescriptionLine, setFirstDescriptionLine] = useState<string | null>(null)
+
+  // Detectar si hay cover
+  const hasCover = business?.images?.cover
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 639px)')
@@ -48,6 +54,30 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
     mq.addEventListener('change', handler)
     return () => mq.removeEventListener('change', handler)
   }, [])
+
+  // Calcular firstDescriptionLine solo en el cliente para evitar problemas de hidratación
+  useEffect(() => {
+    const getFirstLine = (): string | null => {
+      if (sanitizedDescription) {
+        // Crear un div temporal para parsear el HTML
+        const tempDiv = document.createElement('div')
+        tempDiv.innerHTML = sanitizedDescription
+        // Buscar la primera etiqueta <p>
+        const firstP = tempDiv.querySelector('p')
+        if (firstP) {
+          const text = firstP.textContent || firstP.innerText || ''
+          return text.trim() || null
+        }
+      } else if (rawDescription) {
+        // Si es texto plano, tomar la primera línea
+        const firstLine = rawDescription.split('\n')[0].trim()
+        return firstLine || null
+      }
+      return null
+    }
+    
+    setFirstDescriptionLine(getFirstLine())
+  }, [sanitizedDescription, rawDescription])
 
   useEffect(() => {
     const t1 = setTimeout(() => setShowPointer(true), 1200)
@@ -74,25 +104,24 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
     ? 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100 focus:ring-orange-400'
     : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100 focus:ring-red-400'
 
-
   /** Inner content shared between Popover and mobile sheet */
   const popoverInner = () => (
     <>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-100">
+      <div className="flex items-center justify-between px-4 py-3 bg-transparent border-b border-gray-100">
         <h3 className="text-sm font-semibold">Información</h3>
       </div>
 
-      <div className="px-4 pt-3 pb-4 bg-white space-y-4">
+      <div className="px-4 pt-3 pb-4 bg-transparent space-y-4">
         {/* Status pill */}
         
 
         {/* Business title and actions */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex-1 min-w-0">
-            <h4 className="text-base font-bold text-gray-900 truncate">{business?.name}</h4>
+            <h4 className="text-[32px] font-bold text-gray-900 truncate">{business?.name}</h4>
           </div>
-          <span className={`inline-flex flex-shrink-0 items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${pillColors}`}>
+          <span className={`inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${pillColors}`}>
             {statusDot}
             <span>{statusText}</span>
           </span>
@@ -104,7 +133,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
           <div className="grid grid-cols-1 gap-2">
             <div className="flex items-center justify-between p-3 rounded-lg border bg-gray-50">
               <div className="flex items-start gap-3">
-                <div className="p-2 bg-white rounded-md shadow-sm">
+                <div className="p-2 rounded-md shadow-sm">
                   <Motorbike className="h-5 w-5 text-primary" />
                 </div>
                 <div>
@@ -207,6 +236,46 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
           )}
         </div>
 
+        {/* Descripción del formulario */}
+        {(sanitizedDescription || rawDescription) && (
+          <div>
+            <button
+              onClick={() => setDescriptionOpen(!descriptionOpen)}
+              className="flex items-center justify-between w-full gap-2 mb-2"
+              aria-expanded={descriptionOpen}
+            >
+              <h5 className="text-xs font-semibold text-gray-900 uppercase tracking-wide">
+                Descripción
+              </h5>
+              <ChevronDown
+                className={`h-4 w-4 text-gray-600 transition-transform duration-300 ${
+                  descriptionOpen ? 'transform rotate-180' : ''
+                }`}
+              />
+            </button>
+            {descriptionOpen && (
+              <div className="p-3 rounded-lg bg-gray-50 border border-gray-100 animate-in fade-in slide-in-from-top-2 duration-200">
+                {sanitizedDescription ? (
+                  <div
+                    className="prose prose-sm max-w-none text-gray-600 [&_a]:text-primary [&_a]:underline [&_img]:inline-block [&_img]:align-middle"
+                    dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
+                  />
+                ) : (
+                  rawDescription && (
+                    <div>
+                      {rawDescription.split(/\n\s*\n/).map((para: string, i: number) => (
+                        <p key={i} className="mb-2 last:mb-0 whitespace-pre-line text-sm text-gray-600">
+                          {para}
+                        </p>
+                      ))}
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="text-xs text-gray-400 pt-2 border-t border-gray-100 mt-2">Oasis</div>
       </div>
     </>
@@ -235,164 +304,304 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
   )
 
   return (
-    <div className="w-full">
-      <div className="w-full max-w-4xl mx-auto">
-        <div
-          role="button"
-          title={open ? 'Haz clic para ocultar' : 'Haz clic para mostrar'}
-          className={`w-full bg-white shadow-sm rounded-xl border border-gray-100 overflow-hidden transition-all duration-300 ease-in-out relative ${
-            open ? 'p-4 sm:p-6' : 'p-2 cursor-pointer hover:shadow-md'
-          }`}
-          style={{ maxHeight: open ? 1000 : 68 }}
-          onClick={() => !open && setOpen(true)}
-        >
-          {/* Badge de estado en esquina superior derecha — solo cuando NO hay foto */}
-          {!business?.images?.logo && (
-            <div className="absolute top-2 sm:top-3 right-3 z-10">
-                  <Popover>
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onClick={(e) => { e.stopPropagation(); if (isMobile) setMobileSheetOpen(true) }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium shadow-sm border cursor-pointer hover:shadow-md transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-1 ${pillColors}`}
-                    aria-label="Ver horarios de atención"
-                  >
-                    {statusDot}
-                    <span>{statusText}</span>
-                    <span className={`overflow-hidden transition-all duration-300 ${
-                      showPointer ? 'max-w-4 opacity-100' : 'max-w-0 opacity-0'
-                    }`}>
-                      <Pointer className={`h-3.5 w-3.5 shrink-0 ${showPointer ? 'animate-[status-tap_0.9s_ease-in-out_0s_2]' : ''}`} aria-hidden="true" />
-                    </span>
-                  </button>
-                </PopoverTrigger>
-                {!isMobile && popoverContent('bottom', 'end')}
-              </Popover>
-            </div>
-          )}
-
-          <div className={`flex items-center gap-4 ${open ? 'justify-center md:justify-start' : 'justify-between'}`}>
-            <div className={`flex items-center gap-4 ${open ? '' : 'ml-1'}`}>
-              {business?.images?.logo && (
-                <div className="shrink-0">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      {/* Foto con dot de estado en esquina inferior derecha */}
-                      <button
-                        type="button"
-                        className="relative focus:outline-none group"
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onClick={(e) => { e.stopPropagation(); if (isMobile) setMobileSheetOpen(true) }}
-                        aria-label="Ver horarios de atención"
-                      >
-                        <div className="rounded-full p-0.5 bg-white shadow-sm">
-                          <div
-                            className={`rounded-full overflow-hidden bg-gray-100 border border-gray-200 transition-all duration-300 ease-in-out ${
-                              open ? 'h-20 w-20 sm:h-24 sm:w-24' : 'h-8 w-8'
-                            }`}
-                          >
-                            {(() => {
-                              const imageUrl = getBusinessImageUrl(business.images?.logo, business.updated_at)
-                              return imageUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={imageUrl} alt={business.name} className="h-full w-full object-cover" />
-                              ) : (
-                                <div className="h-full w-full bg-linear-to-br from-gray-200 to-gray-300 flex items-center justify-center text-gray-400">
-                                  <span className="text-xs font-medium">{business.name.charAt(0).toUpperCase()}</span>
-                                </div>
-                              )
-                            })()}
-                          </div>
-                        </div>
-
-                        {/* Dot / pill animado en la esquina inferior derecha de la foto */}
-                        <span
-                          className={`absolute bottom-1 right-2 flex items-center rounded-full transition-all duration-500 cursor-pointer ${
-                            showLabel || showPointer
-                              ? `gap-1.5 px-2 py-0.5 border-2 border-white shadow-md ${pillColors}`
-                              : 'gap-0 p-0 bg-transparent border-0 shadow-none'
-                          }`}
-                        >
-                          {statusDot}
-                          <span className={`text-xs font-medium whitespace-nowrap overflow-hidden transition-all duration-500 ${
-                            showLabel ? 'max-w-20 opacity-100' : 'max-w-0 opacity-0'
-                          }`}>
-                            {statusText}
-                          </span>
-                          <span className={`overflow-hidden transition-all duration-300 ${
-                            showPointer ? 'max-w-4 opacity-100' : 'max-w-0 opacity-0'
-                          }`}>
-                            <Pointer className={`h-3.5 w-3.5 shrink-0 ${showPointer ? 'animate-[status-tap_0.9s_ease-in-out_0s_2]' : ''}`} aria-hidden="true" />
-                          </span>
-                        </span>
-                      </button>
-                    </PopoverTrigger>
-                    {!isMobile && popoverContent('bottom', 'start')}
-                  </Popover>
-                </div>
-              )}
-
-              <div className={`min-w-0 ${open ? 'text-center md:text-left' : 'text-left'}`}>
-                <h1
-                  className={`font-semibold text-gray-900 leading-tight -mt-1 transition-all duration-300 ease-in-out ${
-                    open ? 'text-2xl sm:text-3xl md:text-4xl' : 'text-sm'
-                  }`}
-                >
-                  {business?.name}
-                </h1>
-                <h2
-                  className={`font-semibold text-primary mt-1 transition-all duration-300 ease-in-out ${
-                    open ? 'text-xl sm:text-2xl' : 'text-xs'
-                  }`}
-                >
-                  {form?.name}
-                </h2>
-              </div>
-            </div>
-
-            <div className={open ? '' : 'mr-1'}>
+    <div className={`w-full ${hasCover ? '-mt-18' : ''}`}>
+      {/* DISEÑO CON COVER */}
+      {hasCover ? (
+        <div className="w-screen ml-[calc(-50vw+50%)] sm:w-full sm:ml-0 sm:max-w-4xl sm:mx-auto bg-transparent overflow-hidden rounded-b-2xl sm:rounded-2xl">
+          {/* Cover image */}
+          <div className="relative h-40 sm:h-48 bg-gray-100 rounded-b-2xl overflow-hidden">
+            {(() => {
+              const coverUrl = getBusinessImageUrl(business.images?.cover, business.updated_at)
+              return coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={coverUrl} alt={business.name} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-linear-to-br from-gray-200 to-gray-300" />
+              )
+            })()}
+            
+            {/* Status badge en esquina superior izquierda — móvil y desktop */}
+            <div className="absolute top-12 left-3 z-20">
               <button
-                aria-expanded={open}
-                onClick={(e) => { e.stopPropagation(); setOpen(!open) }}
-                className="text-gray-600 hover:text-gray-900 bg-transparent p-1 rounded"
-                aria-label={open ? 'Ocultar encabezado' : 'Mostrar encabezado'}
-                onMouseDown={(e) => e.stopPropagation()}
+                onClick={() => setInfoDialogOpen(true)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium shadow-md border backdrop-blur-sm cursor-pointer hover:shadow-lg transition-shadow ${pillColors}`}
               >
-                {open ? <ChevronUp size={16} /> : <ChevronDown size={20} />}
+                {statusDot}
+                <span>{statusText}</span>
               </button>
             </div>
           </div>
 
-          {open && (
-            <div className="mt-3 text-sm text-muted-foreground text-left">
-              {sanitizedDescription ? (
-                <div
-                  className="prose prose-sm max-w-none [&_a]:text-primary [&_a]:underline [&_img]:inline-block [&_img]:align-middle"
-                  dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
-                />
-              ) : (
-                rawDescription && (
-                  <div>
-                    {rawDescription.split(/\n\s*\n/).map((para: string, i: number) => (
-                      <p key={i} className="mb-2 whitespace-pre-line text-sm text-muted-foreground">
-                        {para}
-                      </p>
-                    ))}
-                  </div>
-                )
-              )}
+          {/* Wrapper: en móvil columna, en desktop fila para alinear logo con nombre */}
+          <div className="sm:flex sm:items-end sm:gap-4 sm:px-6 sm:pb-5 sm:max-w-4xl sm:mx-auto">
+            {/* Logo */}
+            {business?.images?.logo && (
+              <div className="flex justify-center sm:justify-start sm:shrink-0 -mt-10 sm:-mt-12 relative z-10 px-4 sm:px-0">
+                <div className={`rounded-2xl p-1 ${hasCover ? 'bg-transparent' : 'bg-white'} shadow-lg border-0 border-gray-100`}>
+                  <div className={`${isMobile && hasCover ? 'w-[80px] border-2 border-white rounded-lg' : 'w-[76px] h-[76px]'} rounded-xl overflow-hidden sm:w-32 sm:h-32 border-2`}>                  {(() => {
+                    const logoUrl = getBusinessImageUrl(business.images?.logo, business.updated_at)
+                    return logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={logoUrl} alt={business.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-linear-to-br from-gray-200 to-gray-300 flex items-center justify-center text-gray-400">
+                        <span className="text-xs font-medium">{business.name.charAt(0).toUpperCase()}</span>
+                      </div>
+                    )
+                  })()}
+                </div>
+              </div>
             </div>
-          )}
-          {/* Mobile bottom sheet */}
-          <Dialog open={mobileSheetOpen} onOpenChange={(open) => setMobileSheetOpen(open)}>
-            <DialogContent className="p-0 sm:hidden fixed bottom-0 left-0 right-0 translate-x-0 translate-y-0 top-auto max-w-none rounded-t-2xl shadow-xl overflow-auto max-h-[90vh] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=open]:duration-200 data-[state=closed]:duration-150">
+            )}
+
+            {/* Content section — en móvil columna centrada, en desktop fila con nombre izq y acciones der */}
+            <div className="flex-1 min-w-0 px-4 pb-4 pt-2 sm:px-0 sm:pb-0 sm:flex sm:items-start sm:justify-between sm:gap-4">
+              {/* Zona izquierda: nombre + badge + dirección + primera línea descripción */}
+              <div className="flex flex-col items-center sm:items-start sm:gap-2 mb-1 flex-1">
+                {/* Nombre + badge de estado en la misma línea (solo desktop) */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
+                  <h1 className="text-[32px] font-bold text-gray-900 leading-tight">
+                    {business?.name}
+                  </h1>
+                  {/* Badge estado — solo en desktop */}
+                  <span className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${pillColors}`}>
+                    {statusDot}
+                    <span>{statusText}</span>
+                  </span>
+                </div>
+
+                {/* Primera línea de descripción (dirección) — solo desktop */}
+                {firstDescriptionLine && (
+                  <div className="hidden sm:flex items-center gap-1.5 text-[14px] text-gray-600">
+                    <MapPin className="w-3.5" />
+                    <span>{firstDescriptionLine}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Zona derecha: botón Información */}
+              <div className="mt-3 sm:mt-0 sm:shrink-0 flex items-center gap-2">
+                <button
+                  onClick={() => setInfoDialogOpen(true)}
+                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 sm:px-3 sm:py-1.5 px-4 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-colors sm:text-xs text-sm font-medium text-gray-600 hover:text-gray-900"
+                >
+                  <svg className="sm:w-3.5 sm:h-3.5 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Información
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* DISEÑO ORIGINAL SIN COVER */
+        <div className="w-full max-w-4xl mx-auto">
+          <div
+            role="button"
+            title={open ? 'Haz clic para ocultar' : 'Haz clic para mostrar'}
+            className={`w-full bg-transparent shadow-sm rounded-xl border border-gray-100 overflow-hidden transition-all duration-300 ease-in-out relative ${
+              open ? 'p-4 sm:p-6' : 'p-2 cursor-pointer hover:shadow-md'
+            }`}
+            style={{ maxHeight: open ? 1000 : 68 }}
+            onClick={() => !open && setOpen(true)}
+          >
+            {/* Badge de estado en esquina superior derecha — solo cuando NO hay foto */}
+            {!business?.images?.logo && (
+              <div className="absolute top-2 sm:top-3 right-3 z-10">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => { e.stopPropagation(); if (isMobile) setMobileSheetOpen(true) }}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium shadow-sm border cursor-pointer hover:shadow-md transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-1 ${pillColors}`}
+                      aria-label="Ver horarios de atención"
+                    >
+                      {statusDot}
+                      <span>{statusText}</span>
+                      <span className={`overflow-hidden transition-all duration-300 ${
+                        showPointer ? 'max-w-4 opacity-100' : 'max-w-0 opacity-0'
+                      }`}>
+                        <Pointer className={`h-3.5 w-3.5 shrink-0 ${showPointer ? 'animate-[status-tap_0.9s_ease-in-out_0s_2]' : ''}`} aria-hidden="true" />
+                      </span>
+                    </button>
+                  </PopoverTrigger>
+                  {!isMobile && popoverContent('bottom', 'end')}
+                </Popover>
+              </div>
+            )}
+
+            <div className={`flex items-center gap-4 ${open ? 'justify-center md:justify-start' : 'justify-between'}`}>
+              <div className={`flex items-center gap-4 ${open ? '' : 'ml-1'}`}>
+                {business?.images?.logo && (
+                  <div className="shrink-0">
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        {/* Foto con dot de estado en esquina inferior derecha */}
+                        <button
+                          type="button"
+                          className="relative focus:outline-none group"
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onClick={(e) => { e.stopPropagation(); if (isMobile) setMobileSheetOpen(true) }}
+                          aria-label="Ver horarios de atención"
+                        >
+                          <div className="rounded-full p-0.5 bg-white shadow-sm">
+                            <div
+                              className={`rounded-full overflow-hidden bg-gray-100 border border-gray-200 transition-all duration-300 ease-in-out ${
+                                open ? 'h-20 w-20 sm:h-24 sm:w-24' : 'h-8 w-8'
+                              }`}
+                            >
+                              {(() => {
+                                const imageUrl = getBusinessImageUrl(business.images?.logo, business.updated_at)
+                                return imageUrl ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={imageUrl} alt={business.name} className="h-full w-full object-cover" />
+                                ) : (
+                                  <div className="h-full w-full bg-linear-to-br from-gray-200 to-gray-300 flex items-center justify-center text-gray-400">
+                                    <span className="text-xs font-medium">{business.name.charAt(0).toUpperCase()}</span>
+                                  </div>
+                                )
+                              })()}
+                            </div>
+                          </div>
+
+                          {/* Dot / pill animado en la esquina inferior derecha de la foto */}
+                          <span
+                            className={`absolute bottom-1 right-2 flex items-center rounded-full transition-all duration-500 cursor-pointer ${
+                              showLabel || showPointer
+                                ? `gap-1.5 px-2 py-0.5 border-2 border-white shadow-md ${pillColors}`
+                                : 'gap-0 p-0 bg-transparent border-0 shadow-none'
+                            }`}
+                          >
+                            {statusDot}
+                            <span className={`text-xs font-medium whitespace-nowrap overflow-hidden transition-all duration-500 ${
+                              showLabel ? 'max-w-20 opacity-100' : 'max-w-0 opacity-0'
+                            }`}>
+                              {statusText}
+                            </span>
+                            <span className={`overflow-hidden transition-all duration-300 ${
+                              showPointer ? 'max-w-4 opacity-100' : 'max-w-0 opacity-0'
+                            }`}>
+                              <Pointer className={`h-3.5 w-3.5 shrink-0 ${showPointer ? 'animate-[status-tap_0.9s_ease-in-out_0s_2]' : ''}`} aria-hidden="true" />
+                            </span>
+                          </span>
+                        </button>
+                      </PopoverTrigger>
+                      {!isMobile && popoverContent('bottom', 'start')}
+                    </Popover>
+                  </div>
+                )}
+
+                <div className={`min-w-0 ${open ? 'text-center md:text-left' : 'text-left'}`}>
+                  <h1
+                    className={`font-semibold text-gray-900 leading-tight -mt-1 transition-all duration-300 ease-in-out ${
+                      open ? 'text-2xl sm:text-3xl md:text-4xl' : 'text-sm'
+                    }`}
+                  >
+                    {business?.name}
+                  </h1>
+                  <h2
+                    className={`font-semibold text-primary mt-1 transition-all duration-300 ease-in-out ${
+                      open ? 'text-xl sm:text-2xl' : 'text-xs'
+                    }`}
+                  >
+                    {form?.name}
+                  </h2>
+                </div>
+              </div>
+
+              <div className={open ? '' : 'mr-1'}>
+                <button
+                  aria-expanded={open}
+                  onClick={(e) => { e.stopPropagation(); setOpen(!open) }}
+                  className="text-gray-600 hover:text-gray-900 bg-transparent p-1 rounded"
+                  aria-label={open ? 'Ocultar encabezado' : 'Mostrar encabezado'}
+                  onMouseDown={(e) => e.stopPropagation()}
+                >
+                  {open ? <ChevronUp size={16} /> : <ChevronDown size={20} />}
+                </button>
+              </div>
+            </div>
+
+            {open && (
+              <div className="mt-3 text-sm text-muted-foreground text-left space-y-3">
+                {sanitizedDescription ? (
+                  <div>
+                    <button
+                      onClick={() => setDescriptionOpen(!descriptionOpen)}
+                      className="flex items-center justify-between w-full gap-2 mb-2"
+                      aria-expanded={descriptionOpen}
+                    >
+                      <span className="text-xs font-semibold text-gray-900 uppercase tracking-wide">
+                        Descripción
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-gray-600 transition-transform duration-300 ${
+                          descriptionOpen ? 'transform rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {descriptionOpen && (
+                      <div className="animate-in fade-in slide-in-from-top-2 duration-200">
+                        <div
+                          className="prose prose-sm max-w-none [&_a]:text-primary [&_a]:underline [&_img]:inline-block [&_img]:align-middle"
+                          dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  rawDescription && (
+                    <div>
+                      <button
+                        onClick={() => setDescriptionOpen(!descriptionOpen)}
+                        className="flex items-center justify-between w-full gap-2 mb-2"
+                        aria-expanded={descriptionOpen}
+                      >
+                        <span className="text-xs font-semibold text-gray-900 uppercase tracking-wide">
+                          Descripción
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 text-gray-600 transition-transform duration-300 ${
+                            descriptionOpen ? 'transform rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {descriptionOpen && (
+                        <div className="animate-in fade-in slide-in-from-top-2 duration-200">
+                          {rawDescription.split(/\n\s*\n/).map((para: string, i: number) => (
+                            <p key={i} className="mb-2 whitespace-pre-line text-sm text-muted-foreground">
+                              {para}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+            {/* Mobile bottom sheet */}
+            <Dialog open={mobileSheetOpen} onOpenChange={(open) => setMobileSheetOpen(open)}>
+              <DialogContent className="p-0 sm:hidden fixed bottom-0 left-0 right-0 translate-x-0 translate-y-0 top-auto max-w-none rounded-t-2xl shadow-xl overflow-auto max-h-[90vh] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=open]:duration-200 data-[state=closed]:duration-150">
                 <DialogTitle className="sr-only">Información</DialogTitle>
                 {popoverInner()}
               </DialogContent>
-          </Dialog>
+            </Dialog>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Info Dialog - aparece cuando se clickea el botón "Información" con cover */}
+      {hasCover && (
+        <Dialog open={infoDialogOpen} onOpenChange={setInfoDialogOpen}>
+          <DialogContent className="p-0 sm:p-0 max-w-2xl max-h-[90vh] overflow-auto rounded-2xl">
+            <DialogTitle className="sr-only">Información</DialogTitle>
+            {popoverInner()}
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   )
 }

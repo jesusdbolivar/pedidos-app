@@ -106,7 +106,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
   }
 
   return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 px-4">
+      <div className="font-poppins min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 px-4">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-6">
             <PublicFormHeader
@@ -117,8 +117,6 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
               effectiveStatus={effectiveStatus}
             />
           </div>
-
-          <hr className="my-8 border-t border-gray-300" />
 
           <PublicOrderForm
             form={formWithBusiness}
@@ -134,7 +132,7 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
 
 function NotFoundCard({ message }: { message: string }) {
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="font-poppins min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 to-slate-100">
       <Card className="max-w-md w-full">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-red-600">
