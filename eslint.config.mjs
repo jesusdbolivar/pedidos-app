@@ -13,6 +13,22 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  {
+    rules: {
+      // Detectar imports y variables no usadas
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          "argsIgnorePattern": "^_",
+          "varsIgnorePattern": "^_",
+          "caughtErrorsIgnorePattern": "^_",
+          "ignoreRestSiblings": true
+        }
+      ],
+      // Reportar imports no usados específicamente
+      "no-unused-vars": "off", // Desactivar la regla base en favor de la de TypeScript
+    }
+  }
 ]);
 
 export default eslintConfig;

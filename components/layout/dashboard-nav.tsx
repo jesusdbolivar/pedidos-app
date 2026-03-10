@@ -16,14 +16,9 @@ import { cn } from '@/lib/utils'
 import { useUserRole } from '@/lib/hooks/useUserRole'
 import {
   Building2,
-  FileText,
-  Package,
-  ShoppingCart,
-  Users,
   Settings,
   LogOut,
   LayoutDashboard,
-  Shield,
   UserCog,
   Boxes,
   ChevronDown,

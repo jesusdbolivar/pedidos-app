@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const toDate = searchParams.get('toDate')
 
     // Get user's businesses
-    let businessQuery = supabase
+    const businessQuery = supabase
       .from('businesses')
       .select('id, name')
       .eq('tenant_id', user.id)

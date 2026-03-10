@@ -9,7 +9,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 const AUTH_ROUTES = ['/login', '/register', '/forgot-password']
 
 export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
+  const supabaseResponse = NextResponse.next({
     request,
   })
 

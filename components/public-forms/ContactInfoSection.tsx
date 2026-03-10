@@ -266,8 +266,8 @@ export function ContactInfoSection({
       setNextValidDateTime(`A partir del ${format(today, "dd/MM/yyyy", { locale: es })}`)
       setNextValidValue(format(today, "yyyy-MM-dd"))
     } else {
-      let suggested = new Date(minDateTime)
-      let suggestedMins = suggested.getHours() * 60 + suggested.getMinutes()
+      const suggested = new Date(minDateTime)
+      const suggestedMins = suggested.getHours() * 60 + suggested.getMinutes()
 
       // build slot list for the selected day of week
       const dayNames = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday']
@@ -349,7 +349,7 @@ export function ContactInfoSection({
           // we already set nextDT; nothing else to do
         }
         // otherwise the existing loop would run but will never enter the if
-        let pointer = new Date(minDateTime)
+        const pointer = new Date(minDateTime)
         pointer.setHours(0,0,0,0)
         for (let i = 0; i < 7; i++) {
           const dn = dayNames[pointer.getDay()]

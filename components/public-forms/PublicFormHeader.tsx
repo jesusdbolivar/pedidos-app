@@ -1,7 +1,7 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
-import { ChevronUp, ChevronDown, Clock, CalendarDays, Pointer, Phone, Star, Share2, Check, X, Motorbike, MapPin } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { ChevronUp, ChevronDown, Pointer, Check, Motorbike, MapPin } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { getBusinessImageUrl } from '@/lib/supabase/storage-helpers'
