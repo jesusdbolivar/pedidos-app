@@ -309,7 +309,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
       {hasCover ? (
         <div className="w-screen ml-[calc(-50vw+50%)] sm:w-full sm:ml-0 sm:max-w-4xl sm:mx-auto bg-transparent overflow-hidden rounded-b-2xl sm:rounded-2xl">
           {/* Cover image */}
-          <div className="relative h-40 sm:h-48 bg-gray-100 rounded-b-2xl overflow-hidden">
+          <div className="relative h-60 sm:h-60 bg-gray-100 rounded-b-2xl overflow-hidden">
             {(() => {
               const coverUrl = getBusinessImageUrl(business.images?.cover, business.updated_at)
               return coverUrl ? (
@@ -321,7 +321,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
             })()}
             
             {/* Status badge en esquina superior izquierda — solo móvil */}
-            <div className="absolute top-12 left-3 z-20 sm:hidden">
+            <div className="absolute top-25 left-3 z-20 sm:hidden">
               <button
                 onClick={() => setInfoDialogOpen(true)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium shadow-md border backdrop-blur-sm cursor-pointer hover:shadow-lg transition-shadow ${pillColors}`}
@@ -336,7 +336,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
           <div className="sm:flex sm:items-end sm:gap-4 sm:px-6 sm:pb-5 sm:max-w-4xl sm:mx-auto">
             {/* Logo */}
             {business?.images?.logo && (
-              <div className="flex justify-center sm:justify-start sm:shrink-0 -mt-10 sm:-mt-12 relative z-10 px-4 sm:px-0">
+              <div className="flex justify-center sm:justify-start sm:shrink-0 -mt-14 sm:-mt-90 relative z-10 px-4 sm:px-0">
                 <div className={`rounded-2xl p-1 ${hasCover ? 'bg-transparent' : 'bg-white'} `}>
                   <div className={`${isMobile && hasCover ? 'w-[80px] border-2 border-white rounded-lg' : 'w-[76px] h-[76px]'} rounded-xl overflow-hidden sm:w-32 sm:h-32 border-2`}>                  {(() => {
                     const logoUrl = getBusinessImageUrl(business.images?.logo, business.updated_at)
@@ -363,13 +363,12 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
                   <h1 className="text-[32px] font-bold text-gray-900 leading-tight">
                     {business?.name}
                   </h1>
-                  {/* Badge estado — solo en desktop, abre popover al hacer clic */}
+                  {/* Badge estado — solo en desktop */}
                   <Popover>
                     <PopoverTrigger asChild>
                       <button
                         type="button"
-                        className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer hover:shadow-md transition-all ${pillColors}`}
-                        aria-label="Ver horarios de atención"
+                        className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer hover:shadow-md transition-shadow ${pillColors}`}
                       >
                         {statusDot}
                         <span>{statusText}</span>
@@ -379,10 +378,10 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
                   </Popover>
                 </div>
 
-                {/* Primera línea de descripción (dirección) — solo desktop */}
+                {/* Primera línea de descripción (dirección) — móvil y desktop */}
                 {firstDescriptionLine && (
-                  <div className="hidden sm:flex items-center gap-1.5 text-[14px] text-gray-600">
-                    <MapPin className="w-3.5" />
+                  <div className="flex items-center gap-1.5 text-[13px] text-gray-600 justify-center sm:justify-start">
+                    <MapPin className="w-3.5 shrink-0" />
                     <span>{firstDescriptionLine}</span>
                   </div>
                 )}
@@ -405,7 +404,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
         </div>
       ) : (
         /* DISEÑO ORIGINAL SIN COVER */
-        <div className="w-full max-w-4xl mx-auto">
+        <div className="w-full max-w-4xl mx-auto mb-6">
           <div
             role="button"
             title={open ? 'Haz clic para ocultar' : 'Haz clic para mostrar'}

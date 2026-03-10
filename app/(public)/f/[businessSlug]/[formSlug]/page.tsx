@@ -106,9 +106,9 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
   }
 
   return (
-      <div className="font-poppins min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 px-4">
+      <div className="font-poppins min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 px-4">
         <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-6">
+          <div className="text-center">
             <PublicFormHeader
               business={business}
               form={form}
