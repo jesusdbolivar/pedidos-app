@@ -1,4 +1,4 @@
-import { getUser, getTenant } from '@/lib/auth-server'
+import { getUser } from '@/lib/auth-server'
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 

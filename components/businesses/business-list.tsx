@@ -19,8 +19,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Building2, MoreVertical, Package, FileText, Eye, Pencil, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { createClient } from '@/lib/supabase/client'
 import { DeleteBusinessDialog } from './delete-business-dialog'
 import { EditBusinessDialog } from './edit-business-dialog'
 import { BusinessAvatar } from './business-avatar'

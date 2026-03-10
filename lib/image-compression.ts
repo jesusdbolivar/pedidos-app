@@ -97,17 +97,3 @@ export async function compressImage(
     reader.readAsDataURL(file)
   })
 }
-
-/**
- * Comprime un archivo PDF (simplemente valida tamaño)
- * Para PDFs, no hay compresión del lado del cliente
- */
-async function compressPDF(file: File, maxSizeMB: number = 10): Promise<File> {
-  const maxSizeBytes = maxSizeMB * 1024 * 1024
-
-  if (file.size > maxSizeBytes) {
-    throw new Error(`El PDF no puede superar los ${maxSizeMB}MB`)
-  }
-
-  return file
-}

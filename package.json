@@ -15,6 +15,7 @@
     "lint": "eslint",
     "lint:fix": "eslint --fix",
     "check-unused": "npx tsc --noEmit --noUnusedLocals --noUnusedParameters",
+    "find-unused": "bash scripts/find-unused.sh",
     "check-deps": "npx knip",
     "analyze": "bash scripts/analyze-bundle.sh",
     "check-tree-shaking": "bash scripts/check-tree-shaking.sh",

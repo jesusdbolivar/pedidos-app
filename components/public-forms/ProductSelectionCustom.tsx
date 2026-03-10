@@ -4,12 +4,12 @@
 
 'use client'
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import type { Product, CustomCardTemplate, CardElement, CardTheme } from '@/types/database'
-import { Package, Search, X, Plus, Minus, Maximize, Loader2 } from 'lucide-react'
+import { Package, Search, X, Maximize, Loader2 } from 'lucide-react'
 import { useInfiniteProducts } from '@/hooks/useInfiniteProducts'
 import { LazyImage } from '../ui/LazyImage'
 import { motion, AnimatePresence } from 'framer-motion'

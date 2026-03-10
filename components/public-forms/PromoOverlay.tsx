@@ -170,7 +170,6 @@ export function PromoOverlay({ urls = [], items }: PromoOverlayProps) {
 
   const [visible, setVisible] = useState(false)
   const [index, setIndex] = useState(0)
-  const [paused, setPaused] = useState(false)
   const [dragOffset, setDragOffset] = useState(0)
 
   const touchStartX = useRef<number | null>(null)
@@ -209,7 +208,6 @@ export function PromoOverlay({ urls = [], items }: PromoOverlayProps) {
     touchStartX.current = e.touches[0].clientX
     isDragging.current = true
     setDragOffset(0)
-    setPaused(true)
   }
 
   const handleTouchMove = (e: React.TouchEvent) => {
@@ -229,7 +227,6 @@ export function PromoOverlay({ urls = [], items }: PromoOverlayProps) {
     setDragOffset(0)
     touchStartX.current = null
     isDragging.current = false
-    setPaused(false)
   }
 
   const handleImgLoad = (img: HTMLImageElement | null) => {
@@ -254,14 +251,6 @@ export function PromoOverlay({ urls = [], items }: PromoOverlayProps) {
 
         <div>
           <div
-            onMouseEnter={() => {
-              const item = slides[index]
-              if (!item?.trim().startsWith('<')) setPaused(true)
-            }}
-            onMouseLeave={() => {
-              const item = slides[index]
-              if (!item?.trim().startsWith('<')) setPaused(false)
-            }}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}

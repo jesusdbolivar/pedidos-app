@@ -19,7 +19,7 @@ import { Label } from '@/components/ui/label'
 import { X, Filter, RotateCcw } from 'lucide-react'
 import { useState, useCallback, useEffect } from 'react'
 import type { Business } from '@/types/database'
-import { formatDateInput, parseDateInputBogota } from '@/lib/fecha'
+import { formatDateInput } from '@/lib/fecha'
 
 interface DashboardFiltersProps {
   businesses: Business[]

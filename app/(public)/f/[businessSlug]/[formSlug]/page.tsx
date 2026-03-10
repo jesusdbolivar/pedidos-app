@@ -2,11 +2,10 @@ import { createClient } from '@/lib/supabase/server'
 import DOMPurify from 'isomorphic-dompurify'
 import PublicFormHeader from '@/components/public-forms/PublicFormHeader'
 import { PublicOrderForm } from '@/components/public-forms/PublicOrderForm'
-import { PublicFormLoader } from '@/components/public-forms/PublicFormLoader'
 import { PromoOverlay } from '@/components/public-forms/PromoOverlay'
 import { DEFAULT_CONTACT_SECTION } from '@/lib/constants/default-form-fields'
 import { getEffectiveStatus } from '@/lib/form-status'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { AlertCircle } from 'lucide-react'
 
 interface PublicFormPageProps {

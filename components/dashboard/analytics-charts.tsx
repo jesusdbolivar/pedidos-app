@@ -565,7 +565,7 @@ export function OrdersByStatusChart({ data, loading, theme = 'modern' }: ChartPr
                 fill="#8884d8"
                 dataKey="value"
               >
-                {displayData.map((entry, index) => (
+                {displayData.map((_, index) => (
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -8,7 +8,6 @@ import { orderSchema, type OrderFormData } from '@/lib/validations/order'
 import type { FormTemplate, FormField, Product } from '@/types/database'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Loader2, ChevronDown, ChevronUp, ShoppingBag, ChevronLeft, ChevronRight, X, AlertTriangle } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
@@ -18,9 +17,7 @@ import { ProductSelectionCustom } from './ProductSelectionCustom'
 import type { CustomCardTemplate } from '@/types/database'
 import { CustomerDataForm } from './CustomerDataForm'
 import { ContactInfoSection } from './ContactInfoSection'
-import { AdditionalFields } from './AdditionalFields'
-import { addHours, format, parseISO } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { addHours } from 'date-fns'
 
 interface PublicOrderFormProps {
   form: FormTemplate & { business: any }
@@ -32,7 +29,6 @@ interface PublicOrderFormProps {
 export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAutoClosedBySchedule = false }: PublicOrderFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [selectedProducts, setSelectedProducts] = useState<Record<string, number>>({})
-  const [isMounted, setIsMounted] = useState(false)
   const [paymentProofFile, setPaymentProofFile] = useState<File | null>(null)
   const [currentStep, setCurrentStep] = useState<'products' | 'contact' | 'customer'>('products')
   const [isSummaryOpen, setIsSummaryOpen] = useState(false)
@@ -75,17 +71,12 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { },
     setValue,
     watch,
   } = useForm<OrderFormData>({
     resolver: zodResolver(orderSchema),
   })
-
-  // Evitar hidratación de IDs generados por Radix UI
-  useEffect(() => {
-    setIsMounted(true)
-  }, [])
 
   const calculateTotals = () => {
     let totalQuantity = 0
@@ -740,11 +731,8 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
 
               <CustomerDataForm
                 fields={customFields}
-                register={register}
-                errors={errors}
                 setValue={setValue}
                 watch={watch}
-                form={form}
                 setPaymentProofFile={setPaymentProofFile}
               />
             </>

@@ -1,20 +1,18 @@
 'use client'
 
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import type { Product } from '@/types/database'
 import {
   Card,
   CardContent,
-  CardFooter,
   CardHeader,
 } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
@@ -31,7 +29,6 @@ import { EditProductDialog } from './edit-product-dialog'
 import { resolveProductImageUrl } from '@/lib/storage-utils'
 import { Pagination } from '@/components/ui/pagination'
 import { createClient } from '@/lib/supabase/client'
-import type { FormTemplate } from '@/types/database'
 
 // component for managing categories so typing inside modal doesn't rerender the entire product list
 interface CategoryManagerProps {
@@ -184,7 +181,6 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null)
-  const [assignOpen, setAssignOpen] = useState(false)
   const [assignCategoryId, setAssignCategoryId] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [productCategoriesMap, setProductCategoriesMap] = useState<Record<string, string[]>>({})

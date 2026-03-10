@@ -30,24 +30,6 @@ import {
 import { toast } from 'sonner'
 import type { Business } from '@/types/database'
 
-const navItems = [
-  {
-    title: 'Dashboard',
-    href: '/dashboard',
-    icon: LayoutDashboard,
-  },
-  {
-    title: 'Negocios',
-    href: '/dashboard/businesses',
-    icon: Building2,
-  },
-  {
-    title: 'Configuración',
-    href: '/dashboard/settings',
-    icon: Settings,
-  },
-]
-
 const adminNavItems = [
   {
     title: 'Gestionar Usuarios',

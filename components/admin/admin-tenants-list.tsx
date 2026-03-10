@@ -123,7 +123,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
         if (!selectedTenant) return
 
         // Fetch fresh flags directly from DB to avoid staleness issues
-        const { data, error } = await supabase
+        const { data } = await supabase
             .from('feature_flags')
             .select('*')
             .eq('tenant_id', selectedTenant.id)

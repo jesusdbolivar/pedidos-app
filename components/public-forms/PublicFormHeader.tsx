@@ -86,11 +86,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
   }, [])
 
   const autoClose: boolean = form?.auto_close_by_schedule ?? false
-  const timeSlots: { start: string; end: string }[] = [] // legacy column removed
   const timeByDay: Record<string, { start: string; end: string }[]> | undefined = (form as any)?.delivery_time_by_day || (form as any)?.delivery_schedule
-  const availableDays: string[] = timeByDay && Object.keys(timeByDay).filter(k => Array.isArray(timeByDay[k]) && timeByDay[k].length > 0).length > 0
-    ? Object.keys(timeByDay).filter(k => Array.isArray(timeByDay[k]) && timeByDay[k].length > 0)
-    : DAY_ORDER
   const todayKey = getColombiaDay()
 
   const statusText = effectiveStatus === 'open' ? 'Abierto' : effectiveStatus === 'busy' ? 'Ocupado' : 'Cerrado'

@@ -73,7 +73,7 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
   const deliveryDate = new Date(order.delivery_date)
 
   // Check ownership: only the tenant who owns the business can manage status
-  const { user, tenant } = await getCurrentUser()
+  const { tenant } = await getCurrentUser()
   const isOwner = Boolean(tenant && business && tenant.id === business.tenant_id)
 
   return (

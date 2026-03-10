@@ -33,7 +33,7 @@ interface RichTextEditorProps {
   placeholder?: string
 }
 
-export function RichTextEditor({ value = '', onChange, placeholder }: RichTextEditorProps) {
+export function RichTextEditor({ value = '', onChange }: RichTextEditorProps) {
   const [showLinkInput, setShowLinkInput] = useState(false)
   const [showImageInput, setShowImageInput] = useState(false)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)

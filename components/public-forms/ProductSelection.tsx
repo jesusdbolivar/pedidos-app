@@ -41,7 +41,6 @@ export function ProductSelection({
   const [showSearch, setShowSearch] = useState(false)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null)
-  const [started, setStarted] = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false)
   const [showOnlyImage, setShowOnlyImage] = useState(false)
@@ -213,7 +212,6 @@ export function ProductSelection({
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false
-      setStarted(true)
       doSearch('')
     }
   }, [])

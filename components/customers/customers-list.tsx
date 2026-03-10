@@ -12,8 +12,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { MoreVertical, Mail, Phone, MapPin, Calendar, ShoppingCart, Search } from 'lucide-react'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { CustomerDetailsDialog } from './customer-details-dialog'
 import { Pagination } from '@/components/ui/pagination'
 import { FormattedDate } from '@/components/ui/formatted-date'

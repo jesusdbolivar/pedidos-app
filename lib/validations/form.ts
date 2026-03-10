@@ -6,14 +6,6 @@ function toMinutes(time: string): number {
   return h * 60 + m
 }
 
-/** Convierte "HH:mm" (24h) a formato 12h con AM/PM, ej: "14:30" → "2:30 PM" */
-function to12h(time: string): string {
-  const [h, m] = time.split(':').map(Number)
-  const period = h < 12 ? 'AM' : 'PM'
-  const hour12 = h % 12 === 0 ? 12 : h % 12
-  return `${hour12}:${String(m).padStart(2, '0')} ${period}`
-}
-
 export const timeSlotSchema = z
   .object({
     start: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, 'Formato inválido (HH:mm)'),

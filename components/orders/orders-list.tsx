@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { useRouter } from 'next/navigation'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -57,7 +56,6 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
   const [orderPage, setOrderPage] = useState<any[]>([])
   const [totalCount, setTotalCount] = useState(0)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const router = useRouter()
   const supabase = createClient()
 
   const retryTimersRef = useRef<number[]>([])
@@ -83,21 +81,6 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
       console.error('Error fetching full order:', e)
       return null
     }
-  }
-
-  const delay = (ms: number) => new Promise<void>((res) => {
-    const id = window.setTimeout(() => res(), ms)
-    retryTimersRef.current.push(id)
-  })
-
-  const fetchFullOrderWithRetries = async (orderId: string, attempts = 3, initialDelay = 500) => {
-    for (let i = 0; i < attempts; i++) {
-      const full = await fetchFullOrder(orderId)
-      if (full && Array.isArray(full.items) && full.items.length > 0) return full
-      if (i < attempts - 1) await delay(initialDelay * Math.pow(1.5, i))
-    }
-    // final attempt: return whatever we have (might be null)
-    return fetchFullOrder(orderId)
   }
 
   // initial load triggered by page/effects below
@@ -403,7 +386,6 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                               data.name ||
                               'Cliente'
           
-          const deliveryTimeSlot = data.delivery_time_slot || ''
           const status = order.status as OrderStatus
           const requiresDelivery = data.requiere_domicilio || data.contact_requiere_domicilio === 'Si'
           const whatsapp = data.whatsapp || data.contact_whatsapp || data.telefono

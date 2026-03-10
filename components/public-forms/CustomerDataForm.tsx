@@ -7,27 +7,19 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import type { FormField, FormTemplate } from '@/types/database'
-import { UseFormRegister, FieldErrors, UseFormSetValue, UseFormWatch } from 'react-hook-form'
-import type { OrderFormData } from '@/lib/validations/order'
+import type { FormField } from '@/types/database'
 
 interface CustomerDataFormProps {
   fields: FormField[]
-  register: UseFormRegister<OrderFormData>
-  errors: FieldErrors<OrderFormData>
-  setValue: UseFormSetValue<OrderFormData>
-  watch: UseFormWatch<OrderFormData>
-  form: FormTemplate
+  setValue: (name: any, value: any) => void
+  watch: (name: any) => any
   setPaymentProofFile: (file: File | null) => void
 }
 
 export function CustomerDataForm({
   fields,
-  register,
-  errors,
   setValue,
   watch,
-  form,
   setPaymentProofFile,
 }: CustomerDataFormProps) {
   const sections = [...new Set(fields.map(f => f.section_name))]

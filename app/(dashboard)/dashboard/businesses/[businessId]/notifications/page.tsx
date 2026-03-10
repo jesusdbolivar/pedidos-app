@@ -1,4 +1,3 @@
-import { getUser } from '@/lib/auth-server'
 import { createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import { NotificationSettingsForm } from '@/components/notifications/notification-settings-form'

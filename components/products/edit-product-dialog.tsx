@@ -25,7 +25,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { productSchema, type ProductFormData } from '@/lib/validations/product'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
-import { countBusinessProductImages, resolveProductImageUrl, extractStoragePath, getProductImageUploadLimit, getAllowedImageDomains } from '@/lib/storage-utils'
+import { countBusinessProductImages, resolveProductImageUrl, getProductImageUploadLimit, getAllowedImageDomains } from '@/lib/storage-utils'
 import {
   DropdownMenu,
   DropdownMenuTrigger,

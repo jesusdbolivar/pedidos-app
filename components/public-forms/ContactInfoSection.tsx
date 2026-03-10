@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -71,14 +71,6 @@ export function ContactInfoSection({
   onDeliveryChange,
 }: ContactInfoSectionProps) {
   
-  // Función para convertir hora de 24h a 12h
-  const formatTime12h = (time24: string) => {
-    const [hour, min] = time24.split(':').map(Number)
-    const period = hour >= 12 ? 'PM' : 'AM'
-    const hour12 = hour % 12 || 12
-    return `${hour12}:${min.toString().padStart(2, '0')} ${period}`
-  }
-
   // CAMBIO CLAVE: Inicializar estados desde watch() primero, luego desde initialData
   const watchedData = watch ? watch('customer_data') : undefined
   const watchedObservaciones = watch ? watch('observaciones') : undefined

@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { useForm, useFieldArray } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { formTemplateSchema, stripHtml, type FormTemplateFormData, type TimeSlotData } from '@/lib/validations/form'
 import type { Product, FormField } from '@/types/database'
@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { RichTextEditor } from '@/components/ui/rich-text-editor'
-import { Loader2, Plus, Trash2, Eye, Lock, ChevronDown, Paintbrush, Pencil, X } from 'lucide-react'
+import { Loader2, Trash2, Eye, Lock, ChevronDown, Paintbrush, Pencil, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { CustomCardTemplate } from '@/types/database'
 import { toast } from 'sonner'
@@ -77,13 +77,11 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
     register,
     handleSubmit,
     formState: { errors },
-    control,
     watch,
     setValue,
     setError,
     clearErrors,
     reset,
-    trigger,
   } = useForm({
     resolver: zodResolver(formTemplateSchema),
     defaultValues: existingForm ? {

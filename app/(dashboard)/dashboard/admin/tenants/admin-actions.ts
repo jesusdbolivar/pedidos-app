@@ -52,7 +52,7 @@ export async function verifyUserEmail(userId: string) {
   if (error) return { error }
 
   const authAdmin = await createAuthAdminClient()
-  const { data, error: updateError } = await authAdmin.auth.admin.updateUserById(userId, {
+  const { error: updateError } = await authAdmin.auth.admin.updateUserById(userId, {
     email_confirm: true,
   })
 
