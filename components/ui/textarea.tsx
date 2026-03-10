@@ -1,13 +1,13 @@
 'use client'
 
-import * as React from 'react'
+import { forwardRef, type TextareaHTMLAttributes } from 'react'
 
 import { cn } from '@/lib/utils'
 
 interface TextareaProps
-  extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {}
+  extends TextareaHTMLAttributes<HTMLTextAreaElement> {}
 
-const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, ...props }, ref) => {
     return (
       <textarea

@@ -1,21 +1,37 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
+import dynamic from 'next/dynamic'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DashboardFilters, type DashboardFilters as DashboardFiltersType } from '@/components/dashboard/dashboard-filters'
 import { parseDateInputBogota } from '@/lib/fecha'
-import {
-  RevenueByBusinessChart,
-  RevenueByFormChart,
-  RevenueByProductChart,
-  RevenueOverTimeChart,
-  OrdersByStatusChart,
-} from '@/components/dashboard/analytics-charts'
 import { TrendingUp, ShoppingCart, DollarSign, Palette, Motorbike } from 'lucide-react'
 import type { Business } from '@/types/database'
 import { formatCOP, formatNumber } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import type { ChartTheme } from '@/components/dashboard/analytics-charts'
+
+// Lazy load de componentes de gráficos (recharts es ~5.4 MB)
+const RevenueByBusinessChart = dynamic(
+  () => import('@/components/dashboard/analytics-charts').then(mod => ({ default: mod.RevenueByBusinessChart })),
+  { loading: () => <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">Cargando gráfico...</div> }
+)
+const RevenueByFormChart = dynamic(
+  () => import('@/components/dashboard/analytics-charts').then(mod => ({ default: mod.RevenueByFormChart })),
+  { loading: () => <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">Cargando gráfico...</div> }
+)
+const RevenueByProductChart = dynamic(
+  () => import('@/components/dashboard/analytics-charts').then(mod => ({ default: mod.RevenueByProductChart })),
+  { loading: () => <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">Cargando gráfico...</div> }
+)
+const RevenueOverTimeChart = dynamic(
+  () => import('@/components/dashboard/analytics-charts').then(mod => ({ default: mod.RevenueOverTimeChart })),
+  { loading: () => <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">Cargando gráfico...</div> }
+)
+const OrdersByStatusChart = dynamic(
+  () => import('@/components/dashboard/analytics-charts').then(mod => ({ default: mod.OrdersByStatusChart })),
+  { loading: () => <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">Cargando gráfico...</div> }
+)
 
 interface AnalyticsData {
   summary: {

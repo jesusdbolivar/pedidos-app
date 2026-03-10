@@ -2,11 +2,19 @@
   "name": "pedidos-app",
   "version": "0.1.0",
   "private": true,
+  "sideEffects": [
+    "*.css",
+    "*.scss",
+    "./app/globals.css",
+    "./public/**"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "analyze": "bash scripts/analyze-bundle.sh",
+    "check-tree-shaking": "bash scripts/check-tree-shaking.sh",
     "fix:use-search-params": "node scripts/replace-useSearchParams.js"
   },
   "dependencies": {

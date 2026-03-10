@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
+import { object as zObject, string as zString, number as zNumber, boolean as zBoolean, preprocess as zPreprocess, type infer as zInfer } from 'zod';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,19 +39,19 @@ export default function SmtpConfigForm({
   const [showPassword, setShowPassword] = useState(false);
 
   // Schema dinámico: contraseña opcional si hay config existente
-  const smtpSchema = z.object({
-    smtp_host: z.string().min(1, 'El host es requerido'),
-    smtp_port: z.preprocess((val) => (typeof val === 'string' && val !== '' ? Number(val) : val), z.number().int().min(1).max(65535, 'Puerto inválido')),
-    smtp_secure: z.boolean(),
-    smtp_user: z.string().min(1, 'El usuario es requerido'),
+  const smtpSchema = zObject({
+    smtp_host: zString().min(1, 'El host es requerido'),
+    smtp_port: zPreprocess((val) => (typeof val === 'string' && val !== '' ? Number(val) : val), zNumber().int().min(1).max(65535, 'Puerto inválido')),
+    smtp_secure: zBoolean(),
+    smtp_user: zString().min(1, 'El usuario es requerido'),
     smtp_password: existingConfig 
-      ? z.string().optional() // Opcional al editar
-      : z.string().min(1, 'La contraseña es requerida'), // Requerido al crear
-    smtp_from_email: z.string().email('Email inválido'),
-    smtp_from_name: z.string().optional(),
+      ? zString().optional() // Opcional al editar
+      : zString().min(1, 'La contraseña es requerida'), // Requerido al crear
+    smtp_from_email: zString().email('Email inválido'),
+    smtp_from_name: zString().optional(),
   });
 
-  type SmtpFormData = z.infer<typeof smtpSchema>;
+  type SmtpFormData = zInfer<typeof smtpSchema>;
 
   const form = useForm<SmtpFormData>({
     resolver: zodResolver(smtpSchema) as unknown as Resolver<SmtpFormData>,

@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react'
 import { ChevronUp, ChevronDown, Clock, CalendarDays, Pointer, Phone, Star, Share2, Check, X, Motorbike, MapPin } from 'lucide-react'
-import * as RadixPopover from '@radix-ui/react-popover'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { getBusinessImageUrl } from '@/lib/supabase/storage-helpers'
