@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus, Loader2, Upload } from 'lucide-react'
+import { Plus, Loader2, Upload, Youtube } from 'lucide-react'
 import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -23,6 +23,7 @@ import { businessSchema, type BusinessFormData, generateSlug } from '@/lib/valid
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
 import { getAllowedImageDomains } from '@/lib/storage-utils'
+import Link from 'next/link'
 
 interface CreateBusinessButtonProps {
   canCreate: boolean
@@ -336,7 +337,12 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
-            <DialogTitle>Crear Nuevo Negocio</DialogTitle>
+            <div className="flex items-center gap-2">
+              <DialogTitle>Crear nuevo Negocio</DialogTitle>
+              <Link href="https://youtu.be/S7xLzbA2hmo?t=647" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                <Youtube className="h-5 w-5 text-red-600" />
+              </Link>
+            </div>
             <DialogDescription>
               {canCreate
                 ? maxCount === 0 

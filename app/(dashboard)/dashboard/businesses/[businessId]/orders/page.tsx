@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { OrdersList } from '@/components/orders/orders-list'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ShoppingCart, ArrowLeft } from 'lucide-react'
+import { ShoppingCart, ArrowLeft, Youtube } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 
@@ -56,7 +56,12 @@ export default async function OrdersPage({ params, searchParams }: OrdersPagePro
       </div>
 
       <div className="px-0 sm:px-0">
-        <h1 className="text-2xl sm:text-3xl font-bold break-words">{business.name} - Pedidos</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl sm:text-3xl font-bold break-words">{business.name} - Pedidos</h1>
+          <Link href="https://youtu.be/S7xLzbA2hmo?t=1503" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+            <Youtube className="h-5 w-5 text-red-600" />
+          </Link>
+        </div>
         <p className="text-sm sm:text-base text-muted-foreground mt-1">
           Gestiona y da seguimiento a los pedidos
         </p>

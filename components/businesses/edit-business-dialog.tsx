@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Loader2, Upload } from 'lucide-react'
+import { Loader2, Upload, Youtube } from 'lucide-react'
 import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -23,6 +23,7 @@ import { businessSchema, type BusinessFormData } from '@/lib/validations/busines
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
 import { getAllowedImageDomains } from '@/lib/storage-utils'
+import Link from 'next/link'
 
 interface EditBusinessDialogProps {
   business: Business | null
@@ -475,7 +476,12 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
-            <DialogTitle>Editar Negocio</DialogTitle>
+            <div className="flex items-center gap-2">
+              <DialogTitle>Editar Negocio</DialogTitle>
+              <Link href="https://youtu.be/S7xLzbA2hmo?t=647" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                <Youtube className="h-5 w-5 text-red-600" />
+              </Link>
+            </div>
             <DialogDescription>
               Actualiza la información de tu negocio
             </DialogDescription>

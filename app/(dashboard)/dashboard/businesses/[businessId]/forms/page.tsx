@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import { FormList } from '@/components/forms/form-list'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { FileText, ArrowLeft, Plus } from 'lucide-react'
+import { FileText, ArrowLeft, Plus, Youtube } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 
@@ -61,7 +61,12 @@ export default async function FormsPage({ params }: FormsPageProps) {
 
       <div className="flex items-center justify-between">
         <div>
+          <div className="flex items-center gap-2">
           <h1 className="text-3xl font-bold">Formularios de {business.name}</h1>
+            <Link href="https://youtu.be/S7xLzbA2hmo?t=826" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+              <Youtube className="h-5 w-5 text-red-600" />
+            </Link>
+          </div>
           <p className="text-muted-foreground">
             Formularios de pedidos personalizados
           </p>

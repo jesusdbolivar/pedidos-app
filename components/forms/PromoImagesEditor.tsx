@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { X } from 'lucide-react'
+import { X, Youtube } from 'lucide-react'
 import { toast } from 'sonner'
+import Link from 'next/link'
 
 interface PromoImagesEditorProps {
   formId?: string
@@ -193,10 +194,14 @@ export function PromoImagesEditor({ formId, initialUrls = [], onChange }: PromoI
 
   return (
     <div className="mb-6 p-4 border rounded-lg bg-white">
-      <h2 className="text-lg font-semibold mb-2">Contenido promocional</h2>
+      <div className="flex items-center gap-2">
+        <h2 className="text-lg font-semibold mb-2">Contenido promocional</h2>
+        <Link href="" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+          <Youtube className="h-5 w-5 text-red-600" />
+        </Link>
+      </div>
       <p className="text-sm text-muted-foreground mb-4">
-        Hasta 3 embeds de Instagram. Pega el código del botón{' '}
-        <strong>Insertar</strong> de Instagram. Se mostrarán como un carrusel.
+        Hasta 3 publicaciones de Instagram.
       </p>
       <div className="space-y-3">
         {urls.map((url, idx) => (
@@ -220,7 +225,7 @@ export function PromoImagesEditor({ formId, initialUrls = [], onChange }: PromoI
       </div>
       <div className="mt-3 flex gap-2">
         <Button variant="outline" size="sm" onClick={addUrl} disabled={urls.length >= 3}>
-          Agregar embed
+          Agregar publicación <img src="https://cdn-icons-png.flaticon.com/16/174/174855.png" alt="" />
         </Button>
         {formId ? (
           <Button size="sm" onClick={handleSave} disabled={isSaving || hasErrors}>

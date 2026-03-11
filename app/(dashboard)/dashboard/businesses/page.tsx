@@ -4,7 +4,8 @@ import { BusinessList } from '@/components/businesses/business-list'
 import { CreateBusinessButton } from '@/components/businesses/create-business-button'
 import { countUserBusinessImages } from '@/lib/supabase/business-image-quota'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Building2 } from 'lucide-react'
+import { Building2, Youtube } from 'lucide-react'
+import Link from 'next/link'
 
 export default async function BusinessesPage() {
   const user = await getUser()
@@ -39,7 +40,12 @@ export default async function BusinessesPage() {
     <div className="space-y-4 md:space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Negocios</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-bold">Negocios</h1>
+              <Link href="https://youtu.be/S7xLzbA2hmo?t=274" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                <Youtube className="h-5 w-5 text-red-600" />
+              </Link>
+            </div>
           <p className="text-sm sm:text-base text-muted-foreground">
             Gestiona tus negocios y sus productos
           </p>

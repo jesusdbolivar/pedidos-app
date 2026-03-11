@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { RichTextEditor } from '@/components/ui/rich-text-editor'
-import { Loader2, Trash2, Eye, Lock, ChevronDown, Paintbrush, Pencil, X } from 'lucide-react'
+import { Loader2, Trash2, Eye, Lock, ChevronDown, Paintbrush, Pencil, X, Youtube } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { CustomCardTemplate } from '@/types/database'
 import { toast } from 'sonner'
@@ -29,6 +29,7 @@ import { LockedFieldPreview } from './LockedFieldPreview'
 import { PromoImagesEditor } from '../PromoImagesEditor'
 import { DEFAULT_CONTACT_SECTION } from '@/lib/constants/default-form-fields'
 import { CardTemplateMiniature } from './CardTemplateMiniature'
+import Link from 'next/link'
 
 interface FormBuilderProps {
   businessId: string
@@ -586,7 +587,12 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                   </div>
 
                   <div className="space-y-2">
+                    <div className="flex items-center gap-2">
                     <Label htmlFor="type">Tipo de Formulario *</Label>
+                      <Link href="https://youtu.be/hPROgD-9QwA?t=723" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                        <Youtube className="h-5 w-5 text-red-600" />
+                      </Link>
+                    </div>
                     <Select
                       value={watch('type')}
                       onValueChange={handleTypeChange}
@@ -602,7 +608,12 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                   </div>
 
                   <div className="space-y-2">
+                    <div className="flex items-center gap-2">
                     <Label htmlFor="default_view_mode">Vista por defecto</Label>
+                    <Link href="https://youtu.be/S7xLzbA2hmo?t=1226" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                      <Youtube className="h-5 w-5 text-red-600" />
+                    </Link>
+                  </div>
                     <Select
                       value={watch('default_view_mode')}
                       onValueChange={handleDefaultViewModeChange}
@@ -685,9 +696,13 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                     </motion.div>
                   )}
                 </AnimatePresence>
-
-                <div className="space-y-2">
-                  <Label htmlFor="description">Descripción (opcional)</Label>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                    <Label htmlFor="description">Descripción (opcional)</Label>
+                    <Link href="https://youtu.be/S7xLzbA2hmo?t=1002" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                      <Youtube className="h-5 w-5 text-red-600" />
+                    </Link>
+                  </div>
                   <RichTextEditor
                     value={watch('description') || ''}
                     onChange={(html) => {
@@ -803,8 +818,13 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                 <CardDescription>Configura los mensajes y comprobantes para tus clientes</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="whatsapp_message_template">Mensaje de WhatsApp</Label>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor="whatsapp_message_template">Mensaje de WhatsApp</Label>
+                      <Link href="https://youtu.be/hPROgD-9QwA?t=2080" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                        <Youtube className="h-5 w-5 text-red-600" />
+                      </Link>
+                    </div>
                   <Textarea
                     id="whatsapp_message_template"
                     rows={5}
@@ -889,9 +909,14 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                       checked={watch('auto_close_by_schedule')}
                       onCheckedChange={(checked) => setValue('auto_close_by_schedule', checked)}
                     />
-                    <Label htmlFor="auto_close_by_schedule">
-                      Cerrar automáticamente según el horario de entrega y los días disponibles
-                    </Label>
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor="auto_close_by_schedule">
+                        Cerrar automáticamente según el horario de entrega y los días disponibles
+                      </Label>
+                      <Link href="https://youtu.be/S7xLzbA2hmo?t=1123" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                        <Youtube className="h-5 w-5 text-red-600" />
+                      </Link>
+                    </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     Cuando está activado y el estado es &quot;Abierto&quot;, el formulario se cerrará automáticamente fuera de los bloques horarios definidos arriba y fuera de los días disponibles.

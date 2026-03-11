@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { NotificationSettingsForm } from '@/components/notifications/notification-settings-form'
 import { TelegramTokenLink } from '@/components/notifications/TelegramTokenLink'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Youtube } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 
@@ -97,7 +97,12 @@ export default async function NotificationsPage({ params }: NotificationsPagePro
         {features?.feature_telegram_notifications && (
           <Card>
             <CardHeader>
+              <div className="flex items-center gap-2">
               <CardTitle>Telegram</CardTitle>
+              <Link href="https://youtu.be/hPROgD-9QwA?t=3039" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                <Youtube className="h-5 w-5 text-red-600" />
+              </Link>
+            </div>
               <CardDescription>
                 Recibe notificaciones instantáneas en Telegram
               </CardDescription>
@@ -118,7 +123,12 @@ export default async function NotificationsPage({ params }: NotificationsPagePro
         {features?.feature_google_chat_notifications && (
           <Card>
             <CardHeader>
+              <div className="flex items-center gap-2">
               <CardTitle>Google Chat</CardTitle>
+              <Link href="https://youtu.be/hPROgD-9QwA?t=2351" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                <Youtube className="h-5 w-5 text-red-600" />
+              </Link>
+            </div>
               <CardDescription>
                 Notificaciones en espacios de Google Chat
               </CardDescription>

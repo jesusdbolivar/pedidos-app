@@ -12,6 +12,7 @@ import {
   Mail,
   Phone,
   Settings,
+  Youtube,
 } from 'lucide-react'
 import Link from 'next/link'
 import { FormattedDate } from '@/components/ui/formatted-date'
@@ -271,7 +272,12 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base md:text-lg">Configuración</CardTitle>
+            <div className="flex items-center gap-2">
+              <CardTitle className="text-base md:text-lg">Configuración</CardTitle>
+              <Link href="https://youtu.be/hPROgD-9QwA?t=2351" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                <Youtube className="h-5 w-5 text-red-600" />
+              </Link>
+            </div>
           </CardHeader>
           <CardContent className="space-y-2">
             <Link href={`/dashboard/businesses/${businessId}/notifications`}>

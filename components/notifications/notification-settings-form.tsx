@@ -9,10 +9,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Loader2, Send } from 'lucide-react'
+import { Loader2, Send, Youtube } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import type { NotificationSettings } from '@/types/database'
+import Link from 'next/link'
 
 interface NotificationSettingsFormProps {
   businessId: string
@@ -427,7 +428,12 @@ export function NotificationSettingsForm({
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Notificaciones Push</CardTitle>
+                <div className="flex items-center gap-2">
+                  <CardTitle>Notificaciones Push</CardTitle>
+                  <Link href="https://youtu.be/hPROgD-9QwA?t=2521" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                    <Youtube className="h-5 w-5 text-red-600" />
+                  </Link>
+                </div>
                 <CardDescription>Recibe notificaciones en el navegador incluso cuando estás fuera de la pestaña.</CardDescription>
               </div>
               <div>
