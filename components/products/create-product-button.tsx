@@ -26,7 +26,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { productSchema, type ProductFormData } from '@/lib/validations/product'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
-import { countBusinessProductImages, getProductImageUploadLimit, getAllowedImageDomains } from '@/lib/storage-utils'
+import { countBusinessProductImages, getProductImageUploadLimit, getAllowedImageDomains, extractStoragePath } from '@/lib/storage-utils'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -125,8 +125,9 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
     try {
       new URL(value)
       
-      // Validar que el dominio esté permitido
-      const isAllowed = allowedImageDomains.some(domain => value.startsWith(domain))
+      // Validar que el dominio esté permitido o sea del bucket de Supabase
+      const isFromSupabaseBucket = value.includes('/storage/v1/object/public/products/')
+      const isAllowed = isFromSupabaseBucket || allowedImageDomains.some(domain => value.startsWith(domain))
       if (!isAllowed) {
         const allowedDomainsText = allowedImageDomains.join(', ')
         setImageUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
@@ -165,13 +166,16 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
             throw new Error('La URL no es válida. Asegúrate de incluir https://')
           }
           
-          const isAllowed = allowedImageDomains.some(domain => imageUrl.startsWith(domain))
+          const isFromSupabaseBucket = imageUrl.includes('/storage/v1/object/public/products/')
+          const isAllowed = isFromSupabaseBucket || allowedImageDomains.some(domain => imageUrl.startsWith(domain))
           if (!isAllowed) {
             const allowedDomainsText = allowedImageDomains.join(', ')
             throw new Error(`Solo se permiten URLs de: ${allowedDomainsText}`)
           }
           
-          finalImageUrls = [imageUrl.trim()]
+          // Si es del bucket, extraer el path relativo antes de guardar
+          const imageToSave = isFromSupabaseBucket ? extractStoragePath(imageUrl.trim()) : imageUrl.trim()
+          finalImageUrls = [imageToSave]
         }
       } else {
         // Modo subida de archivo (Storage)

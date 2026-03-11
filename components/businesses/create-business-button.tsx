@@ -23,7 +23,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { businessSchema, type BusinessFormData, generateSlug } from '@/lib/validations/business'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
-import { getAllowedImageDomains } from '@/lib/storage-utils'
+import { getAllowedImageDomains, extractStoragePath } from '@/lib/storage-utils'
 import Link from 'next/link'
 
 interface CreateBusinessButtonProps {
@@ -99,8 +99,9 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
     try {
       new URL(value)
 
-      // Validar que el dominio esté permitido
-      const isAllowed = allowedDomains.some(domain => value.startsWith(domain))
+      // Validar que el dominio esté permitido o sea del bucket de Supabase
+      const isFromSupabaseBucket = value.includes('/storage/v1/object/public/businesses/')
+      const isAllowed = isFromSupabaseBucket || allowedDomains.some(domain => value.startsWith(domain))
       if (!isAllowed) {
         const allowedDomainsText = allowedDomains.join(', ')
         setImageUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
@@ -130,8 +131,9 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
     try {
       new URL(value)
 
-      // Validar que el dominio esté permitido
-      const isAllowed = allowedDomains.some(domain => value.startsWith(domain))
+      // Validar que el dominio esté permitido o sea del bucket de Supabase
+      const isFromSupabaseBucket = value.includes('/storage/v1/object/public/businesses/')
+      const isAllowed = isFromSupabaseBucket || allowedDomains.some(domain => value.startsWith(domain))
       if (!isAllowed) {
         const allowedDomainsText = allowedDomains.join(', ')
         setCoverUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
@@ -189,7 +191,9 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
         if (uploadError) throw uploadError
         logoImagePath = fileName
       } else if (imageMode === 'url' && imageUrl) {
-        logoImagePath = imageUrl
+        // Si es del bucket de Supabase, extraer el path relativo; si no, usar la URL externa
+        const isFromSupabaseBucket = imageUrl.includes('/storage/v1/object/public/businesses/')
+        logoImagePath = isFromSupabaseBucket ? extractStoragePath(imageUrl, 'businesses') : imageUrl
       }
 
       // Procesar cover
@@ -203,7 +207,9 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
         if (uploadError) throw uploadError
         coverImagePath = fileName
       } else if (coverMode === 'url' && coverUrl) {
-        coverImagePath = coverUrl
+        // Si es del bucket de Supabase, extraer el path relativo; si no, usar la URL externa
+        const isFromSupabaseBucket = coverUrl.includes('/storage/v1/object/public/businesses/')
+        coverImagePath = isFromSupabaseBucket ? extractStoragePath(coverUrl, 'businesses') : coverUrl
       }
 
       // Construir objeto images con logo y cover

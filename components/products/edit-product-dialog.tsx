@@ -26,7 +26,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { productSchema, type ProductFormData } from '@/lib/validations/product'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
-import { countBusinessProductImages, resolveProductImageUrl, getProductImageUploadLimit, getAllowedImageDomains } from '@/lib/storage-utils'
+import { countBusinessProductImages, resolveProductImageUrl, getProductImageUploadLimit, getAllowedImageDomains, extractStoragePath } from '@/lib/storage-utils'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -203,7 +203,13 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
       if (!existingPath.startsWith('http')) {
         const canUpload = imageCount < imageUploadLimit
         setIsImageReadOnly(!canUpload)
+      } else {
+        // Si es URL externa, siempre permitir edición
+        setIsImageReadOnly(false)
       }
+    } else {
+      // Si no hay imagen existente, siempre permitir edición
+      setIsImageReadOnly(false)
     }
   }, [imageCount, imageUploadLimit, product, open])
 
@@ -256,8 +262,9 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
     try {
       new URL(value)
       
-      // Validar que el dominio esté permitido
-      const isAllowed = allowedImageDomains.some(domain => value.startsWith(domain))
+      // Validar que el dominio esté permitido o sea del bucket de Supabase
+      const isFromSupabaseBucket = value.includes('/storage/v1/object/public/products/')
+      const isAllowed = isFromSupabaseBucket || allowedImageDomains.some(domain => value.startsWith(domain))
       if (!isAllowed) {
         const allowedDomainsText = allowedImageDomains.join(', ')
         setImageUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
@@ -293,34 +300,42 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
             throw new Error('La URL no es válida. Asegúrate de incluir https://')
           }
           
-          const isAllowed = allowedImageDomains.some(domain => imageUrl.startsWith(domain))
+          const isFromSupabaseBucket = imageUrl.includes('/storage/v1/object/public/products/')
+          const isAllowed = isFromSupabaseBucket || allowedImageDomains.some(domain => imageUrl.startsWith(domain))
           if (!isAllowed) {
             const allowedDomainsText = allowedImageDomains.join(', ')
             throw new Error(`Solo se permiten URLs de: ${allowedDomainsText}`)
           }
           
+          // Si es del bucket, extraer el path relativo antes de guardar
+          const imageToSave = isFromSupabaseBucket ? extractStoragePath(imageUrl.trim()) : imageUrl.trim()
+          
           // Si la imagen anterior era relativa (en bucket) y es diferente a la nueva URL, eliminarla
           const oldPath = product.image_urls?.[0]
-          if (oldPath && !oldPath.startsWith('http') && oldPath !== imageUrl.trim()) {
+          if (oldPath && !oldPath.startsWith('http') && oldPath !== imageToSave) {
             await supabase.storage.from('products').remove([oldPath])
           }
           
-          finalImageUrls = [imageUrl.trim()]
+          finalImageUrls = [imageToSave]
         } else if (imageUrlPreview) {
           // Validar la URL existente que viene de imageUrlPreview
-          const isAllowed = allowedImageDomains.some(domain => imageUrlPreview.startsWith(domain))
+          const isFromSupabaseBucket = imageUrlPreview.includes('/storage/v1/object/public/products/')
+          const isAllowed = isFromSupabaseBucket || allowedImageDomains.some(domain => imageUrlPreview.startsWith(domain))
           if (!isAllowed) {
             const allowedDomainsText = allowedImageDomains.join(', ')
             throw new Error(`Solo se permiten URLs de: ${allowedDomainsText}`)
           }
           
+          // Si es del bucket, extraer el path relativo antes de guardar
+          const imageToSave = isFromSupabaseBucket ? extractStoragePath(imageUrlPreview) : imageUrlPreview
+          
           // Si la imagen anterior era relativa (en bucket) y es diferente a la nueva URL, eliminarla
           const oldPath = product.image_urls?.[0]
-          if (oldPath && !oldPath.startsWith('http') && oldPath !== imageUrlPreview) {
+          if (oldPath && !oldPath.startsWith('http') && oldPath !== imageToSave) {
             await supabase.storage.from('products').remove([oldPath])
           }
           
-          finalImageUrls = [imageUrlPreview]
+          finalImageUrls = [imageToSave]
         } else {
           // Sin cambios o sin imagen
           finalImageUrls = product.image_urls ?? null
@@ -436,14 +451,20 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                 <div className="flex rounded-md border overflow-hidden w-fit mb-4">
                   <button
                     type="button"
-                    onClick={() => setImageMode('url')}
+                    onClick={() => {
+                      setImageMode('url')
+                      setIsImageReadOnly(false)
+                    }}
                     className={imageMode === 'url' ? 'bg-primary text-primary-foreground px-3 py-1 text-sm' : 'px-3 py-1 text-sm hover:bg-accent'}
                   >
                     Pegar URL
                   </button>
                   <button
                     type="button"
-                    onClick={() => setImageMode('upload')}
+                    onClick={() => {
+                      setImageMode('upload')
+                      setIsImageReadOnly(false)
+                    }}
                     className={imageMode === 'upload' ? 'bg-primary text-primary-foreground px-3 py-1 text-sm' : 'px-3 py-1 text-sm hover:bg-accent'}
                   >
                     Subir archivo
@@ -478,6 +499,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                             setImageUrlPreview(null)
                             setImagePreview(null)
                             setImageUrlError(null)
+                            setIsImageReadOnly(false)
                           }}
                           disabled={isLoading}
                         >
@@ -532,6 +554,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                         onClick={() => {
                           setImageFile(null)
                           setImagePreview(null)
+                          setIsImageReadOnly(false)
                           const input = document.getElementById('product-image-edit') as HTMLInputElement
                           if (input) input.value = ''
                         }}

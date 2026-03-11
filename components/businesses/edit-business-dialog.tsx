@@ -23,7 +23,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { businessSchema, type BusinessFormData } from '@/lib/validations/business'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
-import { getAllowedImageDomains } from '@/lib/storage-utils'
+import { getAllowedImageDomains, extractStoragePath } from '@/lib/storage-utils'
 import Link from 'next/link'
 
 interface EditBusinessDialogProps {
@@ -101,8 +101,9 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
     try {
       new URL(value)
 
-      // Validar que el dominio esté permitido
-      const isAllowed = allowedDomains.some(domain => value.startsWith(domain))
+      // Validar que el dominio esté permitido o sea del bucket de Supabase
+      const isFromSupabaseBucket = value.includes('/storage/v1/object/public/businesses/')
+      const isAllowed = isFromSupabaseBucket || allowedDomains.some(domain => value.startsWith(domain))
       if (!isAllowed) {
         const allowedDomainsText = allowedDomains.join(', ')
         setImageUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
@@ -131,8 +132,9 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
     try {
       new URL(value)
 
-      // Validar que el dominio esté permitido
-      const isAllowed = allowedDomains.some(domain => value.startsWith(domain))
+      // Validar que el dominio esté permitido o sea del bucket de Supabase
+      const isFromSupabaseBucket = value.includes('/storage/v1/object/public/businesses/')
+      const isAllowed = isFromSupabaseBucket || allowedDomains.some(domain => value.startsWith(domain))
       if (!isAllowed) {
         const allowedDomainsText = allowedDomains.join(', ')
         setCoverUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
@@ -282,7 +284,9 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
           if (currentLogoPath && !currentLogoPath.startsWith('http')) {
             await supabase.storage.from('businesses').remove([currentLogoPath])
           }
-          logoImagePath = imageUrl
+          // Si es del bucket de Supabase, extraer el path relativo; si no, usar la URL externa
+          const isFromSupabaseBucket = imageUrl.includes('/storage/v1/object/public/businesses/')
+          logoImagePath = isFromSupabaseBucket ? extractStoragePath(imageUrl, 'businesses') : imageUrl
         } else {
           if (currentLogoPath && !currentLogoPath.startsWith('http')) {
             await supabase.storage.from('businesses').remove([currentLogoPath])
@@ -320,7 +324,9 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
           if (currentCoverPath && !currentCoverPath.startsWith('http')) {
             await supabase.storage.from('businesses').remove([currentCoverPath])
           }
-          coverImagePath = coverUrl
+          // Si es del bucket de Supabase, extraer el path relativo; si no, usar la URL externa
+          const isFromSupabaseBucket = coverUrl.includes('/storage/v1/object/public/businesses/')
+          coverImagePath = isFromSupabaseBucket ? extractStoragePath(coverUrl, 'businesses') : coverUrl
         } else {
           if (currentCoverPath && !currentCoverPath.startsWith('http')) {
             await supabase.storage.from('businesses').remove([currentCoverPath])
