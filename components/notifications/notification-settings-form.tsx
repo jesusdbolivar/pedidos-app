@@ -79,7 +79,7 @@ export function NotificationSettingsForm({
         console.error('Error comprobando suscripción push:', e)
       }
     })
-  }, [])
+  }, [userId])
 
   // Determine which tab to show by default
   const defaultTab = features.feature_telegram_notifications 

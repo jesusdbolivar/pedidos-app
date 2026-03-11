@@ -193,7 +193,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
       setImageMode('url')
       setIsImageReadOnly(false)
     }
-  }, [product, open, reset])
+  }, [product, open, reset, businessId, supabase])
 
   // Actualizar read-only cuando se cargan los límites de imágenes
   useEffect(() => {
@@ -408,7 +408,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
 
       toast.success('Producto actualizado exitosamente')
       // Notify parent to refresh mappings if needed
-      try { onSaved && onSaved() } catch (_e) { /* ignore */ }
+      try { onSaved?.() } catch (_e) { /* ignore */ }
       onOpenChange(false)
       router.refresh()
     } catch (_error) {
@@ -456,9 +456,12 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                   <div className="flex items-center gap-4">
                     {imageUrlPreview || imagePreview ? (
                       <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                        <img
+                        <Image
                           src={imageUrlPreview || imagePreview || ''}
                           alt="Imagen Preview"
+                          width={128}
+                          height={128}
+                          unoptimized
                           className="object-cover h-full w-full"
                           onError={() => {
                             setImageUrlPreview(null)

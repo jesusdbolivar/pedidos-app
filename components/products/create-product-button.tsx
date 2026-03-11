@@ -332,7 +332,7 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         }
       })()
     }
-  }, [open, businessId])
+  }, [open, businessId, supabase])
 
   // Calcular si puede subir al storage
   const canUploadToStorage = imageCount < imageUploadLimit

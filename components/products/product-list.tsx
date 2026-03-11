@@ -282,7 +282,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
         console.error('Error fetching categories', _e)
       }
     })()
-  }, [businessId])
+  }, [businessId, supabase])
 
   // load product->categories mapping
   const loadProductCategoriesMap = async () => {
@@ -304,7 +304,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
     }
   }
 
-  useEffect(() => { loadProductCategoriesMap() }, [businessId])
+  useEffect(() => { loadProductCategoriesMap() }, [businessId, loadProductCategoriesMap])
 
   useEffect(() => {
     if (openCategoryManager) setModalOpen(true)
@@ -361,7 +361,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
         console.error('Error fetching positions for form', _err)
       }
     })()
-  }, [selectedFormId, businessId])
+  }, [selectedFormId, businessId, localProducts, products, supabase])
 
   // Calcular paginación usando el estado local que se actualiza tras cambios
   const filteredProducts = useMemo(() => {

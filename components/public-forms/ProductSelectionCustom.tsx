@@ -158,7 +158,7 @@ export function ProductSelectionCustom({
       clearTimeout(timer)
       categoryChangeInProgress.current = false
     }
-  }, [selectedCategory])
+  }, [selectedCategory, categoryTotals, init, total, products.length])
 
   useEffect(() => {
     if (products.length > 0 || !loading) {
@@ -259,7 +259,10 @@ export function ProductSelectionCustom({
     }
   }, [doSearch, hasMore])
 
-  const debouncedSearch = useRef(debounce(performSearch, 400)).current
+  const debouncedSearch = useMemo(
+    () => debounce(performSearch, 400),
+    [performSearch]
+  )
 
   useEffect(() => {
     if (!loading && waitingServer) {

@@ -92,9 +92,10 @@ export function ContactInfoSection({
   // Clear address when user says no domicilio
   useEffect(() => {
     if (requiereDomicilio === false) {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       setDireccion('')
     }
-  }, [requiereDomicilio])
+  }, [requiereDomicilio, setDireccion])
   const [deliveryDate, setDeliveryDate] = useState(watchedData?.delivery_date || initialData?.delivery_date || '')
   const [wantsEmail, setWantsEmail] = useState<string>(watchedData?.contact_enviar_correo || 'No')
   const [email, setEmail] = useState<string>(watchedData?.contact_email || '')
@@ -133,6 +134,7 @@ export function ContactInfoSection({
     const watchedCustomer = watch ? watch('customer_data') : undefined
     if (!watchedCustomer) return
 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     // Actualizar todos los estados si hay datos en watch
     if (watchedCustomer.nombre && watchedCustomer.nombre !== nombre) {
       setNombre(watchedCustomer.nombre)
@@ -183,6 +185,7 @@ export function ContactInfoSection({
 
   // Calcular fecha mínima y próxima fecha válida
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     if (form.delivery_date_type === 'date') {
       const today = new Date()
       setMinDateTimeString(format(today, "yyyy-MM-dd"))
@@ -512,7 +515,7 @@ export function ContactInfoSection({
                 try {
                   setValue && setValue('customer_data.whatsapp', value)
                   setValue && setValue('customer_data.phone', value)
-                } catch (e) {
+                } catch (_e) {
                   // ignore if nested setValue isn't supported
                 }
               }}
@@ -650,7 +653,7 @@ export function ContactInfoSection({
                 // Guardar el costo del domicilio en los datos del formulario
                 try {
                   setValue && setValue('customer_data.delivery_cost', needsDelivery ? deliveryPrice : 0)
-                } catch (e) {
+                } catch (_e) {
                   // ignore if nested setValue isn't supported
                 }
               }}

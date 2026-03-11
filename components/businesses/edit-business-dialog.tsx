@@ -240,7 +240,7 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
         setIsCoverReadOnly(false)
       }
     }
-  }, [business, reset, canUploadToStorage])
+  }, [business, reset, canUploadToStorage, supabase])
 
   const onSubmit = async (data: BusinessFormData) => {
     if (!business) return
