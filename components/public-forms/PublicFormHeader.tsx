@@ -28,12 +28,11 @@ function getColombiaDay(): string {
 interface Props {
   business: any
   form: any
-  sanitizedDescription?: string | null
   rawDescription?: string | null
   effectiveStatus?: 'open' | 'busy' | 'closed'
 }
 
-export default function PublicFormHeader({ business, form, sanitizedDescription, rawDescription, effectiveStatus = 'open' }: Props) {
+export default function PublicFormHeader({ business, form, rawDescription, effectiveStatus = 'open' }: Props) {
   const [open, setOpen] = useState(true)
   const [showLabel, setShowLabel] = useState(true)
   const [showPointer, setShowPointer] = useState(false)
@@ -42,6 +41,7 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
   const [infoDialogOpen, setInfoDialogOpen] = useState(false)
   const [descriptionOpen, setDescriptionOpen] = useState(true)
   const [firstDescriptionLine, setFirstDescriptionLine] = useState<string | null>(null)
+  const [sanitizedDescription, setSanitizedDescription] = useState<string | null>(null)
 
   // Detectar si hay cover
   const hasCover = business?.images?.cover
@@ -53,6 +53,22 @@ export default function PublicFormHeader({ business, form, sanitizedDescription,
     mq.addEventListener('change', handler)
     return () => mq.removeEventListener('change', handler)
   }, [])
+
+  // Sanitizar descripción en el cliente
+  useEffect(() => {
+    if (rawDescription) {
+      try {
+        const sanitized = DOMPurify.sanitize(rawDescription as string, {
+          ALLOWED_TAGS: ['img','p','br','strong','em','b','i','u','ul','ol','li','a','h2','h3','h4','code','pre'],
+          ALLOWED_ATTR: ['href','target','rel', 'src', 'width', 'height', 'style', 'alt'],
+          ADD_ATTR: ['target'],
+        })
+        setSanitizedDescription(sanitized)
+      } catch (e) {
+        setSanitizedDescription(null)
+      }
+    }
+  }, [rawDescription])
 
   // Calcular firstDescriptionLine solo en el cliente para evitar problemas de hidratación
   useEffect(() => {
