@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -42,10 +43,12 @@ export function FormPreviewDialog({ open, onOpenChange, formData }: FormPreviewD
                     <div key={product.id} className="border rounded-lg p-3">
                       <div className="flex items-center gap-3">
                         {product.image_urls?.[0] && (
-                          <img
+                          <Image
                             src={resolveProductImageUrl(product.image_urls[0])}
                             alt={product.name}
-                            className="w-12 h-12 object-cover rounded"
+                            width={48}
+                            height={48}
+                            className="object-cover rounded"
                           />
                         )}
                         <div className="flex-1 min-w-0">

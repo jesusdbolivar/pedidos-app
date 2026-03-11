@@ -4,6 +4,7 @@
 
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -787,7 +788,7 @@ function CardElementRenderer({
       return (
         <div style={{ ...baseStyle, backgroundColor: 'transparent', border: 'none' }}>
           {element.content ? (
-            <img src={element.content} alt="" className="w-full h-full object-cover" style={{ borderRadius: `${element.borderRadius || 0}px`, border: `${element.borderWidth || 0}px solid ${element.borderColor || 'transparent'}` }} />
+            <Image src={element.content} alt="" className="w-full h-full object-cover" style={{ borderRadius: `${element.borderRadius || 0}px`, border: `${element.borderWidth || 0}px solid ${element.borderColor || 'transparent'}` }} fill sizes="100%" />
           ) : (
             <div className="w-full h-full bg-muted/30 flex items-center justify-center" style={{ borderRadius: `${element.borderRadius || 0}px` }}>
               <Package className="h-6 w-6 text-muted-foreground" />

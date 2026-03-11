@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -741,10 +742,12 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                     if (checked) setSelectedIds(s => Array.from(new Set([...s, product.id])))
                     else setSelectedIds(s => s.filter(id => id !== product.id))
                   }} onMouseDown={(e)=>e.preventDefault()} />
-                  <img
+                  <Image
                     src={resolveProductImageUrl(product.image_urls[0] ?? '')}
                     alt={product.name}
                     className="w-full h-full object-cover"
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
                   />
                 </div>
               ) : (

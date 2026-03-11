@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import type { FormTemplate } from '@/types/database'
 import { useRouter } from 'next/navigation'
@@ -519,7 +520,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                 <div className="flex items-center gap-4">
                   {imagePreview ? (
                     <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                      <img src={imagePreview} alt="Imagen Preview" className="object-cover h-full w-full" />
+                      <Image src={imagePreview} alt="Imagen Preview" width={128} height={128} className="object-cover h-full w-full" />
                       <Button
                         type="button"
                         variant="destructive"

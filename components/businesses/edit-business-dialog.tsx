@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Business } from '@/types/database'
@@ -580,7 +581,7 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                   <div className="flex items-center gap-4">
                     {imagePreview ? (
                       <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                        <img src={imagePreview} alt="Logo Preview" className="object-cover h-full w-full" />
+                        <Image src={imagePreview} alt="Logo Preview" width={128} height={128} className="object-cover h-full w-full" />
                         <Button
                           type="button"
                           variant="destructive"
@@ -715,7 +716,7 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                   <div className="flex items-center gap-4">
                     {coverPreview ? (
                       <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                        <img src={coverPreview} alt="Cover Preview" className="object-cover h-full w-full" />
+                        <Image src={coverPreview} alt="Cover Preview" width={300} height={150} className="object-cover h-full w-full" />
                         <Button
                           type="button"
                           variant="destructive"

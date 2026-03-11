@@ -1,40 +1,38 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import Image from 'next/image'
+import { CSSProperties } from 'react'
 
-interface LazyImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
-  // optional placeholder shown until image is visible
+interface LazyImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt'> {
+  src: string
+  alt: string
   placeholder?: React.ReactNode
+  width?: number
+  height?: number
+  fill?: boolean
 }
 
-export function LazyImage({ src, alt, placeholder = null, ...rest }: LazyImageProps) {
-  const [visible, setVisible] = useState(false)
-  const imgRef = useRef<HTMLImageElement>(null)
+export function LazyImage({ src, alt, placeholder = null, width, height, fill = false, ...rest }: LazyImageProps) {
+  const containerStyle: CSSProperties | undefined = fill ? {
+    width: '100%',
+    height: '100%',
+    position: 'relative',
+  } : {}
 
-  useEffect(() => {
-    if (visible || !imgRef.current) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setVisible(true)
-            observer.disconnect()
-          }
-        })
-      },
-      { rootMargin: '100px' }
-    )
-    observer.observe(imgRef.current)
-    return () => observer.disconnect()
-  }, [visible])
-
-  if (!visible) {
-    return (
-      <div ref={imgRef} className="w-full h-full flex items-center justify-center">
-        {placeholder}
-      </div>
-    )
-  }
-
-  return <img ref={imgRef} src={src} alt={alt} loading="lazy" {...rest} />
+  return (
+    <div style={containerStyle} className={fill ? 'w-full h-full' : undefined}>
+      <Image
+        src={src}
+        alt={alt}
+        {...(fill ? { fill: true, sizes: '100%' } : { width: width || 100, height: height || 100 })}
+        loading="lazy"
+        {...rest}
+      />
+      {placeholder && !src && (
+        <div className="w-full h-full flex items-center justify-center">
+          {placeholder}
+        </div>
+      )}
+    </div>
+  )
 }

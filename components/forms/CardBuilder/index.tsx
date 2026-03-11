@@ -4,6 +4,8 @@
 
 'use client'
 
+import Image from 'next/image'
+
 import { useState, useRef, useEffect } from 'react'
 import type { CustomCardTemplate, CardElement, CardElementType, CardTheme, Product } from '@/types/database'
 import { Button } from '@/components/ui/button'
@@ -354,8 +356,11 @@ function DraggableElement({
       const imgSrc = element.type === 'IMAGE' && editorProduct?.image_urls?.[0]
         ? resolveProductImageUrl(editorProduct.image_urls[0])
         : element.content
+      
+      if (!imgSrc) return null
+      
       return (
-        <img
+        <Image
           src={imgSrc}
           alt="img"
           className="w-full h-full object-cover pointer-events-none"
@@ -363,6 +368,8 @@ function DraggableElement({
             borderRadius: `${element.borderRadius || 0}px`,
             border: `${element.borderWidth || 0}px solid ${element.borderColor || 'transparent'}`,
           }}
+          fill
+          sizes="100%"
         />
       )
     }
@@ -541,9 +548,10 @@ function StoreProductCard({
         }
 
         if (el.type === 'IMAGE' || el.type === 'IMAGE_LINK') {
+          if (!finalContent) return <div key={el.id} style={{ ...style, backgroundColor: 'transparent', border: 'none' }}></div>
           return (
-            <div key={el.id} style={{ ...style, backgroundColor: 'transparent', border: 'none' }}>
-              <img src={finalContent} alt="img" className="w-full h-full object-cover" style={{ borderRadius: `${el.borderRadius || 0}px`, border: `${el.borderWidth || 0}px solid ${el.borderColor || 'transparent'}` }} />
+            <div key={el.id} style={{ ...style, backgroundColor: 'transparent', border: 'none', position: 'relative' }}>
+              <Image src={finalContent} alt="img" className="w-full h-full object-cover" style={{ borderRadius: `${el.borderRadius || 0}px`, border: `${el.borderWidth || 0}px solid ${el.borderColor || 'transparent'}` }} fill sizes="100%" />
             </div>
           )
         }

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import Image from 'next/image'
 import { getCurrentUser } from '@/lib/auth-server'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -136,10 +137,12 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
                 {order.items?.map((item: any) => (
                   <div key={item.id} className="flex items-center gap-4 pb-4 border-b last:border-0">
                     {item.product?.image_urls?.[0] && (
-                      <img
+                      <Image
                         src={resolveProductImageUrl(item.product.image_urls[0])}
                         alt={item.product.name}
-                        className="w-16 h-16 object-cover rounded-lg"
+                        width={64}
+                        height={64}
+                        className="object-cover rounded-lg"
                       />
                     )}
                     <div className="flex-1">

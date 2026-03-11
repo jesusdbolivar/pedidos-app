@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
@@ -422,10 +423,12 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                       >
                         <div className="flex items-center gap-3">
                           {item.product.image_urls?.[0] && (
-                            <img
+                            <Image
                               src={resolveProductImageUrl(item.product.image_urls[0])}
                               alt={item.product.name}
-                              className="w-12 h-12 object-cover rounded"
+                              width={48}
+                              height={48}
+                              className="object-cover rounded"
                             />
                           )}
                           <div>
