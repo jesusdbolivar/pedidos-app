@@ -264,7 +264,7 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
               id="from-date"
               type="date"
               value={filters.fromDate || ''}
-              onChange={(_e) => handleDateChange('fromDate', e.target.value)}
+              onChange={(e) => handleDateChange('fromDate', e.target.value)}
             />
           </div>
 
@@ -275,7 +275,7 @@ export function DashboardFilters({ businesses, onFiltersChange }: DashboardFilte
               id="to-date"
               type="date"
               value={filters.toDate || ''}
-              onChange={(_e) => handleDateChange('toDate', e.target.value)}
+              onChange={(e) => handleDateChange('toDate', e.target.value)}
             />
           </div>
 

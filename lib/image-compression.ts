@@ -15,7 +15,7 @@ export async function compressImage(
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
 
-    reader.onload = (_e) => {
+    reader.onload = (e) => {
       const img = new Image()
 
       img.onload = () => {

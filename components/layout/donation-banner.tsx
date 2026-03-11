@@ -9,7 +9,14 @@ interface DonationBannerProps {
 export function DonationBanner({ defaultText }: DonationBannerProps) {
   const [message, setMessage] = useState<string | null>(null)
   const [visible, setVisible] = useState<boolean | null>(null)
-  const [expanded, setExpanded] = useState<boolean>(false)
+  const [expanded, setExpanded] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('donation_banner_expanded')
+      return saved === 'true'
+    } catch {
+      return false
+    }
+  })
 
   useEffect(() => {
     let mounted = true
@@ -49,15 +56,6 @@ export function DonationBanner({ defaultText }: DonationBannerProps) {
     window.addEventListener('donation:changed', handler)
     return () => window.removeEventListener('donation:changed', handler)
   }, [defaultText])
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('donation_banner_expanded')
-      setExpanded(saved === 'true')
-    } catch (_e) {
-      setExpanded(false)
-    }
-  }, [])
 
   useEffect(() => {
     try {

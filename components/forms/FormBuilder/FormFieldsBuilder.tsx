@@ -271,7 +271,7 @@ export function FormFieldsBuilder({ fields, setFields }: FormFieldsBuilderProps)
           <div className="text-center py-8 text-muted-foreground">
             <Plus className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p>No hay campos aún</p>
-            <p className="text-sm">Haz clic en "Agregar Campo" para empezar</p>
+            <p className="text-sm">Haz clic en &quot;Agregar Campo&quot; para empezar</p>
           </div>
         )}
 
@@ -295,7 +295,7 @@ export function FormFieldsBuilder({ fields, setFields }: FormFieldsBuilderProps)
                 <Label>Sección</Label>
                 <Input
                   value={formData.section_name}
-                  onChange={(_e) => setFormData({ ...formData, section_name: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, section_name: e.target.value })}
                   placeholder="Datos del Cliente"
                 />
               </div>
@@ -329,7 +329,7 @@ export function FormFieldsBuilder({ fields, setFields }: FormFieldsBuilderProps)
                 <Label>Etiqueta del Campo *</Label>
                 <Input
                   value={formData.field_label}
-                  onChange={(_e) => handleLabelChange(e.target.value)}
+                  onChange={(e) => handleLabelChange(e.target.value)}
                   placeholder="Nombre Completo"
                 />
               </div>
@@ -338,7 +338,7 @@ export function FormFieldsBuilder({ fields, setFields }: FormFieldsBuilderProps)
                 <Label>Nombre Técnico *</Label>
                 <Input
                   value={formData.field_name}
-                  onChange={(_e) => setFormData({ ...formData, field_name: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, field_name: e.target.value })}
                   placeholder="nombre_completo"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -350,7 +350,7 @@ export function FormFieldsBuilder({ fields, setFields }: FormFieldsBuilderProps)
                 <Label>Placeholder (opcional)</Label>
                 <Input
                   value={formData.placeholder}
-                  onChange={(_e) => setFormData({ ...formData, placeholder: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, placeholder: e.target.value })}
                   placeholder="Ingresa tu nombre"
                 />
               </div>

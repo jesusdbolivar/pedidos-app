@@ -197,7 +197,7 @@ export async function POST(request: NextRequest) {
     })
 
   } catch (_error) {
-    console.error('Error en send-confirmation-email:', error)
+    console.error('Error en send-confirmation-email:', _error)
     return NextResponse.json(
       {
         error: _error instanceof Error ? _error.message : 'Error al enviar email',

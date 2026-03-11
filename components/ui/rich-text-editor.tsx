@@ -206,8 +206,8 @@ export function RichTextEditor({ value = '', onChange }: RichTextEditorProps) {
                   type="url"
                   placeholder="https://ejemplo.com"
                   value={linkUrl}
-                  onChange={(_e) => setLinkUrl(e.target.value)}
-                  onKeyDown={(_e) => {
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault()
                       setLink()
@@ -254,8 +254,8 @@ export function RichTextEditor({ value = '', onChange }: RichTextEditorProps) {
                   type="url"
                   placeholder="https://ejemplo.com/imagen.jpg"
                   value={imageUrl}
-                  onChange={(_e) => setImageUrl(e.target.value)}
-                  onKeyDown={(_e) => {
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault()
                       addImage()

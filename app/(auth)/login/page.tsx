@@ -34,6 +34,7 @@ export default function LoginPage() {
       toast.error('Tu cuenta ha sido suspendida o desactivada.')
       supabase.auth.signOut()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const {

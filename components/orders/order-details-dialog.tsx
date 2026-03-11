@@ -483,11 +483,14 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           {item.image_urls?.[0] && (
-                            <img
-                              src={resolveProductImageUrl(item.image_urls[0])}
-                              alt={item.name}
-                              className="w-10 h-10 object-cover rounded shrink-0"
-                            />
+                            <div className="relative w-10 h-10 shrink-0">
+                              <Image
+                                src={resolveProductImageUrl(item.image_urls[0])}
+                                alt={item.name}
+                                fill
+                                className="object-cover rounded"
+                              />
+                            </div>
                           )}
                           <div className="min-w-0">
                             <p className="font-medium text-sm truncate">{item.name}</p>
@@ -510,7 +513,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                             type="number"
                             min={1}
                             value={item.quantity}
-                            onChange={(_e) => setQuantity(item.id, parseInt(e.target.value) || 1)}
+                            onChange={(e) => setQuantity(item.id, parseInt(e.target.value) || 1)}
                             className="w-14 h-8 text-center text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                           />
                           <Button
@@ -557,7 +560,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                           ref={searchInputRef}
                           placeholder="Buscar producto..."
                           value={searchQuery}
-                          onChange={(_e) => handleSearchChange(e.target.value)}
+                          onChange={(e) => handleSearchChange(e.target.value)}
                           className="h-8 text-sm"
                         />
                         <Button
@@ -591,11 +594,14 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                                 onClick={() => addProduct(product)}
                               >
                                 {product.image_urls?.[0] ? (
-                                  <img
-                                    src={resolveProductImageUrl(product.image_urls[0])}
-                                    alt={product.name}
-                                    className="w-8 h-8 object-cover rounded shrink-0"
-                                  />
+                                  <div className="relative w-8 h-8 shrink-0">
+                                    <Image
+                                      src={resolveProductImageUrl(product.image_urls[0])}
+                                      alt={product.name}
+                                      fill
+                                      className="object-cover rounded"
+                                    />
+                                  </div>
                                 ) : (
                                   <div className="w-8 h-8 rounded bg-muted shrink-0" />
                                 )}
@@ -646,7 +652,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                               type="number"
                               min={0}
                               value={editDeliveryCost}
-                              onChange={(_e) => {
+                              onChange={(e) => {
                                 const val = parseInt(e.target.value) || 0
                                 setEditDeliveryCost(Math.max(0, val))
                               }}

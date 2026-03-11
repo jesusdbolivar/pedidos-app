@@ -78,7 +78,7 @@ export default function OrderStatusAdmin({ orderId, currentStatus }: Props) {
         router.refresh()
       }
     } catch (_err) {
-      setError(err instanceof Error ? err.message : 'Error al actualizar estado')
+      setError(_err instanceof Error ? _err.message : 'Error al actualizar estado')
     } finally {
       setLoading(false)
     }
@@ -115,7 +115,7 @@ export default function OrderStatusAdmin({ orderId, currentStatus }: Props) {
             id="order-status"
             className="min-w-0 flex-1 rounded-md border border-input px-3 py-2 bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={status}
-            onChange={(_e) => setStatus(e.target.value)}
+            onChange={(e) => setStatus(e.target.value)}
             aria-label="Seleccionar nuevo estado del pedido"
           >
             {STATUS_OPTIONS.map((s) => (

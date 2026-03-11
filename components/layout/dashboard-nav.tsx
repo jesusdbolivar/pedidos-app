@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -54,48 +54,7 @@ export function DashboardNav() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
 
-  useEffect(() => {
-    // Detectar si es móvil
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768)
-      if (window.innerWidth >= 768) {
-        setIsSidebarOpen(false)
-      }
-    }
-
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
-  }, [])
-
-  useEffect(() => {
-    // Cerrar sidebar al cambiar de ruta en móvil
-    if (isMobile) {
-      setIsSidebarOpen(false)
-    }
-  }, [pathname, isMobile])
-
-  useEffect(() => {
-    if (!loading) {
-      loadBusinesses()
-    }
-  }, [isSuperAdmin, loading])
-
-  // Escuchar cambios globales en negocios (creación/actualización) para recargar sidebar
-  useEffect(() => {
-    const handler = () => loadBusinesses()
-    window.addEventListener('businesses:changed', handler as any)
-    return () => window.removeEventListener('businesses:changed', handler as any)
-  }, [])
-
-  // Auto-expandir negocios si estamos en una ruta de negocio
-  useEffect(() => {
-    if (pathname.startsWith('/dashboard/businesses/') && pathname !== '/dashboard/businesses') {
-      setIsBusinessesOpen(true)
-    }
-  }, [pathname])
-
-  const loadBusinesses = async () => {
+  const loadBusinesses = useCallback(async () => {
     setLoadingBusinesses(true)
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
@@ -118,7 +77,51 @@ export function DashboardNav() {
       setBusinesses(data as Business[])
     }
     setLoadingBusinesses(false)
-  }
+  }, [supabase])
+
+  useEffect(() => {
+    // Detectar si es móvil
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768)
+      if (window.innerWidth >= 768) {
+        setIsSidebarOpen(false)
+      }
+    }
+
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
+
+  useEffect(() => {
+    // Cerrar sidebar al cambiar de ruta en móvil
+    if (isMobile) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsSidebarOpen(false)
+    }
+  }, [pathname, isMobile])
+
+  useEffect(() => {
+    if (!loading) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      loadBusinesses()
+    }
+  }, [isSuperAdmin, loading, loadBusinesses])
+
+  // Escuchar cambios globales en negocios (creación/actualización) para recargar sidebar
+  useEffect(() => {
+    const handler = () => loadBusinesses()
+    window.addEventListener('businesses:changed', handler as any)
+    return () => window.removeEventListener('businesses:changed', handler as any)
+  }, [loadBusinesses])
+
+  // Auto-expandir negocios si estamos en una ruta de negocio
+  useEffect(() => {
+    if (pathname.startsWith('/dashboard/businesses/') && pathname !== '/dashboard/businesses') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsBusinessesOpen(true)
+    }
+  }, [pathname])
 
   const handleLogout = async () => {
     try {
@@ -250,7 +253,7 @@ export function DashboardNav() {
                       variant="ghost"
                       size="icon"
                       className="h-5 w-5"
-                      onClick={(_e) => {
+                      onClick={(e) => {
                         e.stopPropagation()
                         loadBusinesses()
                       }}

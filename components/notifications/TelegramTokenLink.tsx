@@ -18,7 +18,7 @@ export function TelegramTokenLink() {
         type="text"
         placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz"
         value={token}
-        onChange={(_e) => setToken(e.target.value)}
+        onChange={(e) => setToken(e.target.value)}
         autoComplete="off"
       />
       <p className="text-xs text-muted-foreground">

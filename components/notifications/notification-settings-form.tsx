@@ -72,11 +72,11 @@ export function NotificationSettingsForm({
           const resp = await fetch(`/api/notifications/has-subscription?tenantId=${encodeURIComponent(userId)}`)
           const json = await resp.json()
           setIsPushEnabledServer(!!json.hasSubscription)
-        } catch (e) {
-          console.error('Error checking server subscription:', e)
+        } catch (_e) {
+          console.error('Error checking server subscription:', _e)
         }
-      } catch (e) {
-        console.error('Error comprobando suscripción push:', e)
+      } catch (_e) {
+        console.error('Error comprobando suscripción push:', _e)
       }
     })
   }, [userId])

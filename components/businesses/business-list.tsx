@@ -88,7 +88,7 @@ export function BusinessList({ businesses, maxBusinessImages = 3, currentBusines
                       </div>
                     </div>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild onClick={(_e) => e.stopPropagation()}>
+                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                         <Button variant="ghost" size="sm" className="flex-shrink-0">
                           <MoreVertical className="h-4 w-4" />
                         </Button>
@@ -98,12 +98,12 @@ export function BusinessList({ businesses, maxBusinessImages = 3, currentBusines
                           <Eye className="mr-2 h-4 w-4" />
                           Ver detalles
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={(_e) => { e.stopPropagation(); setBusinessToEdit(business); }}>
+                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setBusinessToEdit(business); }}>
                           <Pencil className="mr-2 h-4 w-4" />
                           Editar
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={(_e) => { e.stopPropagation(); setBusinessToDelete(business); }}
+                          onClick={(e) => { e.stopPropagation(); setBusinessToDelete(business); }}
                           className="text-red-600"
                         >
                           <Trash2 className="mr-2 h-4 w-4" />
@@ -123,7 +123,7 @@ export function BusinessList({ businesses, maxBusinessImages = 3, currentBusines
                     variant="outline"
                     size="sm"
                     className="w-full sm:flex-1"
-                    onClick={(_e) => { e.stopPropagation(); router.push(`/dashboard/businesses/${business.id}/products`) }}
+                    onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/businesses/${business.id}/products`) }}
                   >
                     <Package className="mr-2 h-4 w-4" />
                     <span className="hidden sm:inline">Productos</span>
@@ -133,7 +133,7 @@ export function BusinessList({ businesses, maxBusinessImages = 3, currentBusines
                     variant="outline"
                     size="sm"
                     className="w-full sm:flex-1"
-                    onClick={(_e) => { e.stopPropagation(); router.push(`/dashboard/businesses/${business.id}/forms`) }}
+                    onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/businesses/${business.id}/forms`) }}
                   >
                     <FileText className="mr-2 h-4 w-4" />
                     <span className="hidden sm:inline">Formularios</span>

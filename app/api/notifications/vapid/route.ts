@@ -7,8 +7,8 @@ export async function GET() {
       return NextResponse.json({ error: 'VAPID public key not configured' }, { status: 500 })
     }
     return NextResponse.json({ publicKey })
-  } catch (e) {
-    console.error('Error returning VAPID public key', e)
+  } catch (_e) {
+    console.error('Error returning VAPID public key', _e)
     return NextResponse.json({ error: 'Error' }, { status: 500 })
   }
 }

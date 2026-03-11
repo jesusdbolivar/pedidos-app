@@ -183,7 +183,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
         }
       }
       // if no issues were set earlier, clear any previous errors everywhere
-      clearErrors && clearErrors()
+      clearErrors?.()
       // if exactly two fully-defined slots exist with valid times, ensure they don't overlap
       if (arr.length === 2) {
         const [a, b] = arr
@@ -259,7 +259,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
       } else {
         delete next[day]
       }
-+      setValue('delivery_time_by_day', next)
+      setValue('delivery_time_by_day', next)
       return next
     })
   }
@@ -392,8 +392,8 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
         if (formError) throw formError
 
         // Remove any validation errors, sync form values and local schedule state
-        clearErrors && clearErrors()
-        reset && reset(data)
+        clearErrors?.()
+        reset?.(data)
         setDeliveryTimeByDay(data.delivery_time_by_day || {})
         const { error: deleteError } = await supabase
           .from('form_fields')
@@ -496,7 +496,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
 
         if (formError) throw formError
 
-        clearErrors && clearErrors()
+        clearErrors?.()
         setDeliveryTimeByDay(data.delivery_time_by_day || {})
 
         // 2. Crear campos PERSONALIZADOS del usuario
@@ -975,7 +975,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                                           type="time"
                                           step="900"
                                           value={s?.start || ''}
-                                          onChange={(_e) => updateDaySlot(key, idx, 'start', e.target.value)}
+                                          onChange={(e) => updateDaySlot(key, idx, 'start', e.target.value)}
                                           disabled={!isActive}
                                           className="w-full"
                                         />
@@ -986,7 +986,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                                           type="time"
                                           step="900"
                                           value={s?.end || ''}
-                                          onChange={(_e) => updateDaySlot(key, idx, 'end', e.target.value)}
+                                          onChange={(e) => updateDaySlot(key, idx, 'end', e.target.value)}
                                           disabled={!isActive}
                                           className="w-full"
                                         />
@@ -1114,7 +1114,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                 </Button>
                 {fields.length === 0 && (
                   <p className="text-sm text-muted-foreground mt-2">
-                    Agrega campos en la pestaña "Campos" para ver la vista previa
+                    Agrega campos en la pestaña &quot;Campos&quot; para ver la vista previa
                   </p>
                 )}
               </CardContent>

@@ -48,7 +48,7 @@ export async function sendEmail(
     };
 
   } catch (_error) {
-    console.error('Error enviando email:', error);
+    console.error('Error enviando email:', _error);
     return {
       success: false,
       error: _error instanceof Error ? _error.message : 'Error desconocido',
@@ -103,7 +103,7 @@ export async function testSmtpConnection(
     }
 
   } catch (_error) {
-    console.error('Error probando SMTP:', error);
+    console.error('Error probando SMTP:', _error);
     
     let errorMessage = 'Error desconocido';
     if (_error instanceof Error) {

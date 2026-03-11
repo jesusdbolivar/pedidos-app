@@ -117,7 +117,7 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
         setData(result)
       }
     } catch (_error) {
-      console.error('Failed to fetch analytics:', error)
+      console.error('Failed to fetch analytics:', _error)
     } finally {
       setLoading(false)
     }

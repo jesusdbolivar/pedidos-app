@@ -299,8 +299,8 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
             .eq('business_id', businessId)
             .order('name')
           setForms((data as any) || [])
-        } catch (e) {
-          console.error('Error fetching forms', e)
+        } catch (_e) {
+          console.error('Error fetching forms', _e)
         }
       })()
       ;(async () => {
@@ -309,8 +309,8 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
           if (!res.ok) throw new Error('Error fetching categories')
           const json = await res.json()
           setCategories(json.categories || [])
-        } catch (e) {
-          console.error('Error fetching categories', e)
+        } catch (_e) {
+          console.error('Error fetching categories', _e)
         }
       })()
       // Cargar conteo de imágenes y límite del negocio

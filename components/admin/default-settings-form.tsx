@@ -28,10 +28,6 @@ interface DefaultSettings {
   feature_multiple_businesses: boolean
 }
 
-interface DefaultSettingsWithImageDomains extends DefaultSettings {
-  allowed_image_domains?: string[] | string
-}
-
 interface DefaultSettingsFormProps {
   initialSettings: DefaultSettings
   initialImageDomains?: string[]
@@ -103,7 +99,7 @@ export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['h
       toast.success('Configuración actualizada exitosamente')
       router.refresh()
     } catch (_error) {
-      console.error('Error completo:', error)
+      console.error('Error completo:', _error)
       toast.error(_error instanceof Error ? _error.message : 'Error al actualizar configuración')
     } finally {
       setIsLoading(false)
@@ -129,7 +125,7 @@ export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['h
                 type="number"
                 min="0"
                 value={settings.max_businesses.toString()}
-                onChange={(_e) => setSettings({ ...settings, max_businesses: parseInt(e.target.value) || 0 })}
+                onChange={(e) => setSettings({ ...settings, max_businesses: parseInt(e.target.value) || 0 })}
                 disabled={isLoading}
               />
             </div>
@@ -141,7 +137,7 @@ export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['h
                 type="number"
                 min="0"
                 value={settings.max_products_per_business.toString()}
-                onChange={(_e) => setSettings({ ...settings, max_products_per_business: parseInt(e.target.value) || 0 })}
+                onChange={(e) => setSettings({ ...settings, max_products_per_business: parseInt(e.target.value) || 0 })}
                 disabled={isLoading}
               />
             </div>
@@ -153,7 +149,7 @@ export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['h
                 type="number"
                 min="0"
                 value={settings.max_forms_per_business.toString()}
-                onChange={(_e) => setSettings({ ...settings, max_forms_per_business: parseInt(e.target.value) || 0 })}
+                onChange={(e) => setSettings({ ...settings, max_forms_per_business: parseInt(e.target.value) || 0 })}
                 disabled={isLoading}
               />
             </div>
@@ -165,7 +161,7 @@ export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['h
                 type="number"
                 min="0"
                 value={settings.max_orders_per_month.toString()}
-                onChange={(_e) => setSettings({ ...settings, max_orders_per_month: parseInt(e.target.value) || 0 })}
+                onChange={(e) => setSettings({ ...settings, max_orders_per_month: parseInt(e.target.value) || 0 })}
                 disabled={isLoading}
               />
             </div>
@@ -177,7 +173,7 @@ export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['h
                 type="number"
                 min="0"
                 value={(settings as any).additional_orders?.toString() || '0'}
-                onChange={(_e) => setSettings({ ...settings, additional_orders: parseInt(e.target.value) || 0 })}
+                onChange={(e) => setSettings({ ...settings, additional_orders: parseInt(e.target.value) || 0 })}
                 disabled={isLoading}
               />
               <p className="text-sm text-muted-foreground">Pool de pedidos que el admin puede asignar y que se descuentan por cada pedido cuando se agota la cuota mensual.</p>
@@ -192,7 +188,7 @@ export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['h
                 type="number"
                 min="0"
                 value={settings.max_product_images?.toString() ?? '3'}
-                onChange={(_e) =>
+                onChange={(e) =>
                   setSettings({
                     ...settings,
                     max_product_images: parseInt(e.target.value) || 0,
@@ -214,7 +210,7 @@ export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['h
                 type="number"
                 min="0"
                 value={settings.max_business_images?.toString() ?? '3'}
-                onChange={(_e) =>
+                onChange={(e) =>
                   setSettings({
                     ...settings,
                     max_business_images: parseInt(e.target.value) || 0,
@@ -236,7 +232,7 @@ export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['h
                 type="text"
                 placeholder="https://image2url.com, https://otro-dominio.com"
                 value={allowedImageDomainsText}
-                onChange={(_e) => setAllowedImageDomainsText(e.target.value)}
+                onChange={(e) => setAllowedImageDomainsText(e.target.value)}
                 disabled={isLoading}
               />
               <p className="text-xs text-muted-foreground">

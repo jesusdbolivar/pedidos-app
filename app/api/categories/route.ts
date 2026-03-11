@@ -82,8 +82,8 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ categories: data || [] })
-  } catch (err) {
-    console.error('GET /api/categories error', err)
+  } catch (_err) {
+    console.error('GET /api/categories error', _err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }
@@ -113,8 +113,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ category: data })
-  } catch (err) {
-    console.error('POST /api/categories error', err)
+  } catch (_err) {
+    console.error('POST /api/categories error', _err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }

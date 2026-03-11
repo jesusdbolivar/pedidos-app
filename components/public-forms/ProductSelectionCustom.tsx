@@ -100,6 +100,7 @@ export function ProductSelectionCustom({
 
   useEffect(() => {
     if (!started) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setStarted(true)
       init()
     }
@@ -162,6 +163,7 @@ export function ProductSelectionCustom({
 
   useEffect(() => {
     if (products.length > 0 || !loading) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setInitialLoading(false)
     }
     productsRef.current = products
@@ -191,6 +193,7 @@ export function ProductSelectionCustom({
 
   useEffect(() => {
     if (!isPreviewOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsDescriptionExpanded(false)
       setShowOnlyImage(false)
     }
@@ -259,13 +262,18 @@ export function ProductSelectionCustom({
     }
   }, [doSearch, hasMore])
 
-  const debouncedSearch = useMemo(
-    () => debounce(performSearch, 400),
-    [performSearch]
-  )
+  const debouncedSearchRef = useRef<ReturnType<typeof debounce<typeof performSearch>> | null>(null)
+
+  useEffect(() => {
+    debouncedSearchRef.current = debounce(performSearch, 400)
+    return () => {
+      debouncedSearchRef.current?.cancel()
+    }
+  }, [performSearch])
 
   useEffect(() => {
     if (!loading && waitingServer) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLocalResults(null)
       setWaitingServer(false)
     }
@@ -285,7 +293,7 @@ export function ProductSelectionCustom({
     }
 
     if (!(totalProducts != products.length)) {
-      if (debouncedSearch?.cancel) debouncedSearch.cancel()
+      debouncedSearchRef.current?.cancel()
       const list = productsRef.current || []
       const matches = filterProducts(list, trimmed)
       setLocalResults(matches)
@@ -294,13 +302,13 @@ export function ProductSelectionCustom({
     }
 
     if (trimmed === '') {
-      if (debouncedSearch?.cancel) debouncedSearch.cancel()
+      debouncedSearchRef.current?.cancel()
       setWaitingServer(true)
       doSearch('')
       return
     }
 
-    debouncedSearch(value)
+    debouncedSearchRef.current?.(value)
   }
 
   // Category change

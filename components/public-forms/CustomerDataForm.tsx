@@ -1,6 +1,5 @@
 'use client'
 
-import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -100,7 +99,7 @@ export function CustomerDataForm({
                           placeholder={field.placeholder || ''}
                           required={required}
                           value={customerData[field.field_name] || ''}
-                          onChange={(_e) => handleFieldChange(field.field_name, e.target.value)}
+                          onChange={(e) => handleFieldChange(field.field_name, e.target.value)}
                           className="mt-2"
                         />
                       ) : field.field_type === 'file' ? (
@@ -136,7 +135,7 @@ export function CustomerDataForm({
                           placeholder={field.placeholder || ''}
                           required={required}
                           value={customerData[field.field_name] || ''}
-                          onChange={(_e) => handleFieldChange(field.field_name, e.target.value)}
+                          onChange={(e) => handleFieldChange(field.field_name, e.target.value)}
                           className="mt-2"
                         />
                       )}

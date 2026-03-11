@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import type { Product } from '@/types/database'
@@ -285,7 +285,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
   }, [businessId, supabase])
 
   // load product->categories mapping
-  const loadProductCategoriesMap = async () => {
+  const loadProductCategoriesMap = useCallback(async () => {
     try {
       const res = await fetch(`/api/product-categories?business_id=${encodeURIComponent(businessId)}`)
       if (!res.ok) throw new Error('Error fetching product-categories')
@@ -302,7 +302,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
     } catch (_e) {
       console.error('Error loading product categories map', _e)
     }
-  }
+  }, [businessId])
 
   useEffect(() => { loadProductCategoriesMap() }, [businessId, loadProductCategoriesMap])
 
@@ -347,7 +347,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
         setStagedPositionsMap(map)
 
         // Apply ordering locally based on positions for this form
-        const updated = [...localProducts]
+        const updated = [...(products || [])]
         updated.sort((a, b) => {
           const ai = map[a.id] ?? a.order_index
           const bi = map[b.id] ?? b.order_index
@@ -361,7 +361,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
         console.error('Error fetching positions for form', _err)
       }
     })()
-  }, [selectedFormId, businessId, localProducts, products, supabase])
+  }, [selectedFormId, businessId, products, supabase])
 
   // Calcular paginación usando el estado local que se actualiza tras cambios
   const filteredProducts = useMemo(() => {

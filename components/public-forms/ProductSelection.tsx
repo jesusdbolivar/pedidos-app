@@ -148,7 +148,7 @@ export function ProductSelection({
       clearTimeout(timer)
       categoryChangeInProgress.current = false
     }
-  }, [selectedCategory])
+  }, [selectedCategory, categoryTotals, init, products.length, total])
 
   // fetch categories for this business
   useEffect(() => {
@@ -160,7 +160,7 @@ export function ProductSelection({
         const json = await res.json()
         if (mounted) setCategories(json.categories || [])
       } catch (_err) {
-        console.error('Error loading categories', err)
+        console.error('Error loading categories', _err)
       }
     })()
     return () => { mounted = false }
@@ -214,7 +214,7 @@ export function ProductSelection({
       isInitialMount.current = false
       doSearch('')
     }
-  }, [])
+  }, [doSearch])
 
   // hide the initial loading indicator when the hook finishes loading
   useEffect(() => {
@@ -241,7 +241,7 @@ export function ProductSelection({
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [hasMore, loading, loadMore])
+  }, [hasMore, loading, loadMore, localResults, products])
 
   const handleSearchChange = (value: string) => {
     const trimmed = value.trim()
@@ -482,7 +482,7 @@ export function ProductSelection({
                 <Input
                   placeholder="Buscar producto por nombre..."
                   value={search}
-                  onChange={(_e) => handleSearchChange(e.target.value)}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="bg-muted/30 border-0 focus-visible:ring-1 focus-visible:ring-primary/30"
                 />
                 {search && (
@@ -507,7 +507,7 @@ export function ProductSelection({
         {displayedProducts.length === 0 && search && !loading && (
           <div className="py-12 text-center text-muted-foreground">
           <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p>No se encontraron productos que coincidan con "{search}"</p>
+            <p>No se encontraron productos que coincidan con &quot;{search}&quot;</p>
           </div>
         )}
 
@@ -574,7 +574,7 @@ export function ProductSelection({
                               min="0"
                               placeholder="0"
                               value={quantity || ''}
-                              onChange={(_e) => handleQuantityChange(product.id, e.target.value)}
+                              onChange={(e) => handleQuantityChange(product.id, e.target.value)}
                               className="w-12 h-9 text-center border-0 border-x border-border bg-transparent rounded-none focus:outline-none focus:ring-0"
                               aria-label={`Cantidad de ${product.name}`}
                             />
@@ -593,7 +593,7 @@ export function ProductSelection({
                                 min="0"
                                 placeholder="0"
                                 value={quantity || ''}
-                                onChange={(_e) => handleQuantityChange(product.id, e.target.value)}
+                                onChange={(e) => handleQuantityChange(product.id, e.target.value)}
                                 className="w-12 h-9 text-center border-0 border-x border-border bg-transparent rounded-none focus:outline-none focus:ring-0"
                                 aria-label={`Cantidad de ${product.name}`}
                               />
@@ -653,11 +653,11 @@ export function ProductSelection({
                             <h3 className="text-base md:text-xl truncate">{product.name}</h3>
                           </div>
 
-                          <div className="flex-shrink-0 flex flex-col items-end gap-1" onClick={(_e) => e.stopPropagation()}>
+                          <div className="flex-shrink-0 flex flex-col items-end gap-1" onClick={(e) => e.stopPropagation()}>
                             <div className="inline-flex items-center gap-0.5 bg-black/30 rounded-md p-1">
                               <button
                                 type="button"
-                                onClick={(_e) => { e.stopPropagation(); decrementQuantity(product.id) }}
+                                onClick={(e) => { e.stopPropagation(); decrementQuantity(product.id) }}
                                 aria-label={`Disminuir cantidad de ${product.name}`}
                                 className="p-1 bg-transparent border border-white/30 rounded-md text-white flex items-center justify-center"
                               >
@@ -668,15 +668,15 @@ export function ProductSelection({
                                 type="number"
                                 min="0"
                                 value={quantity || ''}
-                                onChange={(_e) => handleQuantityChange(product.id, e.target.value)}
-                                onClick={(_e) => e.stopPropagation()}
+                                onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
                                 className="w-8 text-center bg-transparent text-white text-sm border-0 outline-none"
                                 aria-label={`Cantidad de ${product.name}`}
                               />
 
                               <button
                                 type="button"
-                                onClick={(_e) => { e.stopPropagation(); incrementQuantity(product.id) }}
+                                onClick={(e) => { e.stopPropagation(); incrementQuantity(product.id) }}
                                 aria-label={`Aumentar cantidad de ${product.name}`}
                                 className="p-1 bg-transparent border border-white/30 rounded-md text-white flex items-center justify-center"
                               >
@@ -690,7 +690,7 @@ export function ProductSelection({
                       {/* subtle enlarge icon */}
                       <button
                         type="button"
-                        onClick={(_e) => { e.stopPropagation(); setPreviewProduct(product); setIsPreviewOpen(true) }}
+                        onClick={(e) => { e.stopPropagation(); setPreviewProduct(product); setIsPreviewOpen(true) }}
                         className="absolute top-3 right-3 bg-black/30 rounded-full p-1"
                         aria-label={`Ampliar ${product.name}`}
                       >
@@ -780,7 +780,7 @@ export function ProductSelection({
                       <button
                         type="button"
                         className="mt-2 text-sm font-medium text-white/90 underline underline-offset-2"
-                        onClick={(_e) => { e.stopPropagation(); setIsDescriptionExpanded((v) => !v) }}
+                        onClick={(e) => { e.stopPropagation(); setIsDescriptionExpanded((v) => !v) }}
                         aria-expanded={isDescriptionExpanded}
                       >
                         {isDescriptionExpanded ? 'Mostrar menos' : 'Mostrar más'}

@@ -26,8 +26,8 @@ export async function GET(req: Request) {
     const effectiveStatus = getEffectiveStatus(form as any)
 
     return NextResponse.json({ status: effectiveStatus })
-  } catch (err) {
-    console.error('[check-form-status]', err)
+  } catch (_err) {
+    console.error('[check-form-status]', _err)
     return NextResponse.json({ error: 'Error interno' }, { status: 500 })
   }
 }

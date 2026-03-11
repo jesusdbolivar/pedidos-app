@@ -154,7 +154,7 @@ export function PromoImagesEditor({ formId, initialUrls = [], onChange }: PromoI
     })
   }
 
-  const hasErrors = Object.values(errors).some((_e) => _e !== '')
+  const hasErrors = Object.values(errors).some((e) => e !== '')
 
   useEffect(() => {
     const valid = urls.filter((u) => u.trim() !== '' && isValidInstagramEmbed(u))
@@ -210,7 +210,7 @@ export function PromoImagesEditor({ formId, initialUrls = [], onChange }: PromoI
               <Input
                 value={url}
                 placeholder='<blockquote class="instagram-media" ...'
-                onChange={(_e) => updateUrl(idx, _e.target.value)}
+                onChange={(e) => updateUrl(idx, e.target.value)}
                 className={`flex-1 ${errors[idx] ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
               />
               <Button variant="ghost" size="icon" onClick={() => removeUrl(idx)}>

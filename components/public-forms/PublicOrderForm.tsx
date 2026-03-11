@@ -378,7 +378,7 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
           orderNumber = result.orderNumber
         }
       } catch (_err) {
-        console.error('Error al enviar notificaciones:', err)
+        console.error('Error al enviar notificaciones:', _err)
       }
 
       // Enviar correo de confirmación al cliente si lo solicitó
@@ -407,7 +407,7 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
           }
         }
       } catch (_err) {
-        console.error('❌ [FORM] Error al enviar correo de confirmación:', err)
+        console.error('❌ [FORM] Error al enviar correo de confirmación:', _err)
         // No mostramos error al usuario, es opcional
       }
 
@@ -430,7 +430,7 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
       }
       router.push(`/f/${businessSlug}/${form.slug}/success?order=${orderNumber || orderId}`)
     } catch (_error) {
-      console.error('Error:', error)
+      console.error('Error:', _error)
       toast.error(_error instanceof Error ? _error.message : 'Error al enviar el pedido')
     } finally {
       setIsLoading(false)

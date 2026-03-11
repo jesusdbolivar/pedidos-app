@@ -47,7 +47,7 @@ if (process.env.WEB_PUSH_VAPID_PUBLIC && process.env.WEB_PUSH_VAPID_PRIVATE) {
       process.env.WEB_PUSH_VAPID_PRIVATE
     )
   } catch (_e) {
-    console.error('Error configurando VAPID:', e)
+    console.error('Error configurando VAPID:', _e)
   }
 }
 
@@ -92,7 +92,7 @@ export async function sendWebPushNotification(data: NotificationData) {
 
     return { success: true, results }
   } catch (_e) {
-    console.error('Error enviando web push:', e)
+    console.error('Error enviando web push:', _e)
     return { success: false, error: _e instanceof Error ? _e.message : 'Error' }
   }
 }
@@ -171,7 +171,7 @@ export async function sendTelegramNotification(data: NotificationData) {
 
       return { success: true }
     } catch (_error) {
-      console.error('Error Telegram (alert):', error)
+      console.error('Error Telegram (alert):', _error)
       return { success: false, error: _error instanceof Error ? _error.message : 'Error' }
     }
   }
@@ -252,7 +252,7 @@ ${productosDetalle}
 
     return { success: true }
   } catch (_error) {
-    console.error('Error Telegram:', error)
+    console.error('Error Telegram:', _error)
     return { success: false, error: _error instanceof Error ? _error.message : 'Error desconocido' }
   }
 }
@@ -331,7 +331,7 @@ export async function sendGoogleChatNotification(data: NotificationData) {
       if (!response.ok) throw new Error('Error al enviar alerta de Google Chat')
       return { success: true }
     } catch (_error) {
-      console.error('Error Google Chat (alert):', error)
+      console.error('Error Google Chat (alert):', _error)
       return { success: false, error: _error instanceof Error ? _error.message : 'Error' }
     }
   }
@@ -429,7 +429,7 @@ ${productosHtml}<br>
 
     return { success: true }
   } catch (_error) {
-    console.error('Error Google Chat:', error)
+    console.error('Error Google Chat:', _error)
     return { success: false, error: _error instanceof Error ? _error.message : 'Error desconocido' }
   }
 }

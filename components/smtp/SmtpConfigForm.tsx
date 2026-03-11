@@ -96,7 +96,7 @@ export default function SmtpConfigForm({
       router.refresh();
 
     } catch (_error) {
-      console.error('Error:', error);
+      console.error('Error:', _error);
       toast.error(_error instanceof Error ? _error.message : 'Error al guardar');
     } finally {
       setIsLoading(false);
@@ -138,7 +138,7 @@ export default function SmtpConfigForm({
       }
 
     } catch (_error) {
-      console.error('Error:', error);
+      console.error('Error:', _error);
       toast.error('Error al probar configuración');
     } finally {
       setIsTesting(false);

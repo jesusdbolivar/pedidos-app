@@ -128,9 +128,9 @@ export async function POST(request: NextRequest) {
     if (tenantId) {
       try {
         await sendThresholdAlerts(tenantId, notificationData as any)
-      } catch (e) {
+      } catch (_e) {
         // No bloquear el flujo principal si falla la alerta
-        console.error('Error enviando alerta de umbral:', e)
+        console.error('Error enviando alerta de umbral:', _e)
       }
     }
 

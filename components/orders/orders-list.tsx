@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -78,10 +78,52 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
       if (error) throw error
       return data
     } catch (_e) {
-      console.error('Error fetching full order:', e)
+      console.error('Error fetching full order:', _e)
       return null
     }
   }
+
+  const fetchOrders = useCallback(async (page = currentPage, size = pageSize) => {
+    try {
+      setIsRefreshing(true)
+      const formIds = (forms || []).map((f) => f.id)
+      if (formIds.length === 0) {
+        setOrderPage([])
+        setTotalCount(0)
+        return
+      }
+
+      let query = supabase
+        .from('orders')
+        .select(`
+          *,
+          form_template:form_templates(id, name, type, business_id, delivery_price, whatsapp_message_template),
+          items:order_items(*, product:products(name, image_urls, price_normal, price_wholesale))
+        `, { count: 'exact' })
+        .in('form_template_id', formIds)
+        .order('created_at', { ascending: false })
+        .range((page - 1) * size, page * size - 1)
+
+      const appliedForm = filterFormRef.current
+      const appliedStatus = filterStatusRef.current
+      if (appliedForm !== 'all') {
+        query = query.eq('form_template_id', appliedForm)
+      }
+      if (appliedStatus !== 'all') {
+        query = query.eq('status', appliedStatus)
+      }
+
+      const { data, error, count } = await query
+      if (error) throw error
+      setOrderPage(data || [])
+      setTotalCount(count || 0)
+    } catch (_e) {
+      console.error('Error fetching orders:', _e)
+      toast.error('Error al obtener pedidos')
+    } finally {
+      setIsRefreshing(false)
+    }
+  }, [forms, supabase, currentPage, pageSize])
 
   // initial load triggered by page/effects below
 
@@ -112,7 +154,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
             enabled = ff?.feature_realtime_enabled
           }
         } catch (_e) {
-          console.error('[OrdersList] error reading feature_flags:', e)
+          console.error('[OrdersList] error reading feature_flags:', _e)
         }
 
         // If tenant-level flag not found, fallback to system default
@@ -181,7 +223,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
           console.error('[OrdersList] Realtime subscribe error:', err)
         })
       } catch (_e) {
-        console.error('[OrdersList] Error setting up realtime:', e)
+        console.error('[OrdersList] Error setting up realtime:', _e)
       }
     }
 
@@ -191,7 +233,6 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
       mounted = false
       try {
         if (channel) {
-          // @ts-ignore
           channel.unsubscribe()
           supabase.removeChannel(channel)
         }
@@ -209,7 +250,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         retryTimersRef.current = []
       } catch {}
     }
-  }, [forms, businessId, supabase])
+  }, [forms, businessId, supabase, fetchOrders])
 
   const handleStatusChange = async (orderId: string, newStatus: string) => {
     try {
@@ -224,48 +265,6 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
       toast.success('Estado actualizado')
     } catch (_error) {
       toast.error('Error al actualizar estado')
-    }
-  }
-
-  const fetchOrders = async (page = currentPage, size = pageSize) => {
-    try {
-      setIsRefreshing(true)
-      const formIds = (forms || []).map((f) => f.id)
-      if (formIds.length === 0) {
-        setOrderPage([])
-        setTotalCount(0)
-        return
-      }
-
-      let query = supabase
-        .from('orders')
-        .select(`
-          *,
-          form_template:form_templates(id, name, type, business_id, delivery_price, whatsapp_message_template),
-          items:order_items(*, product:products(name, image_urls, price_normal, price_wholesale))
-        `, { count: 'exact' })
-        .in('form_template_id', formIds)
-        .order('created_at', { ascending: false })
-        .range((page - 1) * size, page * size - 1)
-
-      const appliedForm = filterFormRef.current
-      const appliedStatus = filterStatusRef.current
-      if (appliedForm !== 'all') {
-        query = query.eq('form_template_id', appliedForm)
-      }
-      if (appliedStatus !== 'all') {
-        query = query.eq('status', appliedStatus)
-      }
-
-      const { data, error, count } = await query
-      if (error) throw error
-      setOrderPage(data || [])
-      setTotalCount(count || 0)
-    } catch (_e) {
-      console.error('Error fetching orders:', e)
-      toast.error('Error al obtener pedidos')
-    } finally {
-      setIsRefreshing(false)
     }
   }
 
@@ -304,12 +303,12 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
   useEffect(() => {
     setCurrentPage(1)
     fetchOrders(1, pageSize)
-  }, [filterForm, filterStatus, pageSize])
+  }, [filterForm, filterStatus, pageSize, fetchOrders])
 
   // refetch when page changes
   useEffect(() => {
     fetchOrders(currentPage, pageSize)
-  }, [currentPage])
+  }, [currentPage, fetchOrders, pageSize])
 
   return (
     <>
@@ -415,7 +414,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
             >
               <CardContent className="p-3 sm:p-6 relative">
                 {/* Menú en esquina superior derecha */}
-                <div className="absolute top-2 sm:top-4 right-2 sm:right-4" onClick={(_e) => e.stopPropagation()}>
+                <div className="absolute top-2 sm:top-4 right-2 sm:right-4" onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="sm" className="h-8 w-8 sm:h-9 sm:w-9 p-0">
@@ -423,18 +422,18 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={async (_e) => { e.stopPropagation(); const full = await fetchFullOrder(order.id); setSelectedOrder(full || order); }}>
+                      <DropdownMenuItem onClick={async (e) => { e.stopPropagation(); const full = await fetchFullOrder(order.id); setSelectedOrder(full || order); }}>
                         <Eye className="mr-2 h-4 w-4" />
                         Ver Detalles
                       </DropdownMenuItem>
                       {order.payment_proof_url && (
-                        <DropdownMenuItem onClick={(_e) => { e.stopPropagation(); window.open(order.payment_proof_url, '_blank'); }}>
+                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); window.open(order.payment_proof_url, '_blank'); }}>
                           <ExternalLink className="mr-2 h-4 w-4" />
                           Ver Comprobante
                         </DropdownMenuItem>
                       )}
                       {order.gdrive_file_url && (
-                        <DropdownMenuItem onClick={(_e) => { e.stopPropagation(); window.open(order.gdrive_file_url, '_blank'); }}>
+                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); window.open(order.gdrive_file_url, '_blank'); }}>
                           <ExternalLink className="mr-2 h-4 w-4" />
                           Ver en Drive
                         </DropdownMenuItem>
@@ -454,7 +453,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                           target="_blank" 
                           rel="noopener noreferrer" 
                           className="hover:underline"
-                          onClick={(_e) => e.stopPropagation()}
+                          onClick={(e) => e.stopPropagation()}
                         >
                           #{order.order_number}
                         </Link>
@@ -522,7 +521,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                               size="icon"
                               className="h-8 w-8 sm:h-9 sm:w-9 text-muted-foreground bg-muted/10 hover:bg-muted"
                               title={`Forma de pago: ${paymentMethod}`}
-                              onClick={(_e) => e.stopPropagation()}
+                              onClick={(e) => e.stopPropagation()}
                             >
                               {pmLower === 'transferencia' ? (
                                 <SmartphoneNfc className="h-4 w-4" />
@@ -549,7 +548,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                               size="icon"
                               className="h-8 w-8 sm:h-9 sm:w-9 text-green-600 bg-green-50 hover:bg-green-100 hover:text-green-700"
                               title={`WhatsApp: ${whatsapp}`}
-                              onClick={(_e) => { e.stopPropagation(); window.open(`https://wa.me/57${whatsapp.replace(/\D/g, '')}?text=${whatsappMessage}`, '_blank'); }}
+                              onClick={(e) => { e.stopPropagation(); window.open(`https://wa.me/57${whatsapp.replace(/\D/g, '')}?text=${whatsappMessage}`, '_blank'); }}
                             >
                               <MessageCircle className="h-4 w-4" />
                             </Button>
@@ -561,7 +560,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                               size="icon"
                               className="h-8 w-8 sm:h-9 sm:w-9 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700"
                               title="Ver comprobante"
-                              onClick={(_e) => { e.stopPropagation(); window.open(order.payment_proof_url || order.gdrive_file_url, '_blank'); }}
+                              onClick={(e) => { e.stopPropagation(); window.open(order.payment_proof_url || order.gdrive_file_url, '_blank'); }}
                             >
                               <FileText className="h-4 w-4" />
                             </Button>
@@ -569,7 +568,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                         </div>
 
                         {/* Select de estado */}
-                        <div onClick={(_e) => e.stopPropagation()}>
+                        <div onClick={(e) => e.stopPropagation()}>
                           <Select
                             value={order.status}
                             onValueChange={(value) => handleStatusChange(order.id, value)}

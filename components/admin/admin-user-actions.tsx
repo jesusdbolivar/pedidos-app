@@ -328,7 +328,7 @@ export function AdminUserActions({ userId, email, isAdmin, authInfo }: AdminUser
               id="new-email"
               type="email"
               value={newEmail}
-              onChange={(_e) => setNewEmail(e.target.value)}
+              onChange={(e) => setNewEmail(e.target.value)}
               placeholder="nuevo@email.com"
               className="mt-2"
             />

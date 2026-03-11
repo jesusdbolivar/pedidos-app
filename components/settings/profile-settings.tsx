@@ -46,7 +46,7 @@ export function ProfileSettings({ user, tenant }: ProfileSettingsProps) {
       toast.success('Perfil actualizado correctamente')
       router.refresh()
     } catch (_error) {
-      console.error('Error updating profile:', error)
+      console.error('Error updating profile:', _error)
       toast.error('Error al actualizar perfil')
     } finally {
       setLoading(false)
@@ -83,7 +83,7 @@ export function ProfileSettings({ user, tenant }: ProfileSettingsProps) {
               id="name"
               type="text"
               value={name}
-              onChange={(_e) => setName(e.target.value)}
+              onChange={(e) => setName(e.target.value)}
               placeholder="Mi Empresa"
               required
             />
@@ -106,7 +106,7 @@ export function ProfileSettings({ user, tenant }: ProfileSettingsProps) {
               type="number"
               min={1}
               value={notificationThreshold}
-              onChange={(_e) => setNotificationThreshold(Number(e.target.value))}
+              onChange={(e) => setNotificationThreshold(Number(e.target.value))}
               placeholder="100"
               required
             />

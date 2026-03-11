@@ -46,7 +46,7 @@ export function RestoreTenantDialog({ tenant, open, onOpenChange }: RestoreTenan
       onOpenChange(false)
       router.refresh()
     } catch (_error) {
-      console.error('Error restoring tenant:', error)
+      console.error('Error restoring tenant:', _error)
       toast.error('Error al recuperar el usuario')
     } finally {
       setIsLoading(false)
