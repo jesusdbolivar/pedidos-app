@@ -51,7 +51,7 @@ export default function PublicFormHeader({ business, form, rawDescription, effec
   const isMobile = useSyncExternalStore(
     (onStoreChange) => {
       const mq = window.matchMedia('(max-width: 639px)')
-      const handler = (e: MediaQueryListEvent) => onStoreChange()
+      const handler = (_e: MediaQueryListEvent) => onStoreChange()
       mq.addEventListener('change', handler)
       return () => mq.removeEventListener('change', handler)
     },
@@ -88,7 +88,7 @@ export default function PublicFormHeader({ business, form, rawDescription, effec
         startTransition(() => {
           setSanitizedDescription(sanitized)
         })
-      } catch (e) {
+      } catch (_e) {
         startTransition(() => {
           setSanitizedDescription(null)
         })

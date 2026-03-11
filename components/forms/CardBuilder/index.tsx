@@ -64,7 +64,7 @@ const FONTS = [
   { name: 'Roboto (Neutra)', value: "'Roboto', sans-serif" },
 ]
 
-const DEFAULT_ELEMENTS: CardElement[] = [
+const DEFAULTeLEMENTS: CardElement[] = [
   { id: '1', type: 'IMAGE', x: 0, y: 0, width: 320, height: 420, content: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=320', bgColor: '#f3f4f6', borderWidth: 0, borderColor: '#000000', borderRadius: 0 },
   { id: '8', type: 'SHAPE', x: 0, y: 220, width: 320, height: 200, bgType: 'gradient', gradientColor1: '#000000', gradientOpacity1: 0, gradientColor2: '#000000', gradientOpacity2: 90, gradientDirection: 'to bottom', borderWidth: 0, borderRadius: 0 },
   { id: '2', type: 'NAME', x: 15, y: 290, width: 290, height: 30, content: 'POLVO DE HADAS ✨', fontSize: 22, color: '#ffffff', fontWeight: 'bold', fontFamily: 'inherit', bgType: 'solid', bgColor: 'transparent', bgOpacity: 0 },
@@ -592,7 +592,7 @@ export function CardBuilder({ formId, businessId, initialTemplate }: CardBuilder
 
   const [appMode, setAppMode] = useState<'EDITOR' | 'PREVIEW' | 'STORE'>('EDITOR')
   const [elements, setElements] = useState<CardElement[]>(
-    initialTemplate?.elements?.length ? initialTemplate.elements : DEFAULT_ELEMENTS
+    initialTemplate?.elements?.length ? initialTemplate.elements : DEFAULTeLEMENTS
   )
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [isPreview, setIsPreview] = useState(false)

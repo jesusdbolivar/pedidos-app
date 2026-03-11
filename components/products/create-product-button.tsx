@@ -104,10 +104,10 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
           setImagePreview(reader.result as string)
         }
         reader.readAsDataURL(compressedFile)
-      } catch (error) {
+      } catch (_error) {
         toast.dismiss()
         toast.error('Error al comprimir la imagen')
-        console.error(error)
+        console.error(_error)
       }
     }
   }
@@ -204,8 +204,8 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
         if (maxErr) throw maxErr
         const maxIndex = (maxRow as any)?.order_index
         nextOrderIndex = (maxIndex != null ? maxIndex + 1 : 0)
-      } catch (err) {
-        console.warn('Could not compute next order_index, falling back to null', err)
+      } catch (_err) {
+        console.warn('Could not compute next order_index, falling back to null', _err)
         nextOrderIndex = null
       }
 
@@ -229,8 +229,8 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
           const pairs = selectedCategoryIds.map(cid => ({ product_id: inserted.id, category_id: cid }))
           const { error: relErr } = await supabase.from('product_categories').upsert(pairs, { onConflict: 'product_id,category_id' })
           if (relErr) console.warn('Error assigning categories', relErr)
-        } catch (e) {
-          console.error('Error assigning categories', e)
+        } catch (_e) {
+          console.error('Error assigning categories', _e)
         }
       }
 
@@ -254,8 +254,8 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
       
       setOpen(false)
       router.refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al crear producto')
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : 'Error al crear producto')
     } finally {
       setIsLoading(false)
     }
@@ -324,8 +324,8 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
           setImageCount(count)
           setImageUploadLimit(limit)
           setAllowedImageDomains(domains)
-        } catch (e) {
-          console.error('Error loading image config', e)
+        } catch (_e) {
+          console.error('Error loading image config', _e)
           setImageCount(0)
           setImageUploadLimit(3)
           setAllowedImageDomains(['https://image2url.com'])
@@ -385,9 +385,12 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
                   <div className="flex items-center gap-4">
                     {imageUrlPreview ? (
                       <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                        <img
+                        <Image
                           src={imageUrlPreview}
                           alt="Imagen Preview"
+                          width={128}
+                          height={128}
+                          unoptimized
                           className="object-cover h-full w-full"
                           onError={() => {
                             setImageUrlPreview(null)
@@ -607,11 +610,11 @@ export function CreateProductButton({ businessId, canCreate, currentCount, maxCo
                                   setCategories(s => Array.from(new Map([...s, created].map(c => [c.id, c])).values()))
                                   setSelectedCategoryIds(s => Array.from(new Set([...s, created.id])))
                                   setCatQuery('')
-                                } catch (e) {
-                                  console.error('Error creating category', e)
-                                  toast.error(e instanceof Error ? e.message : 'Error creando categoría')
+                                } catch (_e) {
+                                  console.error('Error creating category', _e)
+                                  toast.error(_e instanceof Error ? _e.message : 'Error creando categoría')
                                 }
-                              }}>Crear "{catQuery}"</button>
+                              }}>Crear &quot;{catQuery}&quot;</button>
                             </div>
                           </div>
                         )

@@ -269,8 +269,8 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
       setIsEditing(false)
       setShowProductSearch(false)
       onOrderUpdated?.()
-    } catch (e: any) {
-      toast.error(e.message || 'Error al guardar cambios')
+    } catch (_e: any) {
+      toast.error(_e.message || 'Error al guardar cambios')
     } finally {
       setIsSaving(false)
     }
@@ -510,7 +510,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                             type="number"
                             min={1}
                             value={item.quantity}
-                            onChange={(e) => setQuantity(item.id, parseInt(e.target.value) || 1)}
+                            onChange={(_e) => setQuantity(item.id, parseInt(e.target.value) || 1)}
                             className="w-14 h-8 text-center text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                           />
                           <Button
@@ -557,7 +557,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                           ref={searchInputRef}
                           placeholder="Buscar producto..."
                           value={searchQuery}
-                          onChange={(e) => handleSearchChange(e.target.value)}
+                          onChange={(_e) => handleSearchChange(e.target.value)}
                           className="h-8 text-sm"
                         />
                         <Button
@@ -646,7 +646,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                               type="number"
                               min={0}
                               value={editDeliveryCost}
-                              onChange={(e) => {
+                              onChange={(_e) => {
                                 const val = parseInt(e.target.value) || 0
                                 setEditDeliveryCost(Math.max(0, val))
                               }}

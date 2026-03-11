@@ -67,8 +67,8 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
       try {
         const domains = await getAllowedImageDomains()
         setAllowedDomains(domains)
-      } catch (error) {
-        console.error('Error loading allowed domains:', error)
+      } catch (_error) {
+        console.error('Error loading allowed domains:', _error)
       }
     }
     loadAllowedDomains()
@@ -391,8 +391,8 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
       toast.success('Negocio actualizado exitosamente')
       onOpenChange(false)
       router.refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al actualizar negocio')
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : 'Error al actualizar negocio')
     } finally {
       setIsLoading(false)
     }
@@ -427,10 +427,10 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
             setImagePreview(reader.result as string)
           }
           reader.readAsDataURL(compressedFile)
-        } catch (error) {
+        } catch (_error) {
           toast.dismiss()
           toast.error('Error al comprimir la imagen')
-          console.error(error)
+          console.error(_error)
         }
       }
     }
@@ -464,10 +464,10 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
             setCoverPreview(reader.result as string)
           }
           reader.readAsDataURL(compressedFile)
-        } catch (error) {
+        } catch (_error) {
           toast.dismiss()
           toast.error('Error al comprimir la portada')
-          console.error(error)
+          console.error(_error)
         }
       }
     }
@@ -517,9 +517,12 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                     <div className="flex items-center gap-4">
                       {imageUrlPreview ? (
                         <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                          <img
+                          <Image
                             src={imageUrlPreview}
                             alt="Logo Preview"
+                            width={128}
+                            height={128}
+                            unoptimized
                             className="object-cover h-full w-full"
                             onError={() => {
                               setImageUrlPreview(null)
@@ -652,9 +655,12 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                     <div className="flex items-center gap-4">
                       {coverUrlPreview ? (
                         <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                          <img
+                          <Image
                             src={coverUrlPreview}
                             alt="Cover Preview"
+                            width={128}
+                            height={128}
+                            unoptimized
                             className="object-cover h-full w-full"
                             onError={() => {
                               setCoverUrlPreview(null)

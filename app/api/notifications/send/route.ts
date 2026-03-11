@@ -233,8 +233,8 @@ export async function POST(request: NextRequest) {
         email: emailResult,
       },
     })
-  } catch (error) {
-    console.error('Error en notificaciones:', error)
+  } catch (_error) {
+    console.error('Error en notificaciones:', _error)
     return NextResponse.json(
       { error: 'Error al enviar notificaciones' },
       { status: 500 }

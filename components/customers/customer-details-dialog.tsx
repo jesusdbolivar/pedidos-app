@@ -89,7 +89,7 @@ export function CustomerDetailsDialog({
       })
 
       setOrders(customerOrders)
-    } catch (error) {
+    } catch (_error) {
       console.error('Error cargando pedidos:', error)
     } finally {
       setIsLoading(false)

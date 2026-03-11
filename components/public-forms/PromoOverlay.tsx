@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client'
 
-import { useState, useEffect, useRef, memo } from 'react'
+import { useState, useEffect, useRef, memo, useCallback } from 'react'
 import Image from 'next/image'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ChevronLeft, ChevronRight, X, Loader2 } from 'lucide-react'
@@ -23,23 +23,23 @@ const HtmlSlide = memo(({ item }: { item: string }) => {
   const [scale, setScale] = useState(1)
 
   // Recalcula la escala para que el embed quepa sin scrollbars
-  const recalcScale = () => {
+  const recalcScale = useCallback(() => {
     if (!outerRef.current) return
     const availableW = outerRef.current.offsetWidth || window.innerWidth - 32
     const availableH = window.innerHeight * 0.88
     const scaleByW = availableW / INSTAGRAM_NATIVE_WIDTH
     const scaleByH = availableH / embedHeight
     setScale(Math.min(1, scaleByW, scaleByH))
-  }
+  }, [embedHeight])
 
   useEffect(() => {
     recalcScale()
-  }, [embedHeight])
+  }, [recalcScale])
 
   useEffect(() => {
     window.addEventListener('resize', recalcScale)
     return () => window.removeEventListener('resize', recalcScale)
-  }, [embedHeight])
+  }, [recalcScale])
 
   useEffect(() => {
     let isMounted = true
@@ -74,7 +74,7 @@ const HtmlSlide = memo(({ item }: { item: string }) => {
           if (win.instgrm?.Embeds?.process) {
             win.instgrm.Embeds.process()
           }
-        } catch (e) {}
+        } catch (_e) {}
       }, 100)
     }, 300)
 
@@ -99,7 +99,7 @@ const HtmlSlide = memo(({ item }: { item: string }) => {
             }
           }, 1000)
         }
-      } catch (err) {}
+      } catch (_err) {}
     }
     window.addEventListener('message', handleInstagramMessage)
 

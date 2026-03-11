@@ -35,7 +35,7 @@ export default function DonationSettings() {
       // notify other windows/components to refresh
       try { window.dispatchEvent(new Event('donation:changed')) } catch {}
       alert('Guardado')
-    } catch (err) {
+    } catch (_err) {
       console.error(err)
       alert('Error al guardar')
     } finally {
@@ -53,7 +53,7 @@ export default function DonationSettings() {
           <label className="block text-sm font-medium">Mensaje</label>
           <textarea
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(_e) => setValue(e.target.value)}
             className="w-full border rounded p-2 text-sm sm:text-base"
             rows={3}
           />
@@ -62,7 +62,7 @@ export default function DonationSettings() {
             <input
               type="checkbox"
               checked={visible}
-              onChange={(e) => setVisible(e.target.checked)}
+              onChange={(_e) => setVisible(e.target.checked)}
               className="w-4 h-4"
             />
             <span className="text-sm">Mostrar banner</span>

@@ -154,7 +154,7 @@ export function PromoImagesEditor({ formId, initialUrls = [], onChange }: PromoI
     })
   }
 
-  const hasErrors = Object.values(errors).some((e) => e !== '')
+  const hasErrors = Object.values(errors).some((_e) => _e !== '')
 
   useEffect(() => {
     const valid = urls.filter((u) => u.trim() !== '' && isValidInstagramEmbed(u))
@@ -185,8 +185,8 @@ export function PromoImagesEditor({ formId, initialUrls = [], onChange }: PromoI
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Error al guardar')
       toast.success('Imágenes promocionales actualizadas')
-    } catch (err: any) {
-      toast.error(err.message || 'Error al guardar')
+    } catch (_err: any) {
+      toast.error(_err.message || 'Error al guardar')
     } finally {
       setIsSaving(false)
     }
@@ -210,7 +210,7 @@ export function PromoImagesEditor({ formId, initialUrls = [], onChange }: PromoI
               <Input
                 value={url}
                 placeholder='<blockquote class="instagram-media" ...'
-                onChange={(e) => updateUrl(idx, e.target.value)}
+                onChange={(_e) => updateUrl(idx, _e.target.value)}
                 className={`flex-1 ${errors[idx] ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
               />
               <Button variant="ghost" size="icon" onClick={() => removeUrl(idx)}>

@@ -133,7 +133,7 @@ export function NotificationSettingsForm({
 
       toast.success('Configuración guardada')
       router.refresh()
-    } catch (error) {
+    } catch (_error) {
       toast.error('Error al guardar configuración')
     } finally {
       setIsLoading(false)
@@ -157,7 +157,7 @@ export function NotificationSettingsForm({
       } else {
         toast.error(result.error || 'Error al enviar notificación de prueba')
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error('Error al enviar notificación de prueba')
     } finally {
       setIsTesting(null)
@@ -206,7 +206,7 @@ export function NotificationSettingsForm({
           let respJson: any = null
           try {
             respJson = await resp.json()
-          } catch (err) {
+          } catch (_err) {
             const text = await resp.text().catch(() => '')
             console.error('Unsubscribe response not JSON:', resp.status, text)
           }
@@ -268,7 +268,7 @@ export function NotificationSettingsForm({
       let saveJson: any = null
       try {
         saveJson = await save.json()
-      } catch (err) {
+      } catch (_err) {
         const text = await save.text().catch(() => '')
         console.error('Subscribe response not JSON:', save.status, text)
       }
@@ -282,8 +282,8 @@ export function NotificationSettingsForm({
         toast.error('Error guardando suscripción push')
         // Si el servidor devolvió que no pudo guardar, podríamos eliminar la suscripción local
       }
-    } catch (e) {
-      console.error('Error al habilitar/gestionar push:', e)
+    } catch (_e) {
+      console.error('Error al habilitar/gestionar push:', _e)
       toast.error('Error al habilitar push')
     } finally {
       setIsPushEnabling(false)

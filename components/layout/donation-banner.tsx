@@ -54,7 +54,7 @@ export function DonationBanner({ defaultText }: DonationBannerProps) {
     try {
       const saved = localStorage.getItem('donation_banner_expanded')
       setExpanded(saved === 'true')
-    } catch (e) {
+    } catch (_e) {
       setExpanded(false)
     }
   }, [])
@@ -62,7 +62,7 @@ export function DonationBanner({ defaultText }: DonationBannerProps) {
   useEffect(() => {
     try {
       localStorage.setItem('donation_banner_expanded', expanded ? 'true' : 'false')
-    } catch (e) {
+    } catch (_e) {
       // ignore
     }
   }, [expanded])

@@ -820,10 +820,10 @@ export function ContactInfoSection({
                                 ...currentData,
                                 contact_payment_proof_name: compressedFile.name
                               })
-                            } catch (error) {
+                            } catch (_error) {
                               toast.dismiss()
                               toast.error('Error al comprimir la imagen')
-                              console.error(error)
+                              console.error(_error)
                             }
                           } else {
                             setPaymentProofFile(file)

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require('fs').promises
 const path = require('path')
 
@@ -34,7 +35,7 @@ async function processFile(file) {
 
   // 2) Replace any call to (typeof window === 'undefined' ? new URLSearchParams('') : new URLSearchParams(window.location.search)) with a safe URLSearchParams fallback
   const replacement = "(typeof window === 'undefined' ? new URLSearchParams('') : new URLSearchParams(window.location.search))"
-  updated = updated.split('(typeof window === 'undefined' ? new URLSearchParams('') : new URLSearchParams(window.location.search))').join(replacement)
+  updated = updated.split(`(typeof window === 'undefined' ? new URLSearchParams('') : new URLSearchParams(window.location.search))`).join(replacement)
 
   if (updated !== text) {
     await fs.writeFile(file, updated, 'utf8')

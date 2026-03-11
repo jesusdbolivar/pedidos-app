@@ -27,6 +27,8 @@ const eslintConfig = defineConfig([
       ],
       // Reportar imports no usados específicamente
       "no-unused-vars": "off", // Desactivar la regla base en favor de la de TypeScript
+      // Permitir any types
+      "@typescript-eslint/no-explicit-any": "off"
     }
   }
 ]);

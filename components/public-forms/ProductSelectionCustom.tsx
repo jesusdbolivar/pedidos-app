@@ -5,7 +5,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
@@ -222,44 +222,44 @@ export function ProductSelectionCustom({
   }
 
   // Search
-  const debouncedSearch = useRef(
-    debounce((term: string) => {
-      const trimmed = term.trim()
-      if (trimmed === '') {
-        setLocalResults(null)
-        setWaitingServer(true)
-        doSearch('')
-        return
-      }
+  const performSearch = useCallback((term: string) => {
+    const trimmed = term.trim()
+    if (trimmed === '') {
+      setLocalResults(null)
+      setWaitingServer(true)
+      doSearch('')
+      return
+    }
 
-      const list = productsRef.current || []
-      const q = trimmed.toLowerCase()
-      const activeCategoryId = selectedCategoryRef.current
+    const list = productsRef.current || []
+    const q = trimmed.toLowerCase()
+    const activeCategoryId = selectedCategoryRef.current
 
-      const matches = list.filter((p) => {
-        const matchesName = p.name.toLowerCase().includes(q)
-        const matchesCategory = !activeCategoryId || (p.category_ids && p.category_ids.includes(activeCategoryId))
-        return matchesName && matchesCategory
-      })
+    const matches = list.filter((p) => {
+      const matchesName = p.name.toLowerCase().includes(q)
+      const matchesCategory = !activeCategoryId || (p.category_ids && p.category_ids.includes(activeCategoryId))
+      return matchesName && matchesCategory
+    })
 
-      if (matches.length > 0) {
-        setLocalResults(matches)
-      } else {
-        if (hasMore) {
-          setLocalResults(null)
-        } else {
-          setLocalResults([])
-        }
-      }
-
+    if (matches.length > 0) {
+      setLocalResults(matches)
+    } else {
       if (hasMore) {
-        setWaitingServer(true)
-        doSearch(term)
+        setLocalResults(null)
       } else {
-        setWaitingServer(false)
+        setLocalResults([])
       }
-    }, 400)
-  ).current
+    }
+
+    if (hasMore) {
+      setWaitingServer(true)
+      doSearch(term)
+    } else {
+      setWaitingServer(false)
+    }
+  }, [doSearch, hasMore])
+
+  const debouncedSearch = useRef(debounce(performSearch, 400)).current
 
   useEffect(() => {
     if (!loading && waitingServer) {

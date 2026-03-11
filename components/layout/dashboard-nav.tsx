@@ -126,7 +126,7 @@ export function DashboardNav() {
       toast.success('Sesión cerrada')
       router.push('/login')
       router.refresh()
-    } catch (error) {
+    } catch (_error) {
       toast.error('Error al cerrar sesión')
     }
   }
@@ -250,7 +250,7 @@ export function DashboardNav() {
                       variant="ghost"
                       size="icon"
                       className="h-5 w-5"
-                      onClick={(e) => {
+                      onClick={(_e) => {
                         e.stopPropagation()
                         loadBusinesses()
                       }}

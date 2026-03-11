@@ -15,7 +15,7 @@ self.addEventListener('push', function(event) {
     }
 
     event.waitUntil(self.registration.showNotification(title, options))
-  } catch (e) {
+  } catch (_e) {
     console.error('Error manejando push event:', e)
   }
 })

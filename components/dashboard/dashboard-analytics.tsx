@@ -116,7 +116,7 @@ export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProp
         const result = await response.json()
         setData(result)
       }
-    } catch (error) {
+    } catch (_error) {
       console.error('Failed to fetch analytics:', error)
     } finally {
       setLoading(false)

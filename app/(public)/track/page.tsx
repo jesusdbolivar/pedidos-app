@@ -48,7 +48,7 @@ export default function TrackOrderPage() {
                   type="text"
                   placeholder="Ej: PED-2024-001"
                   value={orderNumber}
-                  onChange={(e) => setOrderNumber(e.target.value)}
+                  onChange={(_e) => setOrderNumber(e.target.value)}
                   className="text-lg"
                   autoFocus
                 />

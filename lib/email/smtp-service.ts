@@ -47,11 +47,11 @@ export async function sendEmail(
       messageId: info.messageId,
     };
 
-  } catch (error) {
+  } catch (_error) {
     console.error('Error enviando email:', error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Error desconocido',
+      error: _error instanceof Error ? _error.message : 'Error desconocido',
     };
   }
 }
@@ -102,12 +102,12 @@ export async function testSmtpConnection(
       };
     }
 
-  } catch (error) {
+  } catch (_error) {
     console.error('Error probando SMTP:', error);
     
     let errorMessage = 'Error desconocido';
-    if (error instanceof Error) {
-      errorMessage = error.message;
+    if (_error instanceof Error) {
+      errorMessage = _error.message;
     }
 
     return {

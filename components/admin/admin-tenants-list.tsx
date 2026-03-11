@@ -195,7 +195,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
       toast.success('Configuración actualizada')
       handleCloseDialog()
       router.refresh()
-    } catch (error) {
+    } catch (_error) {
       console.error('Full error:', JSON.stringify(error, null, 2))
       toast.error('Error al actualizar: ' + (error as any)?.message)
     } finally {
@@ -426,7 +426,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                   type="number"
                   min="1"
                   value={formData.max_businesses.toString()}
-                  onChange={(e) =>
+                  onChange={(_e) =>
                     setFormData({ ...formData, max_businesses: parseInt(e.target.value) || 0 })
                   }
                 />
@@ -441,7 +441,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                   type="number"
                   min="1"
                   value={formData.max_products_per_business.toString()}
-                  onChange={(e) =>
+                  onChange={(_e) =>
                     setFormData({
                       ...formData,
                       max_products_per_business: parseInt(e.target.value) || 0,
@@ -459,7 +459,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                   type="number"
                   min="1"
                   value={formData.max_forms_per_business.toString()}
-                  onChange={(e) =>
+                  onChange={(_e) =>
                     setFormData({
                       ...formData,
                       max_forms_per_business: parseInt(e.target.value) || 0,
@@ -477,7 +477,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                    type="number"
                    min="0"
                    value={formData.max_orders_per_month.toString()}
-                   onChange={(e) =>
+                   onChange={(_e) =>
                      setFormData({
                        ...formData,
                        max_orders_per_month: parseInt(e.target.value) || 0,
@@ -493,7 +493,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                   type="number"
                   min="0"
                   value={formData.additional_orders.toString()}
-                  onChange={(e) =>
+                  onChange={(_e) =>
                     setFormData({ ...formData, additional_orders: parseInt(e.target.value) || 0 })
                   }
                 />
@@ -509,7 +509,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                   type="number"
                   min="0"
                   value={formData.max_product_images.toString()}
-                  onChange={(e) =>
+                  onChange={(_e) =>
                     setFormData({
                       ...formData,
                       max_product_images: parseInt(e.target.value) || 0,
@@ -530,7 +530,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                   type="number"
                   min="0"
                   value={formData.max_business_images.toString()}
-                  onChange={(e) =>
+                  onChange={(_e) =>
                     setFormData({
                       ...formData,
                       max_business_images: parseInt(e.target.value) || 0,

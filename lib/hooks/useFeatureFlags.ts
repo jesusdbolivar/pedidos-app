@@ -26,8 +26,8 @@ export function useFeatureFlags(tenantId: string | null) {
 
         if (error) throw error
         setFeatures(data)
-      } catch (err) {
-        setError(err as Error)
+      } catch (_err) {
+        setError(_err as Error)
       } finally {
         setLoading(false)
       }

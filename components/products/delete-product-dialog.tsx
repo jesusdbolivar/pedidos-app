@@ -73,8 +73,8 @@ export function DeleteProductDialog({ product, open, onOpenChange }: DeleteProdu
       toast.success('Producto eliminado exitosamente')
       onOpenChange(false)
       router.refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al eliminar producto')
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : 'Error al eliminar producto')
     } finally {
       setIsLoading(false)
     }

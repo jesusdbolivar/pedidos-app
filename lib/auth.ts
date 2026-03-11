@@ -70,7 +70,7 @@ export async function signIn(email: string, password: string) {
           'Error verificando estado del usuario:',
           JSON.stringify(tenantError, Object.getOwnPropertyNames(tenantError))
         )
-      } catch (e) {
+      } catch (_e) {
         console.error('Error verificando estado del usuario (no serializable):', tenantError)
       }
     }

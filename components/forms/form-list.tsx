@@ -69,7 +69,7 @@ export function FormList({ forms, businessId, businessSlug }: FormListProps) {
 
       toast.success(form.is_active ? 'Formulario desactivado' : 'Formulario activado')
       router.refresh()
-    } catch (error) {
+    } catch (_error) {
       toast.error('Error al actualizar el formulario')
     }
   }
@@ -87,7 +87,7 @@ export function FormList({ forms, businessId, businessSlug }: FormListProps) {
 
       toast.success('Formulario eliminado')
       router.refresh()
-    } catch (error) {
+    } catch (_error) {
       toast.error('Error al eliminar el formulario')
     }
   }

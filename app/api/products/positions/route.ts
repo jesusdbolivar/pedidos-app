@@ -31,8 +31,8 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ positions: data || [] })
-  } catch (err) {
-    console.error('GET /api/products/positions error', err)
+  } catch (_err) {
+    console.error('GET /api/products/positions error', _err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }
@@ -202,8 +202,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, positions: savedPositions || [] })
-  } catch (err) {
-    console.error('POST /api/products/positions error', err)
+  } catch (_err) {
+    console.error('POST /api/products/positions error', _err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }

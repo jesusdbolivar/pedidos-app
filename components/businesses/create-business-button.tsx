@@ -62,8 +62,8 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
       try {
         const domains = await getAllowedImageDomains()
         setAllowedDomains(domains)
-      } catch (error) {
-        console.error('Error loading allowed domains:', error)
+      } catch (_error) {
+        console.error('Error loading allowed domains:', _error)
       }
     }
     loadAllowedDomains()
@@ -241,12 +241,12 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
       // Notificar a otros componentes (ej. sidebar) que la lista de negocios cambió
       try {
         window.dispatchEvent(new CustomEvent('businesses:changed'))
-      } catch (e) {
+      } catch (_e) {
         // no-op en entornos sin window
       }
       router.refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al crear negocio')
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : 'Error al crear negocio')
     } finally {
       setIsLoading(false)
     }
@@ -281,10 +281,10 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
           setImagePreview(reader.result as string)
         }
         reader.readAsDataURL(compressedFile)
-      } catch (error) {
+      } catch (_error) {
         toast.dismiss()
         toast.error('Error al comprimir la imagen')
-        console.error(error)
+        console.error(_error)
       }
     }
   }
@@ -318,10 +318,10 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
           setCoverPreview(reader.result as string)
         }
         reader.readAsDataURL(compressedFile)
-      } catch (error) {
+      } catch (_error) {
         toast.dismiss()
         toast.error('Error al comprimir la portada')
-        console.error(error)
+        console.error(_error)
       }
     }
   }
@@ -382,9 +382,12 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
                     <div className="flex items-center gap-4">
                       {imageUrlPreview ? (
                         <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                          <img
+                          <Image
                             src={imageUrlPreview}
                             alt="Logo Preview"
+                            width={128}
+                            height={128}
+                            unoptimized
                             className="object-cover h-full w-full"
                             onError={() => {
                               setImageUrlPreview(null)
@@ -507,9 +510,12 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
                     <div className="flex items-center gap-4">
                       {coverUrlPreview ? (
                         <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                          <img
+                          <Image
                             src={coverUrlPreview}
                             alt="Cover Preview"
+                            width={128}
+                            height={128}
+                            unoptimized
                             className="object-cover h-full w-full"
                             onError={() => {
                               setCoverUrlPreview(null)

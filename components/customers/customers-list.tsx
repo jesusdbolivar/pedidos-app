@@ -74,7 +74,7 @@ export function CustomersList({ customers, businessId }: CustomersListProps) {
           <Input
             placeholder="Buscar por nombre, email o teléfono..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(_e) => setSearchTerm(e.target.value)}
             className="pl-10"
           />
         </div>

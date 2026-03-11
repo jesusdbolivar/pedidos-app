@@ -524,8 +524,8 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
         router.push(`/dashboard/businesses/${businessId}/forms`)
         router.refresh()
       }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : `Error al ${isEditing ? 'actualizar' : 'crear'} formulario`)
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : `Error al ${isEditing ? 'actualizar' : 'crear'} formulario`)
     } finally {
       setIsLoading(false)
     }
@@ -975,7 +975,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                                           type="time"
                                           step="900"
                                           value={s?.start || ''}
-                                          onChange={(e) => updateDaySlot(key, idx, 'start', e.target.value)}
+                                          onChange={(_e) => updateDaySlot(key, idx, 'start', e.target.value)}
                                           disabled={!isActive}
                                           className="w-full"
                                         />
@@ -986,7 +986,7 @@ export function FormBuilder({ businessId, businessSlug, products, existingForm, 
                                           type="time"
                                           step="900"
                                           value={s?.end || ''}
-                                          onChange={(e) => updateDaySlot(key, idx, 'end', e.target.value)}
+                                          onChange={(_e) => updateDaySlot(key, idx, 'end', e.target.value)}
                                           disabled={!isActive}
                                           className="w-full"
                                         />

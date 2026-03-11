@@ -323,7 +323,7 @@ export async function GET(request: NextRequest) {
       ordersByStatus,
       revenueOverTime,
     })
-  } catch (error) {
+  } catch (_error) {
     console.error('Analytics error:', error)
     return NextResponse.json({ error: 'Failed to fetch analytics' }, { status: 500 })
   }

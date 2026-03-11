@@ -112,8 +112,8 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
           } else {
             setSelectedCategoryIds((assigned || []).map((r: any) => r.category_id))
           }
-        } catch (e) {
-          console.error('Error loading categories', e)
+        } catch (_e) {
+          console.error('Error loading categories', _e)
         }
       })()
       // Cargar formularios del negocio
@@ -125,8 +125,8 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
             .eq('business_id', businessId)
             .order('name')
           setForms((data as any) || [])
-        } catch (e) {
-          console.error('Error fetching forms', e)
+        } catch (_e) {
+          console.error('Error fetching forms', _e)
         }
       })()
       // Cargar conteo de imágenes y límite del negocio
@@ -140,8 +140,8 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
           setImageCount(count)
           setImageUploadLimit(limit)
           setAllowedImageDomains(domains)
-        } catch (e) {
-          console.error('Error loading image config', e)
+        } catch (_e) {
+          console.error('Error loading image config', _e)
           setImageCount(0)
           setImageUploadLimit(3)
           setAllowedImageDomains(['https://image2url.com'])
@@ -236,10 +236,10 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
           setImagePreview(reader.result as string)
         }
         reader.readAsDataURL(compressedFile)
-      } catch (error) {
+      } catch (_error) {
         toast.dismiss()
         toast.error('Error al comprimir la imagen')
-        console.error(error)
+        console.error(_error)
       }
     }
   }
@@ -402,17 +402,17 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
             }
           }
         }
-      } catch (e) {
-        console.error('Error syncing categories', e)
+      } catch (_e) {
+        console.error('Error syncing categories', _e)
       }
 
       toast.success('Producto actualizado exitosamente')
       // Notify parent to refresh mappings if needed
-      try { onSaved && onSaved() } catch (e) { /* ignore */ }
+      try { onSaved && onSaved() } catch (_e) { /* ignore */ }
       onOpenChange(false)
       router.refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al actualizar producto')
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : 'Error al actualizar producto')
     } finally {
       setIsLoading(false)
     }
@@ -683,11 +683,11 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                                  setCategories(s => Array.from(new Map([...s, created].map(c => [c.id, c])).values()))
                                  setSelectedCategoryIds(s => Array.from(new Set([...s, created.id])))
                                  setCatQuery('')
-                               } catch (e) {
-                                 console.error('Error creating category', e)
-                                 toast.error(e instanceof Error ? e.message : 'Error creando categoría')
+                               } catch (_e) {
+                                 console.error('Error creating category', _e)
+                                 toast.error(_e instanceof Error ? _e.message : 'Error creando categoría')
                                }
-                             }}>Crear "{catQuery}"</button>
+                             }}>Crear &quot;{catQuery}&quot;</button>
                            </div>
                          </div>
                        )
