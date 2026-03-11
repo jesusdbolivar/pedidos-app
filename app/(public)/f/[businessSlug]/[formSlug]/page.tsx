@@ -1,5 +1,4 @@
 import { createClient } from '@/lib/supabase/server'
-import DOMPurify from 'isomorphic-dompurify'
 import PublicFormHeader from '@/components/public-forms/PublicFormHeader'
 import { PublicOrderForm } from '@/components/public-forms/PublicOrderForm'
 import { PromoOverlay } from '@/components/public-forms/PromoOverlay'
@@ -87,20 +86,6 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
   const effectiveStatus = getEffectiveStatus(form as any)
   const isAutoClosedBySchedule = form.status === 'open' && (form as any).auto_close_by_schedule && effectiveStatus === 'closed'
 
-  // Sanitizar descripción en servidor para pasar al componente cliente
-  let sanitizedDescription: string | null = null
-  if (form.description) {
-    try {
-      sanitizedDescription = DOMPurify.sanitize(form.description as string, {
-        ALLOWED_TAGS: ['img','p','br','strong','em','b','i','u','ul','ol','li','a','h2','h3','h4','code','pre'],
-        ALLOWED_ATTR: ['href','target','rel', 'src', 'width', 'height', 'style', 'alt'],
-        ADD_ATTR: ['target'],
-      })
-    } catch (e) {
-      sanitizedDescription = null
-    }
-  }
-
   return (
       <div className="font-poppins min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 px-4">
         <div className="max-w-4xl mx-auto">
@@ -108,7 +93,6 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
             <PublicFormHeader
               business={business}
               form={form}
-              sanitizedDescription={sanitizedDescription}
               rawDescription={form.description}
               effectiveStatus={effectiveStatus}
             />

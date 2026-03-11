@@ -196,7 +196,7 @@ export function PromoImagesEditor({ formId, initialUrls = [], onChange }: PromoI
     <div className="mb-6 p-4 border rounded-lg bg-white">
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold mb-2">Contenido promocional</h2>
-        <Link href="" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+        <Link href="https://youtu.be/S7xLzbA2hmo?t=829" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
           <Youtube className="h-5 w-5 text-red-600" />
         </Link>
       </div>
