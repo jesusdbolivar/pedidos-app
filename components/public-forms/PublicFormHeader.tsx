@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { ChevronUp, ChevronDown, Pointer, Check, Motorbike, MapPin } from 'lucide-react'
+import DOMPurify from 'isomorphic-dompurify'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { getBusinessImageUrl } from '@/lib/supabase/storage-helpers'
