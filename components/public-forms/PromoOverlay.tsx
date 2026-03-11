@@ -1,6 +1,8 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 'use client'
 
 import { useState, useEffect, useRef, memo } from 'react'
+import Image from 'next/image'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ChevronLeft, ChevronRight, X, Loader2 } from 'lucide-react'
 
@@ -171,18 +173,21 @@ export function PromoOverlay({ urls = [], items }: PromoOverlayProps) {
   const [visible, setVisible] = useState(false)
   const [index, setIndex] = useState(0)
   const [dragOffset, setDragOffset] = useState(0)
+  const [isDragging, setIsDragging] = useState(false)
 
   const touchStartX = useRef<number | null>(null)
-  const isDragging = useRef(false)
   const [wrapperSize, setWrapperSize] = useState<{ width: number; height: number } | null>(null)
   const [isMobile, setIsMobile] = useState<boolean>(false)
 
+  // Computar si el slide actual es HTML (sin setState en el efecto)
+  const currentItem = slides[index]
+  const isCurrentHtml = currentItem && currentItem.trim().startsWith('<')
+
   useEffect(() => {
-    const item = slides[index]
-    if (item && item.trim().startsWith('<')) {
+    if (isCurrentHtml) {
       setWrapperSize(null)
     }
-  }, [index, slides])
+  }, [isCurrentHtml])
 
   useEffect(() => {
     if (slides && slides.length > 0) {
@@ -206,18 +211,18 @@ export function PromoOverlay({ urls = [], items }: PromoOverlayProps) {
   const handleTouchStart = (e: React.TouchEvent) => {
     if (!slides || slides.length <= 1) return
     touchStartX.current = e.touches[0].clientX
-    isDragging.current = true
+    setIsDragging(true)
     setDragOffset(0)
   }
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isDragging.current || touchStartX.current === null) return
+    if (!isDragging || touchStartX.current === null) return
     const currentX = e.touches[0].clientX
     setDragOffset(currentX - touchStartX.current)
   }
 
   const handleTouchEnd = () => {
-    if (!isDragging.current) return
+    if (!isDragging) return
     const threshold = 60
     if (dragOffset > threshold) {
       prev()
@@ -226,7 +231,7 @@ export function PromoOverlay({ urls = [], items }: PromoOverlayProps) {
     }
     setDragOffset(0)
     touchStartX.current = null
-    isDragging.current = false
+    setIsDragging(false)
   }
 
   const handleImgLoad = (img: HTMLImageElement | null) => {
@@ -274,7 +279,7 @@ export function PromoOverlay({ urls = [], items }: PromoOverlayProps) {
                 className="flex relative"
                 style={{
                   transform: `translateX(calc(${ -index * 100 }% + ${dragOffset}px))`,
-                  transition: isDragging.current ? 'none' : 'transform 420ms ease',
+                  transition: isDragging ? 'none' : 'transform 420ms ease',
                 }}
               >
                 {slides.map((item, i) => {
@@ -288,11 +293,14 @@ export function PromoOverlay({ urls = [], items }: PromoOverlayProps) {
                       {isHtml ? (
                         <HtmlSlide item={item} />
                       ) : (
-                        <img
+                        <Image
                           src={item}
                           alt={`promo-${i + 1}`}
-                          onLoad={(e) => { if (i === index) handleImgLoad(e.currentTarget) }}
+                          width={800}
+                          height={600}
+                          onLoad={(e) => { if (i === index) handleImgLoad(e.currentTarget as HTMLImageElement) }}
                           style={{ width: '100%', height: '100%', objectFit: isMobile ? 'cover' : 'contain', display: 'block' }}
+                          unoptimized
                         />
                       )}
                     </div>

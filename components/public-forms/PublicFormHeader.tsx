@@ -348,9 +348,9 @@ export default function PublicFormHeader({ business, form, rawDescription, effec
           <div className="sm:flex sm:items-end sm:gap-4 sm:px-6 sm:pb-5 sm:max-w-4xl sm:mx-auto">
             {/* Logo */}
             {business?.images?.logo && (
-              <div className="flex justify-center sm:justify-start sm:shrink-0 -mt-14 sm:-mt-90 relative z-10 px-4 sm:px-0">
+              <div className="flex justify-center sm:justify-start sm:shrink-0 -mt-12 sm:-mt-28 relative z-10 px-4 sm:px-0 w-full sm:w-auto">
                 <div className={`rounded-2xl p-1 ${hasCover ? 'bg-transparent' : 'bg-white'} `}>
-                  <div className={`${isMobile && hasCover ? 'w-[80px] border-2 border-white rounded-lg' : 'w-[76px] h-[76px]'} rounded-xl overflow-hidden sm:w-32 sm:h-32 border-2 relative`}>                  
+                  <div className={`${isMobile && hasCover ? 'w-[80px] h-[80px] border-4 border-white rounded-lg' : 'w-[76px] h-[76px]'} rounded-xl overflow-hidden sm:w-32 sm:h-32 border-2 relative`}>                  
                     {(() => {
                       const logoUrl = getBusinessImageUrl(business.images?.logo, business.updated_at)
                       return logoUrl ? (

@@ -351,7 +351,7 @@ export default function SmtpConfigForm({
                 {...form.register('smtp_from_name')}
               />
               <p className="text-xs text-muted-foreground">
-                Ej: "{businessName}" - Aparecerá como "{businessName} &lt;email@dominio.com&gt;"
+                Ej: &quot;{businessName}&quot; - Aparecerá como &quot;{businessName} &lt;email@dominio.com&gt;&quot;
               </p>
             </div>
 
