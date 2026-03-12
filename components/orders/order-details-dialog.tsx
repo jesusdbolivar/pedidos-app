@@ -17,6 +17,42 @@ import { OrderStatus } from '@/types/database'
 import { toast } from 'sonner'
 import { resolveProductImageUrl } from '@/lib/storage-utils'
 
+// ── Helper types and functions for snapshot fallback ──
+interface OrderItemWithSnapshot {
+  product_id: string | null
+  quantity: number
+  unit_price: number
+  subtotal: number
+  snapshot_product_name: string | null
+  snapshot_product_price: number | null
+  product: {
+    name: string
+    image_urls: string[] | null
+    price_normal: number
+    price_wholesale: number | null
+  } | null
+}
+
+// Nombre: usar snapshot si el producto fue eliminado
+function getItemDisplayName(item: OrderItemWithSnapshot): string {
+  return item.product?.name ?? item.snapshot_product_name ?? '[Producto eliminado]'
+}
+
+// Precio: siempre usar unit_price (precio al momento del pedido)
+function getItemDisplayPrice(item: OrderItemWithSnapshot): number {
+  return item.unit_price
+}
+
+// Imagen: solo mostrar si el producto existe; si fue eliminado, null
+function getItemDisplayImage(item: OrderItemWithSnapshot): string | null {
+  return item.product?.image_urls?.[0] ?? null
+}
+
+// Para saber si mostrar badge de "eliminado"
+function isProductDeleted(item: OrderItemWithSnapshot): boolean {
+  return item.product_id === null || item.product === null
+}
+
 interface EditItem {
   id: string
   product_id: string
@@ -91,8 +127,12 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
   const startEditing = () => {
     if (!order) return
     // Consolidate duplicate product_ids by summing quantities
+    // Skip items with deleted products (product_id null or product null)
     const consolidated = new Map<string, EditItem>()
     for (const item of order.items as any[]) {
+      // Skip if product was deleted
+      if (!item.product_id || !item.product) continue
+      
       const existing = consolidated.get(item.product_id)
       if (existing) {
         existing.quantity += item.quantity
@@ -416,33 +456,50 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                 /* ── View mode ── */
                 <>
                   <div className="space-y-3">
-                    {order.items.map((item: any) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between border-b pb-3 last:border-0"
-                      >
-                        <div className="flex items-center gap-3">
-                          {item.product.image_urls?.[0] && (
-                            <Image
-                              src={resolveProductImageUrl(item.product.image_urls[0])}
-                              alt={item.product.name}
-                              width={48}
-                              height={48}
-                              className="object-cover rounded"
-                            />
-                          )}
-                          <div>
-                            <p className="font-medium">{item.product.name}</p>
-                            <p className="text-sm text-muted-foreground">
-                              ${item.unit_price} x {item.quantity}
-                            </p>
+                    {order.items.map((item: any) => {
+                      const displayName = getItemDisplayName(item)
+                      const displayImage = getItemDisplayImage(item)
+                      const isDeleted = isProductDeleted(item)
+                      
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between border-b pb-3 last:border-0"
+                        >
+                          <div className="flex items-center gap-3">
+                            {displayImage ? (
+                              <Image
+                                src={resolveProductImageUrl(displayImage)}
+                                alt={displayName}
+                                width={48}
+                                height={48}
+                                className="object-cover rounded"
+                              />
+                            ) : (
+                              <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
+                                <span className="text-muted-foreground text-xs">—</span>
+                              </div>
+                            )}
+                            <div>
+                              <p className="font-medium">
+                                {displayName}
+                                {isDeleted && (
+                                  <span className="ml-2 text-xs text-muted-foreground">
+                                    (eliminado)
+                                  </span>
+                                )}
+                              </p>
+                              <p className="text-sm text-muted-foreground">
+                                ${item.unit_price} x {item.quantity}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-bold">${item.subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <p className="font-bold">${item.subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
-                        </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                   <div className="mt-4 pt-4 border-t space-y-1">
                     {(() => {

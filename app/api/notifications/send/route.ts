@@ -44,6 +44,8 @@ export async function POST(request: NextRequest) {
         form_template:form_templates(business_id, whatsapp_message_template, business:businesses(name, contact_email, contact_phone, tenant_id)),
         items:order_items(
           *,
+          snapshot_product_name,
+          snapshot_product_price,
           product:products(name)
         )
       `)
@@ -80,7 +82,7 @@ export async function POST(request: NextRequest) {
       deliveryDateRaw: order.delivery_date,
       deliveryDateType: order.delivery_date_type,
       products: order.items.map((item: any) => ({
-        name: item.product.name,
+        name: item.product?.name ?? item.snapshot_product_name ?? '[Producto]',
         quantity: item.quantity,
       })),
       costs: formData.costs,
@@ -169,7 +171,7 @@ export async function POST(request: NextRequest) {
               email: customerEmail,
             },
             products: order.items.map((item: any) => ({
-              name: item.product.name,
+              name: item.product?.name ?? item.snapshot_product_name ?? '[Producto]',
               quantity: item.quantity,
               unit_price: item.unit_price,
               subtotal: item.subtotal,

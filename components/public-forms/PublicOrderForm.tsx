@@ -356,6 +356,9 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
             quantity,
             unit_price: price || 0,
             subtotal: (price || 0) * quantity,
+            // Snapshot: copiar nombre y precio al momento del pedido
+            snapshot_product_name: product.name,
+            snapshot_product_price: price || 0,
           }
         })
 

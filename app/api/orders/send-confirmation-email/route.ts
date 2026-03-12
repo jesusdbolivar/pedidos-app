@@ -34,6 +34,8 @@ export async function POST(request: NextRequest) {
         ),
         order_items(
           *,
+          snapshot_product_name,
+          snapshot_product_price,
           product:products(*)
         )
       `)
@@ -129,7 +131,7 @@ export async function POST(request: NextRequest) {
         email: customerEmail,
       },
       products: order.order_items.map((item: any) => ({
-        name: item.product.name,
+        name: item.product?.name ?? item.snapshot_product_name ?? '[Producto]',
         quantity: item.quantity,
         unit_price: item.unit_price,
         subtotal: item.subtotal,

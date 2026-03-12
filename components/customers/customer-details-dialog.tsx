@@ -61,6 +61,8 @@ export function CustomerDetailsDialog({
           form_template:form_templates(name),
           items:order_items(
             *,
+            snapshot_product_name,
+            snapshot_product_price,
             product:products(name)
           )
         `)

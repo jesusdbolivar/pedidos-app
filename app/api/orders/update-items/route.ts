@@ -92,14 +92,33 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Error al eliminar items existentes: ' + deleteError.message }, { status: 500 })
     }
 
-    // ── Insert new items ──
-    const newItems = items.map((item) => ({
-      order_id: orderId,
-      product_id: item.product_id,
-      quantity: item.quantity,
-      unit_price: item.unit_price,
-      subtotal: item.unit_price * item.quantity,
-    }))
+    // ── Fetch product details for snapshot ──
+    const productIds = items.map(i => i.product_id)
+    const { data: products, error: productsError } = await adminDb
+      .from('products')
+      .select('id, name, price_normal')
+      .in('id', productIds)
+
+    if (productsError) {
+      return NextResponse.json({ error: 'Error al obtener productos: ' + productsError.message }, { status: 500 })
+    }
+
+    const productsMap = new Map(products?.map(p => [p.id, p]) || [])
+
+    // ── Insert new items with snapshot ──
+    const newItems = items.map((item) => {
+      const product = productsMap.get(item.product_id)
+      return {
+        order_id: orderId,
+        product_id: item.product_id,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        subtotal: item.unit_price * item.quantity,
+        // Snapshot: copiar nombre y precio al momento del pedido
+        snapshot_product_name: product?.name || '[Producto no encontrado]',
+        snapshot_product_price: item.unit_price,
+      }
+    })
 
     const { error: insertError } = await adminDb
       .from('order_items')

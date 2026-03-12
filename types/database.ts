@@ -292,10 +292,12 @@ export interface Order {
 export interface OrderItem {
   id: string
   order_id: string
-  product_id: string
+  product_id: string | null
   quantity: number
   unit_price: number
   subtotal: number
+  snapshot_product_name: string | null
+  snapshot_product_price: number | null
   created_at: string
 }
 

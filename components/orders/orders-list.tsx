@@ -70,7 +70,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         .select(`
           *,
           form_template:form_templates(id, name, type, business_id, delivery_price, whatsapp_message_template),
-          items:order_items(*, product:products(name, image_urls, price_normal, price_wholesale))
+          items:order_items(*, snapshot_product_name, snapshot_product_price, product:products(name, image_urls, price_normal, price_wholesale))
         `)
         .eq('id', orderId)
         .single()
@@ -98,7 +98,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         .select(`
           *,
           form_template:form_templates(id, name, type, business_id, delivery_price, whatsapp_message_template),
-          items:order_items(*, product:products(name, image_urls, price_normal, price_wholesale))
+          items:order_items(*, snapshot_product_name, snapshot_product_price, product:products(name, image_urls, price_normal, price_wholesale))
         `, { count: 'exact' })
         .in('form_template_id', formIds)
         .order('created_at', { ascending: false })
