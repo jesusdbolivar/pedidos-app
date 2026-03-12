@@ -148,7 +148,7 @@ export function ProductSelection({
       clearTimeout(timer)
       categoryChangeInProgress.current = false
     }
-  }, [selectedCategory])
+  }, [selectedCategory, categoryTotals, init, products.length, total])
 
   // fetch categories for this business
   useEffect(() => {
@@ -159,8 +159,8 @@ export function ProductSelection({
         if (!res.ok) throw new Error('Error fetching categories')
         const json = await res.json()
         if (mounted) setCategories(json.categories || [])
-      } catch (err) {
-        console.error('Error loading categories', err)
+      } catch (_err) {
+        console.error('Error loading categories', _err)
       }
     })()
     return () => { mounted = false }
@@ -214,7 +214,7 @@ export function ProductSelection({
       isInitialMount.current = false
       doSearch('')
     }
-  }, [])
+  }, [doSearch])
 
   // hide the initial loading indicator when the hook finishes loading
   useEffect(() => {
@@ -241,7 +241,7 @@ export function ProductSelection({
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [hasMore, loading, loadMore])
+  }, [hasMore, loading, loadMore, localResults, products])
 
   const handleSearchChange = (value: string) => {
     const trimmed = value.trim()
@@ -507,7 +507,7 @@ export function ProductSelection({
         {displayedProducts.length === 0 && search && !loading && (
           <div className="py-12 text-center text-muted-foreground">
           <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p>No se encontraron productos que coincidan con "{search}"</p>
+            <p>No se encontraron productos que coincidan con &quot;{search}&quot;</p>
           </div>
         )}
 

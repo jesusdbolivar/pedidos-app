@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Business } from '@/types/database'
@@ -22,7 +23,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { businessSchema, type BusinessFormData } from '@/lib/validations/business'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
-import { getAllowedImageDomains } from '@/lib/storage-utils'
+import { getAllowedImageDomains, extractStoragePath } from '@/lib/storage-utils'
 import Link from 'next/link'
 
 interface EditBusinessDialogProps {
@@ -66,8 +67,8 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
       try {
         const domains = await getAllowedImageDomains()
         setAllowedDomains(domains)
-      } catch (error) {
-        console.error('Error loading allowed domains:', error)
+      } catch (_error) {
+        console.error('Error loading allowed domains:', _error)
       }
     }
     loadAllowedDomains()
@@ -100,8 +101,9 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
     try {
       new URL(value)
 
-      // Validar que el dominio esté permitido
-      const isAllowed = allowedDomains.some(domain => value.startsWith(domain))
+      // Validar que el dominio esté permitido o sea del bucket de Supabase
+      const isFromSupabaseBucket = value.includes('/storage/v1/object/public/businesses/')
+      const isAllowed = isFromSupabaseBucket || allowedDomains.some(domain => value.startsWith(domain))
       if (!isAllowed) {
         const allowedDomainsText = allowedDomains.join(', ')
         setImageUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
@@ -130,8 +132,9 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
     try {
       new URL(value)
 
-      // Validar que el dominio esté permitido
-      const isAllowed = allowedDomains.some(domain => value.startsWith(domain))
+      // Validar que el dominio esté permitido o sea del bucket de Supabase
+      const isFromSupabaseBucket = value.includes('/storage/v1/object/public/businesses/')
+      const isAllowed = isFromSupabaseBucket || allowedDomains.some(domain => value.startsWith(domain))
       if (!isAllowed) {
         const allowedDomainsText = allowedDomains.join(', ')
         setCoverUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
@@ -239,7 +242,7 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
         setIsCoverReadOnly(false)
       }
     }
-  }, [business, reset, canUploadToStorage])
+  }, [business, reset, canUploadToStorage, supabase])
 
   const onSubmit = async (data: BusinessFormData) => {
     if (!business) return
@@ -281,7 +284,9 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
           if (currentLogoPath && !currentLogoPath.startsWith('http')) {
             await supabase.storage.from('businesses').remove([currentLogoPath])
           }
-          logoImagePath = imageUrl
+          // Si es del bucket de Supabase, extraer el path relativo; si no, usar la URL externa
+          const isFromSupabaseBucket = imageUrl.includes('/storage/v1/object/public/businesses/')
+          logoImagePath = isFromSupabaseBucket ? extractStoragePath(imageUrl, 'businesses') : imageUrl
         } else {
           if (currentLogoPath && !currentLogoPath.startsWith('http')) {
             await supabase.storage.from('businesses').remove([currentLogoPath])
@@ -319,7 +324,9 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
           if (currentCoverPath && !currentCoverPath.startsWith('http')) {
             await supabase.storage.from('businesses').remove([currentCoverPath])
           }
-          coverImagePath = coverUrl
+          // Si es del bucket de Supabase, extraer el path relativo; si no, usar la URL externa
+          const isFromSupabaseBucket = coverUrl.includes('/storage/v1/object/public/businesses/')
+          coverImagePath = isFromSupabaseBucket ? extractStoragePath(coverUrl, 'businesses') : coverUrl
         } else {
           if (currentCoverPath && !currentCoverPath.startsWith('http')) {
             await supabase.storage.from('businesses').remove([currentCoverPath])
@@ -390,8 +397,8 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
       toast.success('Negocio actualizado exitosamente')
       onOpenChange(false)
       router.refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al actualizar negocio')
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : 'Error al actualizar negocio')
     } finally {
       setIsLoading(false)
     }
@@ -426,10 +433,10 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
             setImagePreview(reader.result as string)
           }
           reader.readAsDataURL(compressedFile)
-        } catch (error) {
+        } catch (_error) {
           toast.dismiss()
           toast.error('Error al comprimir la imagen')
-          console.error(error)
+          console.error(_error)
         }
       }
     }
@@ -463,10 +470,10 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
             setCoverPreview(reader.result as string)
           }
           reader.readAsDataURL(compressedFile)
-        } catch (error) {
+        } catch (_error) {
           toast.dismiss()
           toast.error('Error al comprimir la portada')
-          console.error(error)
+          console.error(_error)
         }
       }
     }
@@ -516,9 +523,12 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                     <div className="flex items-center gap-4">
                       {imageUrlPreview ? (
                         <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                          <img
+                          <Image
                             src={imageUrlPreview}
                             alt="Logo Preview"
+                            width={128}
+                            height={128}
+                            unoptimized
                             className="object-cover h-full w-full"
                             onError={() => {
                               setImageUrlPreview(null)
@@ -580,7 +590,7 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                   <div className="flex items-center gap-4">
                     {imagePreview ? (
                       <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                        <img src={imagePreview} alt="Logo Preview" className="object-cover h-full w-full" />
+                        <Image src={imagePreview} alt="Logo Preview" width={128} height={128} className="object-cover h-full w-full" />
                         <Button
                           type="button"
                           variant="destructive"
@@ -651,9 +661,12 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                     <div className="flex items-center gap-4">
                       {coverUrlPreview ? (
                         <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                          <img
+                          <Image
                             src={coverUrlPreview}
                             alt="Cover Preview"
+                            width={128}
+                            height={128}
+                            unoptimized
                             className="object-cover h-full w-full"
                             onError={() => {
                               setCoverUrlPreview(null)
@@ -715,7 +728,7 @@ export function EditBusinessDialog({ business, open, onOpenChange, maxBusinessIm
                   <div className="flex items-center gap-4">
                     {coverPreview ? (
                       <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                        <img src={coverPreview} alt="Cover Preview" className="object-cover h-full w-full" />
+                        <Image src={coverPreview} alt="Cover Preview" width={300} height={150} className="object-cover h-full w-full" />
                         <Button
                           type="button"
                           variant="destructive"

@@ -42,8 +42,8 @@ export default function RegisterPage() {
       await signUp(data.email, data.password, data.name)
       setRegisteredEmail(data.email)
       toast.success('¡Cuenta creada! Revisa tu email para confirmar.')
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al crear cuenta')
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : 'Error al crear cuenta')
     } finally {
       setIsLoading(false)
     }

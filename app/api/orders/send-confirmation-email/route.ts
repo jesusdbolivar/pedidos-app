@@ -34,6 +34,8 @@ export async function POST(request: NextRequest) {
         ),
         order_items(
           *,
+          snapshot_product_name,
+          snapshot_product_price,
           product:products(*)
         )
       `)
@@ -129,7 +131,7 @@ export async function POST(request: NextRequest) {
         email: customerEmail,
       },
       products: order.order_items.map((item: any) => ({
-        name: item.product.name,
+        name: item.product?.name ?? item.snapshot_product_name ?? '[Producto]',
         quantity: item.quantity,
         unit_price: item.unit_price,
         subtotal: item.subtotal,
@@ -196,11 +198,11 @@ export async function POST(request: NextRequest) {
       messageId: result.messageId
     })
 
-  } catch (error) {
-    console.error('Error en send-confirmation-email:', error)
+  } catch (_error) {
+    console.error('Error en send-confirmation-email:', _error)
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : 'Error al enviar email',
+        error: _error instanceof Error ? _error.message : 'Error al enviar email',
         sent: false
       },
       { status: 500 }

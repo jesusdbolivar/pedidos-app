@@ -95,9 +95,9 @@ export default function SmtpConfigForm({
       toast.success('Configuración SMTP guardada correctamente');
       router.refresh();
 
-    } catch (error) {
-      console.error('Error:', error);
-      toast.error(error instanceof Error ? error.message : 'Error al guardar');
+    } catch (_error) {
+      console.error('Error:', _error);
+      toast.error(_error instanceof Error ? _error.message : 'Error al guardar');
     } finally {
       setIsLoading(false);
     }
@@ -137,8 +137,8 @@ export default function SmtpConfigForm({
         });
       }
 
-    } catch (error) {
-      console.error('Error:', error);
+    } catch (_error) {
+      console.error('Error:', _error);
       toast.error('Error al probar configuración');
     } finally {
       setIsTesting(false);
@@ -351,7 +351,7 @@ export default function SmtpConfigForm({
                 {...form.register('smtp_from_name')}
               />
               <p className="text-xs text-muted-foreground">
-                Ej: "{businessName}" - Aparecerá como "{businessName} &lt;email@dominio.com&gt;"
+                Ej: &quot;{businessName}&quot; - Aparecerá como &quot;{businessName} &lt;email@dominio.com&gt;&quot;
               </p>
             </div>
 

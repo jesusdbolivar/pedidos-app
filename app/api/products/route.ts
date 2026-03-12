@@ -171,8 +171,8 @@ export async function GET(request: NextRequest) {
       positions: positionsData || [],
       categoryTotals: categoryTotals || undefined
     })
-  } catch (err) {
-    console.error('GET /api/products error', err)
+  } catch (_err) {
+    console.error('GET /api/products error', _err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }

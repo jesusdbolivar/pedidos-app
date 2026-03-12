@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Error' }, { status: 500 })
+  } catch (_e) {
+    return NextResponse.json({ error: _e instanceof Error ? _e.message : 'Error' }, { status: 500 })
   }
 }

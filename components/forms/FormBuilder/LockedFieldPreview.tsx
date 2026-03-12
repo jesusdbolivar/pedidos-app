@@ -83,7 +83,7 @@ export function LockedFieldPreview({ field }: { field: any }) {
 
         {field.is_conditional && (
           <p className="text-xs text-blue-600">
-            ⓘ Este campo se muestra solo si se selecciona "Sí" en el campo anterior
+            ⓘ Este campo se muestra solo si se selecciona &quot;Sí&quot; en el campo anterior
           </p>
         )}
 

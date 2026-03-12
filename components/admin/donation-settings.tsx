@@ -35,8 +35,8 @@ export default function DonationSettings() {
       // notify other windows/components to refresh
       try { window.dispatchEvent(new Event('donation:changed')) } catch {}
       alert('Guardado')
-    } catch (err) {
-      console.error(err)
+    } catch (_err) {
+      console.error(_err)
       alert('Error al guardar')
     } finally {
       setSaving(false)

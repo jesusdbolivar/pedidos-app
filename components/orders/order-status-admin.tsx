@@ -77,8 +77,8 @@ export default function OrderStatusAdmin({ orderId, currentStatus }: Props) {
       } else {
         router.refresh()
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al actualizar estado')
+    } catch (_err) {
+      setError(_err instanceof Error ? _err.message : 'Error al actualizar estado')
     } finally {
       setLoading(false)
     }

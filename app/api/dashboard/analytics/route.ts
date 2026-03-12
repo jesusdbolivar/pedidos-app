@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
         order_type,
         created_at,
         form_templates(name, business_id),
-        order_items(product_id, quantity, unit_price, subtotal)
+        order_items(product_id, quantity, unit_price, subtotal, snapshot_product_name, snapshot_product_price)
       `,
         { count: 'exact' }
       )
@@ -223,34 +223,59 @@ export async function GET(request: NextRequest) {
       }))
       .sort((a, b) => b.revenue - a.revenue)
 
-    // Revenue by Product
+    // Revenue by Product - Grouped by normalized product name (uppercase)
+    // Uses snapshot_product_name for deleted products or when product_id is null
+    // First, collect all unique product_ids that still exist
+    const productIds = new Set<string>()
+    filteredOrders.forEach((order) => {
+      const items = order.order_items as any[]
+      items?.forEach((item) => {
+        if (item.product_id) {
+          productIds.add(item.product_id)
+        }
+      })
+    })
+
+    // Get product names for existing products
+    const { data: products } = await supabase
+      .from('products')
+      .select('id, name')
+      .in('id', Array.from(productIds))
+      .is('deleted_at', null)
+
+    const productMap = new Map(products?.map((p) => [p.id, p.name]) || [])
+
+    // Build revenue by normalized product name
     const productRevenue = new Map<string, any>()
     filteredOrders.forEach((order) => {
       const items = order.order_items as any[]
       items?.forEach((item) => {
-        const current = productRevenue.get(item.product_id) || {
-          productId: item.product_id,
+        // Get product name: from current product or from snapshot (if deleted)
+        let productName: string
+        if (item.product_id && productMap.has(item.product_id)) {
+          productName = productMap.get(item.product_id)!
+        } else {
+          // Product was deleted or doesn't exist, use snapshot
+          productName = item.snapshot_product_name || '[Producto eliminado]'
+        }
+
+        // Normalize to uppercase for grouping
+        const normalizedName = productName.toUpperCase().trim()
+
+        const current = productRevenue.get(normalizedName) || {
+          displayName: productName, // Keep original name for display (first occurrence)
           revenue: 0,
           quantity: 0,
         }
         current.revenue += item.subtotal || 0
         current.quantity += item.quantity || 0
-        productRevenue.set(item.product_id, current)
+        productRevenue.set(normalizedName, current)
       })
     })
 
-    // Get product names
-    const { data: products } = await supabase
-      .from('products')
-      .select('id, name')
-      .in('id', Array.from(productRevenue.keys()))
-      .is('deleted_at', null)
-
-    const productMap = new Map(products?.map((p) => [p.id, p.name]) || [])
-
     const revenueByProduct = Array.from(productRevenue.values())
       .map((item) => ({
-        name: productMap.get(item.productId) || 'Unknown',
+        name: item.displayName,
         revenue: Math.round(item.revenue * 100) / 100,
         quantity: item.quantity,
       }))
@@ -323,8 +348,8 @@ export async function GET(request: NextRequest) {
       ordersByStatus,
       revenueOverTime,
     })
-  } catch (error) {
-    console.error('Analytics error:', error)
+  } catch (_error) {
+    console.error('Analytics error:', _error)
     return NextResponse.json({ error: 'Failed to fetch analytics' }, { status: 500 })
   }
 }

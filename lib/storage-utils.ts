@@ -33,8 +33,10 @@ export function resolveProductImageUrl(pathOrUrl: string): string {
  * Ejemplo:
  *   "https://xxx.supabase.co/storage/v1/object/public/products/user/img.jpg"
  *   → "user/img.jpg"
+ *   "https://xxx.supabase.co/storage/v1/object/public/businesses/tenant/logo.jpg"
+ *   → "tenant/logo.jpg"
  */
-export function extractStoragePath(urlOrPath: string): string {
+export function extractStoragePath(urlOrPath: string, bucket: string = 'products'): string {
   if (!urlOrPath) return ''
 
   // Si no es una URL completa, asumir que ya es un path relativo
@@ -42,8 +44,8 @@ export function extractStoragePath(urlOrPath: string): string {
     return urlOrPath
   }
 
-  // Extraer la parte después de "/products/"
-  const marker = '/storage/v1/object/public/products/'
+  // Extraer la parte después de "/<bucket>/"
+  const marker = `/storage/v1/object/public/${bucket}/`
   const idx = urlOrPath.indexOf(marker)
   if (idx !== -1) {
     return urlOrPath.slice(idx + marker.length)

@@ -32,8 +32,8 @@ export async function PATCH(request: NextRequest) {
     }
 
     return NextResponse.json({ category: data })
-  } catch (err) {
-    console.error('PATCH /api/categories/[id] error', err)
+  } catch (_err) {
+    console.error('PATCH /api/categories/[id] error', _err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }
@@ -57,8 +57,8 @@ export async function DELETE(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (err) {
-    console.error('DELETE /api/categories/[id] error', err)
+  } catch (_err) {
+    console.error('DELETE /api/categories/[id] error', _err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }

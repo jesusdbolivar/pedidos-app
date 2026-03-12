@@ -135,11 +135,11 @@ export function useInfiniteProducts(options: {
         setHasMore(!!h)        
         // Update refs
         pageRef.current = pageToFetch
-        hasMoreRef.current = !!h      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') {
+        hasMoreRef.current = !!h      } catch (_err) {
+        if (_err instanceof DOMException && _err.name === 'AbortError') {
           // ignore cancellations
         } else {
-          console.error('useInfiniteProducts fetchPage error', err)
+          console.error('useInfiniteProducts fetchPage error', _err)
         }
       } finally {
         fetchingRef.current = false

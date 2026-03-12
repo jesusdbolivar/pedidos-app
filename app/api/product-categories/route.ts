@@ -27,8 +27,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (err) {
-    console.error('POST /api/product-categories error', err)
+  } catch (_err) {
+    console.error('POST /api/product-categories error', _err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }
@@ -57,8 +57,8 @@ export async function DELETE(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (err) {
-    console.error('DELETE /api/product-categories error', err)
+  } catch (_err) {
+    console.error('DELETE /api/product-categories error', _err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }
@@ -84,8 +84,8 @@ export async function GET(request: NextRequest) {
     // Normalize to simple pairs [{ product_id, category_id }]
     const pairs = (data || []).map((r: any) => ({ product_id: r.product_id, category_id: r.category_id }))
     return NextResponse.json({ pairs })
-  } catch (err) {
-    console.error('GET /api/product-categories error', err)
+  } catch (_err) {
+    console.error('GET /api/product-categories error', _err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }

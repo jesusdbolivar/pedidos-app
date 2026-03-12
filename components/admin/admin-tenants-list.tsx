@@ -171,6 +171,7 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
     }
     
     fetchFlags()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTenant])
 
   const handleOpenDialog = (tenant: Tenant) => {
@@ -195,9 +196,9 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
       toast.success('Configuración actualizada')
       handleCloseDialog()
       router.refresh()
-    } catch (error) {
-      console.error('Full error:', JSON.stringify(error, null, 2))
-      toast.error('Error al actualizar: ' + (error as any)?.message)
+    } catch (_error) {
+      console.error('Full error:', JSON.stringify(_error, null, 2))
+      toast.error('Error al actualizar: ' + (_error as any)?.message)
     } finally {
       setIsLoading(false)
     }

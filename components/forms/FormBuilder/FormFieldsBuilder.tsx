@@ -271,7 +271,7 @@ export function FormFieldsBuilder({ fields, setFields }: FormFieldsBuilderProps)
           <div className="text-center py-8 text-muted-foreground">
             <Plus className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p>No hay campos aún</p>
-            <p className="text-sm">Haz clic en "Agregar Campo" para empezar</p>
+            <p className="text-sm">Haz clic en &quot;Agregar Campo&quot; para empezar</p>
           </div>
         )}
 

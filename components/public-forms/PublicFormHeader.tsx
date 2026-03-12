@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useSyncExternalStore, useTransition } from 'react'
+import Image from 'next/image'
 import { ChevronUp, ChevronDown, Pointer, Check, Motorbike, MapPin } from 'lucide-react'
 import DOMPurify from 'isomorphic-dompurify'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -37,25 +38,45 @@ export default function PublicFormHeader({ business, form, rawDescription, effec
   const [open, setOpen] = useState(true)
   const [showLabel, setShowLabel] = useState(true)
   const [showPointer, setShowPointer] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false)
   const [infoDialogOpen, setInfoDialogOpen] = useState(false)
   const [descriptionOpen, setDescriptionOpen] = useState(true)
-  const [firstDescriptionLine, setFirstDescriptionLine] = useState<string | null>(null)
   const [sanitizedDescription, setSanitizedDescription] = useState<string | null>(null)
+  const [, startTransition] = useTransition()
 
   // Detectar si hay cover
   const hasCover = business?.images?.cover
 
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 639px)')
-    setIsMobile(mq.matches)
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches)
-    mq.addEventListener('change', handler)
-    return () => mq.removeEventListener('change', handler)
-  }, [])
+  // useSyncExternalStore para media queries evita "cascading renders"
+  const isMobile = useSyncExternalStore(
+    (onStoreChange) => {
+      const mq = window.matchMedia('(max-width: 639px)')
+      const handler = (_e: MediaQueryListEvent) => onStoreChange()
+      mq.addEventListener('change', handler)
+      return () => mq.removeEventListener('change', handler)
+    },
+    () => window.matchMedia('(max-width: 639px)').matches,
+    () => false
+  )
 
-  // Sanitizar descripción en el cliente
+  // Calcular firstDescriptionLine usando useMemo para evitar cascading renders
+  const firstDescriptionLine = useMemo(() => {
+    if (sanitizedDescription) {
+      const tempDiv = document.createElement('div')
+      tempDiv.innerHTML = sanitizedDescription
+      const firstP = tempDiv.querySelector('p')
+      if (firstP) {
+        const text = firstP.textContent || firstP.innerText || ''
+        return text.trim() || null
+      }
+    } else if (rawDescription) {
+      const firstLine = rawDescription.split('\n')[0].trim()
+      return firstLine || null
+    }
+    return null
+  }, [sanitizedDescription, rawDescription])
+
+  // Sanitizar descripción en el cliente usando useTransition para evitar cascading renders
   useEffect(() => {
     if (rawDescription) {
       try {
@@ -64,36 +85,16 @@ export default function PublicFormHeader({ business, form, rawDescription, effec
           ALLOWED_ATTR: ['href','target','rel', 'src', 'width', 'height', 'style', 'alt'],
           ADD_ATTR: ['target'],
         })
-        setSanitizedDescription(sanitized)
-      } catch (e) {
-        setSanitizedDescription(null)
+        startTransition(() => {
+          setSanitizedDescription(sanitized)
+        })
+      } catch (_e) {
+        startTransition(() => {
+          setSanitizedDescription(null)
+        })
       }
     }
   }, [rawDescription])
-
-  // Calcular firstDescriptionLine solo en el cliente para evitar problemas de hidratación
-  useEffect(() => {
-    const getFirstLine = (): string | null => {
-      if (sanitizedDescription) {
-        // Crear un div temporal para parsear el HTML
-        const tempDiv = document.createElement('div')
-        tempDiv.innerHTML = sanitizedDescription
-        // Buscar la primera etiqueta <p>
-        const firstP = tempDiv.querySelector('p')
-        if (firstP) {
-          const text = firstP.textContent || firstP.innerText || ''
-          return text.trim() || null
-        }
-      } else if (rawDescription) {
-        // Si es texto plano, tomar la primera línea
-        const firstLine = rawDescription.split('\n')[0].trim()
-        return firstLine || null
-      }
-      return null
-    }
-    
-    setFirstDescriptionLine(getFirstLine())
-  }, [sanitizedDescription, rawDescription])
 
   useEffect(() => {
     const t1 = setTimeout(() => setShowPointer(true), 1200)
@@ -325,8 +326,7 @@ export default function PublicFormHeader({ business, form, rawDescription, effec
             {(() => {
               const coverUrl = getBusinessImageUrl(business.images?.cover, business.updated_at)
               return coverUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={coverUrl} alt={business.name} className="w-full h-full object-cover" />
+                <Image src={coverUrl} alt={business.name} className="w-full h-full object-cover" fill sizes="(max-width: 640px) 100vw, 100%" />
               ) : (
                 <div className="w-full h-full bg-linear-to-br from-gray-200 to-gray-300" />
               )
@@ -348,20 +348,20 @@ export default function PublicFormHeader({ business, form, rawDescription, effec
           <div className="sm:flex sm:items-end sm:gap-4 sm:px-6 sm:pb-5 sm:max-w-4xl sm:mx-auto">
             {/* Logo */}
             {business?.images?.logo && (
-              <div className="flex justify-center sm:justify-start sm:shrink-0 -mt-14 sm:-mt-90 relative z-10 px-4 sm:px-0">
+              <div className="flex justify-center sm:justify-start sm:shrink-0 -mt-12 sm:-mt-28 relative z-10 px-4 sm:px-0 w-full sm:w-auto">
                 <div className={`rounded-2xl p-1 ${hasCover ? 'bg-transparent' : 'bg-white'} `}>
-                  <div className={`${isMobile && hasCover ? 'w-[80px] border-2 border-white rounded-lg' : 'w-[76px] h-[76px]'} rounded-xl overflow-hidden sm:w-32 sm:h-32 border-2`}>                  {(() => {
-                    const logoUrl = getBusinessImageUrl(business.images?.logo, business.updated_at)
-                    return logoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={logoUrl} alt={business.name} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full bg-linear-to-br from-gray-200 to-gray-300 flex items-center justify-center text-gray-400">
-                        <span className="text-xs font-medium">{business.name.charAt(0).toUpperCase()}</span>
-                      </div>
-                    )
-                  })()}
-                </div>
+                  <div className={`${isMobile && hasCover ? 'w-[80px] h-[80px] border-4 border-white rounded-lg' : 'w-[76px] h-[76px]'} rounded-xl overflow-hidden sm:w-32 sm:h-32 border-2 relative`}>                  
+                    {(() => {
+                      const logoUrl = getBusinessImageUrl(business.images?.logo, business.updated_at)
+                      return logoUrl ? (
+                        <Image src={logoUrl} alt={business.name} className="w-full h-full object-cover" fill sizes="(max-width: 640px) 80px, 128px" />
+                      ) : (
+                        <div className="w-full h-full bg-linear-to-br from-gray-200 to-gray-300 flex items-center justify-center text-gray-400">
+                          <span className="text-xs font-medium">{business.name.charAt(0).toUpperCase()}</span>
+                        </div>
+                      )
+                    })()}
+                  </div>
               </div>
             </div>
             )}
@@ -468,15 +468,14 @@ export default function PublicFormHeader({ business, form, rawDescription, effec
                         >
                           <div className="rounded-full p-0.5 bg-white shadow-sm">
                             <div
-                              className={`rounded-full overflow-hidden bg-gray-100 border border-gray-200 transition-all duration-300 ease-in-out ${
+                              className={`rounded-full overflow-hidden bg-gray-100 border border-gray-200 transition-all duration-300 ease-in-out relative ${
                                 open ? 'h-20 w-20 sm:h-24 sm:w-24' : 'h-8 w-8'
                               }`}
                             >
                               {(() => {
                                 const imageUrl = getBusinessImageUrl(business.images?.logo, business.updated_at)
                                 return imageUrl ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img src={imageUrl} alt={business.name} className="h-full w-full object-cover" />
+                                  <Image src={imageUrl} alt={business.name} className="h-full w-full object-cover" fill sizes="(max-width: 640px) 80px, 96px" />
                                 ) : (
                                   <div className="h-full w-full bg-linear-to-br from-gray-200 to-gray-300 flex items-center justify-center text-gray-400">
                                     <span className="text-xs font-medium">{business.name.charAt(0).toUpperCase()}</span>

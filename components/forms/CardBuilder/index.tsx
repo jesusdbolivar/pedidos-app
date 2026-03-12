@@ -4,6 +4,8 @@
 
 'use client'
 
+import Image from 'next/image'
+
 import { useState, useRef, useEffect } from 'react'
 import type { CustomCardTemplate, CardElement, CardElementType, CardTheme, Product } from '@/types/database'
 import { Button } from '@/components/ui/button'
@@ -62,7 +64,7 @@ const FONTS = [
   { name: 'Roboto (Neutra)', value: "'Roboto', sans-serif" },
 ]
 
-const DEFAULT_ELEMENTS: CardElement[] = [
+const DEFAULTeLEMENTS: CardElement[] = [
   { id: '1', type: 'IMAGE', x: 0, y: 0, width: 320, height: 420, content: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=320', bgColor: '#f3f4f6', borderWidth: 0, borderColor: '#000000', borderRadius: 0 },
   { id: '8', type: 'SHAPE', x: 0, y: 220, width: 320, height: 200, bgType: 'gradient', gradientColor1: '#000000', gradientOpacity1: 0, gradientColor2: '#000000', gradientOpacity2: 90, gradientDirection: 'to bottom', borderWidth: 0, borderRadius: 0 },
   { id: '2', type: 'NAME', x: 15, y: 290, width: 290, height: 30, content: 'POLVO DE HADAS ✨', fontSize: 22, color: '#ffffff', fontWeight: 'bold', fontFamily: 'inherit', bgType: 'solid', bgColor: 'transparent', bgOpacity: 0 },
@@ -354,8 +356,11 @@ function DraggableElement({
       const imgSrc = element.type === 'IMAGE' && editorProduct?.image_urls?.[0]
         ? resolveProductImageUrl(editorProduct.image_urls[0])
         : element.content
+      
+      if (!imgSrc) return null
+      
       return (
-        <img
+        <Image
           src={imgSrc}
           alt="img"
           className="w-full h-full object-cover pointer-events-none"
@@ -363,6 +368,8 @@ function DraggableElement({
             borderRadius: `${element.borderRadius || 0}px`,
             border: `${element.borderWidth || 0}px solid ${element.borderColor || 'transparent'}`,
           }}
+          fill
+          sizes="100%"
         />
       )
     }
@@ -541,9 +548,10 @@ function StoreProductCard({
         }
 
         if (el.type === 'IMAGE' || el.type === 'IMAGE_LINK') {
+          if (!finalContent) return <div key={el.id} style={{ ...style, backgroundColor: 'transparent', border: 'none' }}></div>
           return (
-            <div key={el.id} style={{ ...style, backgroundColor: 'transparent', border: 'none' }}>
-              <img src={finalContent} alt="img" className="w-full h-full object-cover" style={{ borderRadius: `${el.borderRadius || 0}px`, border: `${el.borderWidth || 0}px solid ${el.borderColor || 'transparent'}` }} />
+            <div key={el.id} style={{ ...style, backgroundColor: 'transparent', border: 'none', position: 'relative' }}>
+              <Image src={finalContent} alt="img" className="w-full h-full object-cover" style={{ borderRadius: `${el.borderRadius || 0}px`, border: `${el.borderWidth || 0}px solid ${el.borderColor || 'transparent'}` }} fill sizes="100%" />
             </div>
           )
         }
@@ -584,7 +592,7 @@ export function CardBuilder({ formId, businessId, initialTemplate }: CardBuilder
 
   const [appMode, setAppMode] = useState<'EDITOR' | 'PREVIEW' | 'STORE'>('EDITOR')
   const [elements, setElements] = useState<CardElement[]>(
-    initialTemplate?.elements?.length ? initialTemplate.elements : DEFAULT_ELEMENTS
+    initialTemplate?.elements?.length ? initialTemplate.elements : DEFAULTeLEMENTS
   )
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [isPreview, setIsPreview] = useState(false)

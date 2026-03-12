@@ -4,7 +4,8 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Link from '@tiptap/extension-link'
 import Underline from '@tiptap/extension-underline'
-import Image from '@tiptap/extension-image'
+import TiptapImage from '@tiptap/extension-image'
+import NextImage from 'next/image'
 import { Bold, Italic, Underline as UnderlineIcon, Link as LinkIcon, Image as ImageIcon, Smile } from 'lucide-react'
 import { Button } from './button'
 import { useState, useCallback, useRef, useEffect } from 'react'
@@ -76,7 +77,7 @@ export function RichTextEditor({ value = '', onChange }: RichTextEditorProps) {
           rel: 'noopener noreferrer',
         },
       }),
-      Image.configure({
+      TiptapImage.configure({
         inline: true,
         HTMLAttributes: {
           style: 'width: 16px; height: 16px; display: inline-block; vertical-align: middle;',
@@ -311,7 +312,7 @@ export function RichTextEditor({ value = '', onChange }: RichTextEditorProps) {
               {Object.entries(SOCIAL_MEDIA_ICONS).map(([key, icon]) => (
                 <SelectItem key={key} value={key}>
                   <div className="flex items-center gap-2">
-                    <img src={icon.url} alt={icon.name} className="w-4 h-4" />
+                    <NextImage src={icon.url} alt={icon.name} width={16} height={16} />
                     {icon.name}
                   </div>
                 </SelectItem>
@@ -332,7 +333,7 @@ export function RichTextEditor({ value = '', onChange }: RichTextEditorProps) {
               {Object.entries(PAYMENT_METHODS_ICONS).map(([key, icon]) => (
                 <SelectItem key={key} value={key}>
                   <div className="flex items-center gap-2">
-                    <img src={icon.url} alt={icon.name} className="w-4 h-4" />
+                    <NextImage src={icon.url} alt={icon.name} width={16} height={16} />
                     {icon.name}
                   </div>
                 </SelectItem>

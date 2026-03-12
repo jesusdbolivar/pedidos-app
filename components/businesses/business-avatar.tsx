@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import { Building2 } from 'lucide-react'
 import { getBusinessImageUrl } from '@/lib/supabase/storage-helpers'
 
@@ -29,14 +30,15 @@ export function BusinessAvatar({ logoPath, updatedAt, name, size = 'md' }: Busin
   }
 
   return (
-    <div className={`${sizeClasses[size]} rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden`}>
+    <div className={`${sizeClasses[size]} rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden relative`}>
       {imageUrl && !imageError ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
           src={imageUrl}
           alt={name}
           className="h-full w-full object-cover"
           onError={() => setImageError(true)}
+          fill
+          sizes={`${size === 'sm' ? '40px' : size === 'md' ? '48px' : '64px'}`}
         />
       ) : (
         <Building2 className={`${iconSizes[size]} text-primary`} />

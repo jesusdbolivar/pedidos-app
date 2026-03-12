@@ -10,6 +10,7 @@ export function LoadingIndicator() {
 
   useEffect(() => {
     // Resetear loading cuando cambia la ruta
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(false)
   }, [pathname])
 

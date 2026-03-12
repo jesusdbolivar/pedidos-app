@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import Image from 'next/image'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import type { Product } from '@/types/database'
@@ -62,9 +63,9 @@ function CategoryManager({ open, onOpenChange, categories, setCategories, loadPr
       setNewCatName('')
       await loadProductCategoriesMap()
       toast.success('Categoría creada')
-    } catch (e) {
-      console.error('Error creating category', e)
-      toast.error(e instanceof Error ? e.message : 'Error creando categoría')
+    } catch (_e) {
+      console.error('Error creating category', _e)
+      toast.error(_e instanceof Error ? _e.message : 'Error creando categoría')
     } finally { setModalLoading(false) }
   }
 
@@ -88,9 +89,9 @@ function CategoryManager({ open, onOpenChange, categories, setCategories, loadPr
       setEditingCatId(null)
       setEditingCatName('')
       toast.success('Categoría actualizada')
-    } catch (e) {
-      console.error('Error updating category', e)
-      toast.error(e instanceof Error ? e.message : 'Error actualizando categoría')
+    } catch (_e) {
+      console.error('Error updating category', _e)
+      toast.error(_e instanceof Error ? _e.message : 'Error actualizando categoría')
     } finally { setModalLoading(false) }
   }
 
@@ -104,9 +105,9 @@ function CategoryManager({ open, onOpenChange, categories, setCategories, loadPr
       setCategories(s => s.filter(c => c.id !== id))
       await loadProductCategoriesMap()
       toast.success('Categoría eliminada')
-    } catch (e) {
-      console.error('Error deleting category', e)
-      toast.error(e instanceof Error ? e.message : 'Error eliminando categoría')
+    } catch (_e) {
+      console.error('Error deleting category', _e)
+      toast.error(_e instanceof Error ? _e.message : 'Error eliminando categoría')
     } finally { setModalLoading(false) }
   }
 
@@ -266,8 +267,8 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
         })
         setFormsMap(map)
         setFormsList(list)
-      } catch (e) {
-        console.error('Error fetching forms for product list', e)
+      } catch (_e) {
+        console.error('Error fetching forms for product list', _e)
       }
     })()
     // load categories
@@ -277,14 +278,14 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
         if (!res.ok) throw new Error('Error fetching categories')
         const json = await res.json()
         setCategories(json.categories || [])
-      } catch (e) {
-        console.error('Error fetching categories', e)
+      } catch (_e) {
+        console.error('Error fetching categories', _e)
       }
     })()
-  }, [businessId])
+  }, [businessId, supabase])
 
   // load product->categories mapping
-  const loadProductCategoriesMap = async () => {
+  const loadProductCategoriesMap = useCallback(async () => {
     try {
       const res = await fetch(`/api/product-categories?business_id=${encodeURIComponent(businessId)}`)
       if (!res.ok) throw new Error('Error fetching product-categories')
@@ -298,12 +299,12 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
         map[prod].push(cid)
       })
       setProductCategoriesMap(map)
-    } catch (e) {
-      console.error('Error loading product categories map', e)
+    } catch (_e) {
+      console.error('Error loading product categories map', _e)
     }
-  }
+  }, [businessId])
 
-  useEffect(() => { loadProductCategoriesMap() }, [businessId])
+  useEffect(() => { loadProductCategoriesMap() }, [businessId, loadProductCategoriesMap])
 
   useEffect(() => {
     if (openCategoryManager) setModalOpen(true)
@@ -346,7 +347,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
         setStagedPositionsMap(map)
 
         // Apply ordering locally based on positions for this form
-        const updated = [...localProducts]
+        const updated = [...(products || [])]
         updated.sort((a, b) => {
           const ai = map[a.id] ?? a.order_index
           const bi = map[b.id] ?? b.order_index
@@ -356,11 +357,11 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
           return a.name.localeCompare(b.name)
         })
         setLocalProducts(updated)
-      } catch (err) {
-        console.error('Error fetching positions for form', err)
+      } catch (_err) {
+        console.error('Error fetching positions for form', _err)
       }
     })()
-  }, [selectedFormId, businessId])
+  }, [selectedFormId, businessId, products, supabase])
 
   // Calcular paginación usando el estado local que se actualiza tras cambios
   const filteredProducts = useMemo(() => {
@@ -473,9 +474,9 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
         router.refresh()
         toast.success('Posición actualizada')
       }
-    } catch (err) {
-      console.error('Error updating order_index', err)
-      toast.error(err instanceof Error ? err.message : 'Error actualizando posición')
+    } catch (_err) {
+      console.error('Error updating order_index', _err)
+      toast.error(_err instanceof Error ? _err.message : 'Error actualizando posición')
     } finally {
       setLoadingIds((s) => ({ ...s, [productId]: false }))
     }
@@ -563,9 +564,9 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
 
       router.refresh()
       toast.success('Posiciones guardadas')
-    } catch (err) {
-      console.error('Error saving positions', err)
-      toast.error(err instanceof Error ? err.message : 'Error guardando posiciones')
+    } catch (_err) {
+      console.error('Error saving positions', _err)
+      toast.error(_err instanceof Error ? _err.message : 'Error guardando posiciones')
     } finally {
       setSavingPositions(false)
     }
@@ -614,9 +615,9 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                 setSelectedIds([])
                 setAssignCategoryId(null)
                 router.refresh()
-              } catch (e) {
-                console.error('Error assigning categories', e)
-                toast.error(e instanceof Error ? e.message : 'Error asignando categoría')
+              } catch (_e) {
+                console.error('Error assigning categories', _e)
+                toast.error(_e instanceof Error ? _e.message : 'Error asignando categoría')
               }
             }}>Asignar categoría</Button>
           </div>
@@ -741,10 +742,12 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                     if (checked) setSelectedIds(s => Array.from(new Set([...s, product.id])))
                     else setSelectedIds(s => s.filter(id => id !== product.id))
                   }} onMouseDown={(e)=>e.preventDefault()} />
-                  <img
+                  <Image
                     src={resolveProductImageUrl(product.image_urls[0] ?? '')}
                     alt={product.name}
                     className="w-full h-full object-cover"
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
                   />
                 </div>
               ) : (
@@ -870,9 +873,12 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                     }} onMouseDown={(e)=>e.preventDefault()} />
                 {product.image_urls?.[0] ? (
                   <div className="h-32 w-32 flex-shrink-0 bg-slate-100 overflow-hidden">
-                    <img
+                    <Image
                       src={resolveProductImageUrl(product.image_urls[0] ?? '')}
                       alt={product.name}
+                      width={128}
+                      height={128}
+                      unoptimized
                       className="w-full h-full object-cover"
                     />
                   </div>

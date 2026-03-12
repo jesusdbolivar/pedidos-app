@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import type { FormTemplate } from '@/types/database'
 import { useRouter } from 'next/navigation'
@@ -25,7 +26,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { productSchema, type ProductFormData } from '@/lib/validations/product'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
-import { countBusinessProductImages, resolveProductImageUrl, getProductImageUploadLimit, getAllowedImageDomains } from '@/lib/storage-utils'
+import { countBusinessProductImages, resolveProductImageUrl, getProductImageUploadLimit, getAllowedImageDomains, extractStoragePath } from '@/lib/storage-utils'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -111,8 +112,8 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
           } else {
             setSelectedCategoryIds((assigned || []).map((r: any) => r.category_id))
           }
-        } catch (e) {
-          console.error('Error loading categories', e)
+        } catch (_e) {
+          console.error('Error loading categories', _e)
         }
       })()
       // Cargar formularios del negocio
@@ -124,8 +125,8 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
             .eq('business_id', businessId)
             .order('name')
           setForms((data as any) || [])
-        } catch (e) {
-          console.error('Error fetching forms', e)
+        } catch (_e) {
+          console.error('Error fetching forms', _e)
         }
       })()
       // Cargar conteo de imágenes y límite del negocio
@@ -139,8 +140,8 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
           setImageCount(count)
           setImageUploadLimit(limit)
           setAllowedImageDomains(domains)
-        } catch (e) {
-          console.error('Error loading image config', e)
+        } catch (_e) {
+          console.error('Error loading image config', _e)
           setImageCount(0)
           setImageUploadLimit(3)
           setAllowedImageDomains(['https://image2url.com'])
@@ -192,7 +193,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
       setImageMode('url')
       setIsImageReadOnly(false)
     }
-  }, [product, open, reset])
+  }, [product, open, reset, businessId, supabase])
 
   // Actualizar read-only cuando se cargan los límites de imágenes
   useEffect(() => {
@@ -202,7 +203,13 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
       if (!existingPath.startsWith('http')) {
         const canUpload = imageCount < imageUploadLimit
         setIsImageReadOnly(!canUpload)
+      } else {
+        // Si es URL externa, siempre permitir edición
+        setIsImageReadOnly(false)
       }
+    } else {
+      // Si no hay imagen existente, siempre permitir edición
+      setIsImageReadOnly(false)
     }
   }, [imageCount, imageUploadLimit, product, open])
 
@@ -235,10 +242,10 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
           setImagePreview(reader.result as string)
         }
         reader.readAsDataURL(compressedFile)
-      } catch (error) {
+      } catch (_error) {
         toast.dismiss()
         toast.error('Error al comprimir la imagen')
-        console.error(error)
+        console.error(_error)
       }
     }
   }
@@ -255,8 +262,9 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
     try {
       new URL(value)
       
-      // Validar que el dominio esté permitido
-      const isAllowed = allowedImageDomains.some(domain => value.startsWith(domain))
+      // Validar que el dominio esté permitido o sea del bucket de Supabase
+      const isFromSupabaseBucket = value.includes('/storage/v1/object/public/products/')
+      const isAllowed = isFromSupabaseBucket || allowedImageDomains.some(domain => value.startsWith(domain))
       if (!isAllowed) {
         const allowedDomainsText = allowedImageDomains.join(', ')
         setImageUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
@@ -292,34 +300,42 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
             throw new Error('La URL no es válida. Asegúrate de incluir https://')
           }
           
-          const isAllowed = allowedImageDomains.some(domain => imageUrl.startsWith(domain))
+          const isFromSupabaseBucket = imageUrl.includes('/storage/v1/object/public/products/')
+          const isAllowed = isFromSupabaseBucket || allowedImageDomains.some(domain => imageUrl.startsWith(domain))
           if (!isAllowed) {
             const allowedDomainsText = allowedImageDomains.join(', ')
             throw new Error(`Solo se permiten URLs de: ${allowedDomainsText}`)
           }
           
+          // Si es del bucket, extraer el path relativo antes de guardar
+          const imageToSave = isFromSupabaseBucket ? extractStoragePath(imageUrl.trim()) : imageUrl.trim()
+          
           // Si la imagen anterior era relativa (en bucket) y es diferente a la nueva URL, eliminarla
           const oldPath = product.image_urls?.[0]
-          if (oldPath && !oldPath.startsWith('http') && oldPath !== imageUrl.trim()) {
+          if (oldPath && !oldPath.startsWith('http') && oldPath !== imageToSave) {
             await supabase.storage.from('products').remove([oldPath])
           }
           
-          finalImageUrls = [imageUrl.trim()]
+          finalImageUrls = [imageToSave]
         } else if (imageUrlPreview) {
           // Validar la URL existente que viene de imageUrlPreview
-          const isAllowed = allowedImageDomains.some(domain => imageUrlPreview.startsWith(domain))
+          const isFromSupabaseBucket = imageUrlPreview.includes('/storage/v1/object/public/products/')
+          const isAllowed = isFromSupabaseBucket || allowedImageDomains.some(domain => imageUrlPreview.startsWith(domain))
           if (!isAllowed) {
             const allowedDomainsText = allowedImageDomains.join(', ')
             throw new Error(`Solo se permiten URLs de: ${allowedDomainsText}`)
           }
           
+          // Si es del bucket, extraer el path relativo antes de guardar
+          const imageToSave = isFromSupabaseBucket ? extractStoragePath(imageUrlPreview) : imageUrlPreview
+          
           // Si la imagen anterior era relativa (en bucket) y es diferente a la nueva URL, eliminarla
           const oldPath = product.image_urls?.[0]
-          if (oldPath && !oldPath.startsWith('http') && oldPath !== imageUrlPreview) {
+          if (oldPath && !oldPath.startsWith('http') && oldPath !== imageToSave) {
             await supabase.storage.from('products').remove([oldPath])
           }
           
-          finalImageUrls = [imageUrlPreview]
+          finalImageUrls = [imageToSave]
         } else {
           // Sin cambios o sin imagen
           finalImageUrls = product.image_urls ?? null
@@ -401,17 +417,17 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
             }
           }
         }
-      } catch (e) {
-        console.error('Error syncing categories', e)
+      } catch (_e) {
+        console.error('Error syncing categories', _e)
       }
 
       toast.success('Producto actualizado exitosamente')
       // Notify parent to refresh mappings if needed
-      try { onSaved && onSaved() } catch (e) { /* ignore */ }
+      try { onSaved?.() } catch (_e) { /* ignore */ }
       onOpenChange(false)
       router.refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al actualizar producto')
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : 'Error al actualizar producto')
     } finally {
       setIsLoading(false)
     }
@@ -435,14 +451,20 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                 <div className="flex rounded-md border overflow-hidden w-fit mb-4">
                   <button
                     type="button"
-                    onClick={() => setImageMode('url')}
+                    onClick={() => {
+                      setImageMode('url')
+                      setIsImageReadOnly(false)
+                    }}
                     className={imageMode === 'url' ? 'bg-primary text-primary-foreground px-3 py-1 text-sm' : 'px-3 py-1 text-sm hover:bg-accent'}
                   >
                     Pegar URL
                   </button>
                   <button
                     type="button"
-                    onClick={() => setImageMode('upload')}
+                    onClick={() => {
+                      setImageMode('upload')
+                      setIsImageReadOnly(false)
+                    }}
                     className={imageMode === 'upload' ? 'bg-primary text-primary-foreground px-3 py-1 text-sm' : 'px-3 py-1 text-sm hover:bg-accent'}
                   >
                     Subir archivo
@@ -455,9 +477,12 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                   <div className="flex items-center gap-4">
                     {imageUrlPreview || imagePreview ? (
                       <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                        <img
+                        <Image
                           src={imageUrlPreview || imagePreview || ''}
                           alt="Imagen Preview"
+                          width={128}
+                          height={128}
+                          unoptimized
                           className="object-cover h-full w-full"
                           onError={() => {
                             setImageUrlPreview(null)
@@ -474,6 +499,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                             setImageUrlPreview(null)
                             setImagePreview(null)
                             setImageUrlError(null)
+                            setIsImageReadOnly(false)
                           }}
                           disabled={isLoading}
                         >
@@ -519,7 +545,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                 <div className="flex items-center gap-4">
                   {imagePreview ? (
                     <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                      <img src={imagePreview} alt="Imagen Preview" className="object-cover h-full w-full" />
+                      <Image src={imagePreview} alt="Imagen Preview" width={128} height={128} className="object-cover h-full w-full" />
                       <Button
                         type="button"
                         variant="destructive"
@@ -528,6 +554,7 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                         onClick={() => {
                           setImageFile(null)
                           setImagePreview(null)
+                          setIsImageReadOnly(false)
                           const input = document.getElementById('product-image-edit') as HTMLInputElement
                           if (input) input.value = ''
                         }}
@@ -682,11 +709,11 @@ export function EditProductDialog({ product, businessId, open, onOpenChange, onS
                                  setCategories(s => Array.from(new Map([...s, created].map(c => [c.id, c])).values()))
                                  setSelectedCategoryIds(s => Array.from(new Set([...s, created.id])))
                                  setCatQuery('')
-                               } catch (e) {
-                                 console.error('Error creating category', e)
-                                 toast.error(e instanceof Error ? e.message : 'Error creando categoría')
+                               } catch (_e) {
+                                 console.error('Error creating category', _e)
+                                 toast.error(_e instanceof Error ? _e.message : 'Error creando categoría')
                                }
-                             }}>Crear "{catQuery}"</button>
+                             }}>Crear &quot;{catQuery}&quot;</button>
                            </div>
                          </div>
                        )

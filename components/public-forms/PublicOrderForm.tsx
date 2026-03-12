@@ -356,6 +356,9 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
             quantity,
             unit_price: price || 0,
             subtotal: (price || 0) * quantity,
+            // Snapshot: copiar nombre y precio al momento del pedido
+            snapshot_product_name: product.name,
+            snapshot_product_price: price || 0,
           }
         })
 
@@ -377,8 +380,8 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
         if (result.orderNumber) {
           orderNumber = result.orderNumber
         }
-      } catch (err) {
-        console.error('Error al enviar notificaciones:', err)
+      } catch (_err) {
+        console.error('Error al enviar notificaciones:', _err)
       }
 
       // Enviar correo de confirmación al cliente si lo solicitó
@@ -406,8 +409,8 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
             console.error('❌ Error SMTP:', emailResult.error)
           }
         }
-      } catch (err) {
-        console.error('❌ [FORM] Error al enviar correo de confirmación:', err)
+      } catch (_err) {
+        console.error('❌ [FORM] Error al enviar correo de confirmación:', _err)
         // No mostramos error al usuario, es opcional
       }
 
@@ -429,9 +432,9 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
         console.warn('No se encontró slug de negocio en form.business, usando fallback')
       }
       router.push(`/f/${businessSlug}/${form.slug}/success?order=${orderNumber || orderId}`)
-    } catch (error) {
-      console.error('Error:', error)
-      toast.error(error instanceof Error ? error.message : 'Error al enviar el pedido')
+    } catch (_error) {
+      console.error('Error:', _error)
+      toast.error(_error instanceof Error ? _error.message : 'Error al enviar el pedido')
     } finally {
       setIsLoading(false)
     }

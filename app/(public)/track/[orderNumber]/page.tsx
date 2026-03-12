@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import Image from 'next/image'
 import { getCurrentUser } from '@/lib/auth-server'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,32 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import OrderStatusAdmin from '@/components/orders/order-status-admin'
 import { resolveProductImageUrl } from '@/lib/storage-utils'
+
+// ── Helper functions for snapshot fallback ──
+interface OrderItemWithSnapshot {
+  product_id: string | null
+  quantity: number
+  unit_price: number
+  subtotal: number
+  snapshot_product_name: string | null
+  snapshot_product_price: number | null
+  product: {
+    name: string
+    image_urls: string[] | null
+  } | null
+}
+
+function getItemDisplayName(item: OrderItemWithSnapshot): string {
+  return item.product?.name ?? item.snapshot_product_name ?? '[Producto eliminado]'
+}
+
+function getItemDisplayImage(item: OrderItemWithSnapshot): string | null {
+  return item.product?.image_urls?.[0] ?? null
+}
+
+function isProductDeleted(item: OrderItemWithSnapshot): boolean {
+  return item.product_id === null || item.product === null
+}
 
 interface PageProps {
   params: Promise<{ orderNumber: string }>
@@ -33,6 +60,8 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
       ),
       items:order_items(
         *,
+        snapshot_product_name,
+        snapshot_product_price,
         product:products(
           name,
           image_urls
@@ -56,12 +85,12 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
             <p className="text-gray-600 mb-4">
               No pudimos encontrar un pedido con el número <strong>{orderNumber}</strong>
             </p>
-            <a
+            <Link
               href="/track"
               className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
             >
               Volver a buscar
-            </a>
+            </Link>
           </CardContent>
         </Card>
       </div>
@@ -133,28 +162,45 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {order.items?.map((item: any) => (
-                  <div key={item.id} className="flex items-center gap-4 pb-4 border-b last:border-0">
-                    {item.product?.image_urls?.[0] && (
-                      <img
-                        src={resolveProductImageUrl(item.product.image_urls[0])}
-                        alt={item.product.name}
-                        className="w-16 h-16 object-cover rounded-lg"
-                      />
-                    )}
-                    <div className="flex-1">
-                      <p className="font-medium text-gray-900">
-                        {item.product?.name || 'Producto'}
-                      </p>
-                      <p className="text-sm text-gray-500">
-                        Cantidad: {item.quantity} × ${item.unit_price.toLocaleString('es-CO')}
+                {order.items?.map((item: any) => {
+                  const displayName = getItemDisplayName(item)
+                  const displayImage = getItemDisplayImage(item)
+                  const isDeleted = isProductDeleted(item)
+                  
+                  return (
+                    <div key={item.id} className="flex items-center gap-4 pb-4 border-b last:border-0">
+                      {displayImage ? (
+                        <Image
+                          src={resolveProductImageUrl(displayImage)}
+                          alt={displayName}
+                          width={64}
+                          height={64}
+                          className="object-cover rounded-lg"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center">
+                          <span className="text-muted-foreground text-xs">—</span>
+                        </div>
+                      )}
+                      <div className="flex-1">
+                        <p className="font-medium text-gray-900">
+                          {displayName}
+                          {isDeleted && (
+                            <span className="ml-2 text-xs text-muted-foreground">
+                              (eliminado)
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-sm text-gray-500">
+                          Cantidad: {item.quantity} × ${item.unit_price.toLocaleString('es-CO')}
+                        </p>
+                      </div>
+                      <p className="font-semibold text-gray-900">
+                        ${item.subtotal.toLocaleString('es-CO')}
                       </p>
                     </div>
-                    <p className="font-semibold text-gray-900">
-                      ${item.subtotal.toLocaleString('es-CO')}
-                    </p>
-                  </div>
-                ))}
+                  )
+                })}
                 
                 {/* Subtotales y costos */}
                 <div className="space-y-2 pt-4 border-t">

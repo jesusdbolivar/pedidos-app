@@ -73,8 +73,8 @@ export function DeleteProductDialog({ product, open, onOpenChange }: DeleteProdu
       toast.success('Producto eliminado exitosamente')
       onOpenChange(false)
       router.refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al eliminar producto')
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : 'Error al eliminar producto')
     } finally {
       setIsLoading(false)
     }
@@ -88,6 +88,9 @@ export function DeleteProductDialog({ product, open, onOpenChange }: DeleteProdu
           <DialogDescription>
             <span className="text-red-600">Esta acción no se puede deshacer.</span> El producto <strong>{product?.name}</strong> se eliminará permanentemente del sistema junto con su imagen (si tiene). Si lo deseas, primero puedes cerrar este cuadro y editar el producto.
           </DialogDescription>
+          <p className="text-sm text-muted-foreground mt-2">
+            Las órdenes existentes con este producto conservarán su nombre y precio en el historial.
+          </p>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>

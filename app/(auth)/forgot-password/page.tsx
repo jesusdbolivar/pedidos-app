@@ -37,7 +37,7 @@ export default function ForgotPasswordPage() {
       } else {
         toast.success('Revisa tu correo para restablecer la contraseña')
       }
-    } catch (e) {
+    } catch (_e) {
       toast.error('Error al solicitar restablecimiento')
     } finally {
       setIsLoading(false)

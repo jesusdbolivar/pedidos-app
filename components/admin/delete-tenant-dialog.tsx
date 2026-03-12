@@ -45,8 +45,8 @@ export function DeleteTenantDialog({ tenant, open, onOpenChange }: DeleteTenantD
       toast.success('Usuario desactivado correctamente')
       onOpenChange(false)
       router.refresh()
-    } catch (error) {
-      console.error('Error deleting tenant:', error)
+    } catch (_error) {
+      console.error('Error deleting tenant:', _error)
       toast.error('Error al desactivar el usuario')
     } finally {
       setIsLoading(false)

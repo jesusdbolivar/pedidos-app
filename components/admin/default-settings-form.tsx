@@ -28,10 +28,6 @@ interface DefaultSettings {
   feature_multiple_businesses: boolean
 }
 
-interface DefaultSettingsWithImageDomains extends DefaultSettings {
-  allowed_image_domains?: string[] | string
-}
-
 interface DefaultSettingsFormProps {
   initialSettings: DefaultSettings
   initialImageDomains?: string[]
@@ -102,9 +98,9 @@ export function DefaultSettingsForm({ initialSettings, initialImageDomains = ['h
 
       toast.success('Configuración actualizada exitosamente')
       router.refresh()
-    } catch (error) {
-      console.error('Error completo:', error)
-      toast.error(error instanceof Error ? error.message : 'Error al actualizar configuración')
+    } catch (_error) {
+      console.error('Error completo:', _error)
+      toast.error(_error instanceof Error ? _error.message : 'Error al actualizar configuración')
     } finally {
       setIsLoading(false)
     }

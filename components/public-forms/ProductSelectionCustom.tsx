@@ -4,7 +4,8 @@
 
 'use client'
 
-import { useState, useEffect, useRef, useMemo } from 'react'
+import Image from 'next/image'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
@@ -99,6 +100,7 @@ export function ProductSelectionCustom({
 
   useEffect(() => {
     if (!started) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setStarted(true)
       init()
     }
@@ -157,10 +159,11 @@ export function ProductSelectionCustom({
       clearTimeout(timer)
       categoryChangeInProgress.current = false
     }
-  }, [selectedCategory])
+  }, [selectedCategory, categoryTotals, init, total, products.length])
 
   useEffect(() => {
     if (products.length > 0 || !loading) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setInitialLoading(false)
     }
     productsRef.current = products
@@ -190,6 +193,7 @@ export function ProductSelectionCustom({
 
   useEffect(() => {
     if (!isPreviewOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsDescriptionExpanded(false)
       setShowOnlyImage(false)
     }
@@ -221,47 +225,55 @@ export function ProductSelectionCustom({
   }
 
   // Search
-  const debouncedSearch = useRef(
-    debounce((term: string) => {
-      const trimmed = term.trim()
-      if (trimmed === '') {
-        setLocalResults(null)
-        setWaitingServer(true)
-        doSearch('')
-        return
-      }
+  const performSearch = useCallback((term: string) => {
+    const trimmed = term.trim()
+    if (trimmed === '') {
+      setLocalResults(null)
+      setWaitingServer(true)
+      doSearch('')
+      return
+    }
 
-      const list = productsRef.current || []
-      const q = trimmed.toLowerCase()
-      const activeCategoryId = selectedCategoryRef.current
+    const list = productsRef.current || []
+    const q = trimmed.toLowerCase()
+    const activeCategoryId = selectedCategoryRef.current
 
-      const matches = list.filter((p) => {
-        const matchesName = p.name.toLowerCase().includes(q)
-        const matchesCategory = !activeCategoryId || (p.category_ids && p.category_ids.includes(activeCategoryId))
-        return matchesName && matchesCategory
-      })
+    const matches = list.filter((p) => {
+      const matchesName = p.name.toLowerCase().includes(q)
+      const matchesCategory = !activeCategoryId || (p.category_ids && p.category_ids.includes(activeCategoryId))
+      return matchesName && matchesCategory
+    })
 
-      if (matches.length > 0) {
-        setLocalResults(matches)
-      } else {
-        if (hasMore) {
-          setLocalResults(null)
-        } else {
-          setLocalResults([])
-        }
-      }
-
+    if (matches.length > 0) {
+      setLocalResults(matches)
+    } else {
       if (hasMore) {
-        setWaitingServer(true)
-        doSearch(term)
+        setLocalResults(null)
       } else {
-        setWaitingServer(false)
+        setLocalResults([])
       }
-    }, 400)
-  ).current
+    }
+
+    if (hasMore) {
+      setWaitingServer(true)
+      doSearch(term)
+    } else {
+      setWaitingServer(false)
+    }
+  }, [doSearch, hasMore])
+
+  const debouncedSearchRef = useRef<ReturnType<typeof debounce<typeof performSearch>> | null>(null)
+
+  useEffect(() => {
+    debouncedSearchRef.current = debounce(performSearch, 400)
+    return () => {
+      debouncedSearchRef.current?.cancel()
+    }
+  }, [performSearch])
 
   useEffect(() => {
     if (!loading && waitingServer) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLocalResults(null)
       setWaitingServer(false)
     }
@@ -281,7 +293,7 @@ export function ProductSelectionCustom({
     }
 
     if (!(totalProducts != products.length)) {
-      if (debouncedSearch?.cancel) debouncedSearch.cancel()
+      debouncedSearchRef.current?.cancel()
       const list = productsRef.current || []
       const matches = filterProducts(list, trimmed)
       setLocalResults(matches)
@@ -290,13 +302,13 @@ export function ProductSelectionCustom({
     }
 
     if (trimmed === '') {
-      if (debouncedSearch?.cancel) debouncedSearch.cancel()
+      debouncedSearchRef.current?.cancel()
       setWaitingServer(true)
       doSearch('')
       return
     }
 
-    debouncedSearch(value)
+    debouncedSearchRef.current?.(value)
   }
 
   // Category change
@@ -787,7 +799,7 @@ function CardElementRenderer({
       return (
         <div style={{ ...baseStyle, backgroundColor: 'transparent', border: 'none' }}>
           {element.content ? (
-            <img src={element.content} alt="" className="w-full h-full object-cover" style={{ borderRadius: `${element.borderRadius || 0}px`, border: `${element.borderWidth || 0}px solid ${element.borderColor || 'transparent'}` }} />
+            <Image src={element.content} alt="" className="w-full h-full object-cover" style={{ borderRadius: `${element.borderRadius || 0}px`, border: `${element.borderWidth || 0}px solid ${element.borderColor || 'transparent'}` }} fill sizes="100%" />
           ) : (
             <div className="w-full h-full bg-muted/30 flex items-center justify-center" style={{ borderRadius: `${element.borderRadius || 0}px` }}>
               <Package className="h-6 w-6 text-muted-foreground" />

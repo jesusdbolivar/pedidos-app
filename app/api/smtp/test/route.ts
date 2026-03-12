@@ -93,12 +93,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result);
 
-  } catch (error) {
-    console.error('Error en POST /api/smtp/test:', error);
+  } catch (_error) {
+    console.error('Error en POST /api/smtp/test:', _error);
     return NextResponse.json({
       success: false,
       message: 'Error al probar configuración',
-      error: error instanceof Error ? error.message : 'Error desconocido'
+      error: _error instanceof Error ? _error.message : 'Error desconocido'
     }, { status: 500 });
   }
 }

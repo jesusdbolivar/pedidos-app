@@ -1,6 +1,5 @@
 "use client"
 
-import { forwardRef, type ElementRef, type ComponentPropsWithoutRef } from "react"
 import { Switch as SwitchPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"

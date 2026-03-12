@@ -28,8 +28,8 @@ export async function GET() {
       : Boolean(visibleRaw ?? true)
 
     return NextResponse.json({ value: value ?? DEFAULT_MESSAGE, visible })
-  } catch (error) {
-    console.error('Error fetching donation message', error)
+  } catch (_error) {
+    console.error('Error fetching donation message', _error)
     return NextResponse.json({ value: DEFAULT_MESSAGE, visible: true })
   }
 }
@@ -56,8 +56,8 @@ export async function PUT(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, value: value ?? null, visible: typeof visible === 'boolean' ? visible : null })
-  } catch (error) {
-    console.error('Error updating donation message', error)
+  } catch (_error) {
+    console.error('Error updating donation message', _error)
     return NextResponse.json({ error: 'failed' }, { status: 500 })
   }
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -22,7 +23,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { businessSchema, type BusinessFormData, generateSlug } from '@/lib/validations/business'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
-import { getAllowedImageDomains } from '@/lib/storage-utils'
+import { getAllowedImageDomains, extractStoragePath } from '@/lib/storage-utils'
 import Link from 'next/link'
 
 interface CreateBusinessButtonProps {
@@ -61,8 +62,8 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
       try {
         const domains = await getAllowedImageDomains()
         setAllowedDomains(domains)
-      } catch (error) {
-        console.error('Error loading allowed domains:', error)
+      } catch (_error) {
+        console.error('Error loading allowed domains:', _error)
       }
     }
     loadAllowedDomains()
@@ -98,8 +99,9 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
     try {
       new URL(value)
 
-      // Validar que el dominio esté permitido
-      const isAllowed = allowedDomains.some(domain => value.startsWith(domain))
+      // Validar que el dominio esté permitido o sea del bucket de Supabase
+      const isFromSupabaseBucket = value.includes('/storage/v1/object/public/businesses/')
+      const isAllowed = isFromSupabaseBucket || allowedDomains.some(domain => value.startsWith(domain))
       if (!isAllowed) {
         const allowedDomainsText = allowedDomains.join(', ')
         setImageUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
@@ -129,8 +131,9 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
     try {
       new URL(value)
 
-      // Validar que el dominio esté permitido
-      const isAllowed = allowedDomains.some(domain => value.startsWith(domain))
+      // Validar que el dominio esté permitido o sea del bucket de Supabase
+      const isFromSupabaseBucket = value.includes('/storage/v1/object/public/businesses/')
+      const isAllowed = isFromSupabaseBucket || allowedDomains.some(domain => value.startsWith(domain))
       if (!isAllowed) {
         const allowedDomainsText = allowedDomains.join(', ')
         setCoverUrlError(`Solo se permiten URLs de: ${allowedDomainsText}`)
@@ -188,7 +191,9 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
         if (uploadError) throw uploadError
         logoImagePath = fileName
       } else if (imageMode === 'url' && imageUrl) {
-        logoImagePath = imageUrl
+        // Si es del bucket de Supabase, extraer el path relativo; si no, usar la URL externa
+        const isFromSupabaseBucket = imageUrl.includes('/storage/v1/object/public/businesses/')
+        logoImagePath = isFromSupabaseBucket ? extractStoragePath(imageUrl, 'businesses') : imageUrl
       }
 
       // Procesar cover
@@ -202,7 +207,9 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
         if (uploadError) throw uploadError
         coverImagePath = fileName
       } else if (coverMode === 'url' && coverUrl) {
-        coverImagePath = coverUrl
+        // Si es del bucket de Supabase, extraer el path relativo; si no, usar la URL externa
+        const isFromSupabaseBucket = coverUrl.includes('/storage/v1/object/public/businesses/')
+        coverImagePath = isFromSupabaseBucket ? extractStoragePath(coverUrl, 'businesses') : coverUrl
       }
 
       // Construir objeto images con logo y cover
@@ -240,12 +247,12 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
       // Notificar a otros componentes (ej. sidebar) que la lista de negocios cambió
       try {
         window.dispatchEvent(new CustomEvent('businesses:changed'))
-      } catch (e) {
+      } catch (_e) {
         // no-op en entornos sin window
       }
       router.refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al crear negocio')
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : 'Error al crear negocio')
     } finally {
       setIsLoading(false)
     }
@@ -280,10 +287,10 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
           setImagePreview(reader.result as string)
         }
         reader.readAsDataURL(compressedFile)
-      } catch (error) {
+      } catch (_error) {
         toast.dismiss()
         toast.error('Error al comprimir la imagen')
-        console.error(error)
+        console.error(_error)
       }
     }
   }
@@ -317,10 +324,10 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
           setCoverPreview(reader.result as string)
         }
         reader.readAsDataURL(compressedFile)
-      } catch (error) {
+      } catch (_error) {
         toast.dismiss()
         toast.error('Error al comprimir la portada')
-        console.error(error)
+        console.error(_error)
       }
     }
   }
@@ -381,9 +388,12 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
                     <div className="flex items-center gap-4">
                       {imageUrlPreview ? (
                         <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                          <img
+                          <Image
                             src={imageUrlPreview}
                             alt="Logo Preview"
+                            width={128}
+                            height={128}
+                            unoptimized
                             className="object-cover h-full w-full"
                             onError={() => {
                               setImageUrlPreview(null)
@@ -438,7 +448,7 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
                   <div className="flex items-center gap-4">
                     {imagePreview ? (
                       <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                        <img src={imagePreview} alt="Logo Preview" className="object-cover h-full w-full" />
+                        <Image src={imagePreview} alt="Logo Preview" width={128} height={128} className="object-cover h-full w-full" />
                         <Button
                           type="button"
                           variant="destructive"
@@ -506,9 +516,12 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
                     <div className="flex items-center gap-4">
                       {coverUrlPreview ? (
                         <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                          <img
+                          <Image
                             src={coverUrlPreview}
                             alt="Cover Preview"
+                            width={128}
+                            height={128}
+                            unoptimized
                             className="object-cover h-full w-full"
                             onError={() => {
                               setCoverUrlPreview(null)
@@ -563,7 +576,7 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
                   <div className="flex items-center gap-4">
                     {coverPreview ? (
                       <div className="relative h-32 w-32 rounded-lg overflow-hidden border group shrink-0">
-                        <img src={coverPreview} alt="Cover Preview" className="object-cover h-full w-full" />
+                        <Image src={coverPreview} alt="Cover Preview" width={300} height={150} className="object-cover h-full w-full" />
                         <Button
                           type="button"
                           variant="destructive"

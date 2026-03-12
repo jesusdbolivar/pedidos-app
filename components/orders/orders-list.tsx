@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -70,18 +70,60 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         .select(`
           *,
           form_template:form_templates(id, name, type, business_id, delivery_price, whatsapp_message_template),
-          items:order_items(*, product:products(name, image_urls, price_normal, price_wholesale))
+          items:order_items(*, snapshot_product_name, snapshot_product_price, product:products(name, image_urls, price_normal, price_wholesale))
         `)
         .eq('id', orderId)
         .single()
 
       if (error) throw error
       return data
-    } catch (e) {
-      console.error('Error fetching full order:', e)
+    } catch (_e) {
+      console.error('Error fetching full order:', _e)
       return null
     }
   }
+
+  const fetchOrders = useCallback(async (page = currentPage, size = pageSize) => {
+    try {
+      setIsRefreshing(true)
+      const formIds = (forms || []).map((f) => f.id)
+      if (formIds.length === 0) {
+        setOrderPage([])
+        setTotalCount(0)
+        return
+      }
+
+      let query = supabase
+        .from('orders')
+        .select(`
+          *,
+          form_template:form_templates(id, name, type, business_id, delivery_price, whatsapp_message_template),
+          items:order_items(*, snapshot_product_name, snapshot_product_price, product:products(name, image_urls, price_normal, price_wholesale))
+        `, { count: 'exact' })
+        .in('form_template_id', formIds)
+        .order('created_at', { ascending: false })
+        .range((page - 1) * size, page * size - 1)
+
+      const appliedForm = filterFormRef.current
+      const appliedStatus = filterStatusRef.current
+      if (appliedForm !== 'all') {
+        query = query.eq('form_template_id', appliedForm)
+      }
+      if (appliedStatus !== 'all') {
+        query = query.eq('status', appliedStatus)
+      }
+
+      const { data, error, count } = await query
+      if (error) throw error
+      setOrderPage(data || [])
+      setTotalCount(count || 0)
+    } catch (_e) {
+      console.error('Error fetching orders:', _e)
+      toast.error('Error al obtener pedidos')
+    } finally {
+      setIsRefreshing(false)
+    }
+  }, [forms, supabase, currentPage, pageSize])
 
   // initial load triggered by page/effects below
 
@@ -111,8 +153,8 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
               .single()
             enabled = ff?.feature_realtime_enabled
           }
-        } catch (e) {
-          console.error('[OrdersList] error reading feature_flags:', e)
+        } catch (_e) {
+          console.error('[OrdersList] error reading feature_flags:', _e)
         }
 
         // If tenant-level flag not found, fallback to system default
@@ -124,7 +166,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
               .eq('key', 'default_feature_flags')
               .single()
             enabled = ss?.value?.feature_realtime_enabled ?? false
-          } catch (e) {
+          } catch (_e) {
             enabled = false
           }
         }
@@ -180,8 +222,8 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         channel.on('error', (err: any) => {
           console.error('[OrdersList] Realtime subscribe error:', err)
         })
-      } catch (e) {
-        console.error('[OrdersList] Error setting up realtime:', e)
+      } catch (_e) {
+        console.error('[OrdersList] Error setting up realtime:', _e)
       }
     }
 
@@ -191,7 +233,6 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
       mounted = false
       try {
         if (channel) {
-          // @ts-ignore
           channel.unsubscribe()
           supabase.removeChannel(channel)
         }
@@ -209,7 +250,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         retryTimersRef.current = []
       } catch {}
     }
-  }, [forms, businessId, supabase])
+  }, [forms, businessId, supabase, fetchOrders])
 
   const handleStatusChange = async (orderId: string, newStatus: string) => {
     try {
@@ -222,50 +263,8 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
       // update current page if necessary
       setOrderPage((prev) => prev.map((o) => o.id === orderId ? { ...o, status: newStatus } : o))
       toast.success('Estado actualizado')
-    } catch (error) {
+    } catch (_error) {
       toast.error('Error al actualizar estado')
-    }
-  }
-
-  const fetchOrders = async (page = currentPage, size = pageSize) => {
-    try {
-      setIsRefreshing(true)
-      const formIds = (forms || []).map((f) => f.id)
-      if (formIds.length === 0) {
-        setOrderPage([])
-        setTotalCount(0)
-        return
-      }
-
-      let query = supabase
-        .from('orders')
-        .select(`
-          *,
-          form_template:form_templates(id, name, type, business_id, delivery_price, whatsapp_message_template),
-          items:order_items(*, product:products(name, image_urls, price_normal, price_wholesale))
-        `, { count: 'exact' })
-        .in('form_template_id', formIds)
-        .order('created_at', { ascending: false })
-        .range((page - 1) * size, page * size - 1)
-
-      const appliedForm = filterFormRef.current
-      const appliedStatus = filterStatusRef.current
-      if (appliedForm !== 'all') {
-        query = query.eq('form_template_id', appliedForm)
-      }
-      if (appliedStatus !== 'all') {
-        query = query.eq('status', appliedStatus)
-      }
-
-      const { data, error, count } = await query
-      if (error) throw error
-      setOrderPage(data || [])
-      setTotalCount(count || 0)
-    } catch (e) {
-      console.error('Error fetching orders:', e)
-      toast.error('Error al obtener pedidos')
-    } finally {
-      setIsRefreshing(false)
     }
   }
 
@@ -304,12 +303,12 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
   useEffect(() => {
     setCurrentPage(1)
     fetchOrders(1, pageSize)
-  }, [filterForm, filterStatus, pageSize])
+  }, [filterForm, filterStatus, pageSize, fetchOrders])
 
   // refetch when page changes
   useEffect(() => {
     fetchOrders(currentPage, pageSize)
-  }, [currentPage])
+  }, [currentPage, fetchOrders, pageSize])
 
   return (
     <>

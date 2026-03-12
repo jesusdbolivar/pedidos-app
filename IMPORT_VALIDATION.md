@@ -143,7 +143,7 @@ npm run check-deps
   {
     "argsIgnorePattern": "^_",      // Ignora args que empiecen con _
     "varsIgnorePattern": "^_",       // Ignora vars que empiecen con _
-    "caughtErrorsIgnorePattern": "^_", // Ignora catch(e) → catch(_e)
+    "caughtErrorsIgnorePattern": "^_", // Ignora catch(_e) → catch(_e)
     "ignoreRestSiblings": true       // Permite ...rest patterns
   }
 ]

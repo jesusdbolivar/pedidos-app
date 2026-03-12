@@ -73,8 +73,8 @@ export async function POST(request: Request) {
       config: data 
     });
 
-  } catch (error) {
-    console.error('Error en POST /api/smtp/config:', error);
+  } catch (_error) {
+    console.error('Error en POST /api/smtp/config:', _error);
     return NextResponse.json({ error: 'Error interno del servidor' }, { status: 500 });
   }
 }
@@ -138,8 +138,8 @@ export async function PUT(request: Request) {
       config: data 
     });
 
-  } catch (error) {
-    console.error('Error en PUT /api/smtp/config:', error);
+  } catch (_error) {
+    console.error('Error en PUT /api/smtp/config:', _error);
     return NextResponse.json({ error: 'Error interno del servidor' }, { status: 500 });
   }
 }

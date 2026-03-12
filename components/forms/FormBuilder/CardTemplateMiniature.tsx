@@ -4,6 +4,8 @@
 
 'use client'
 
+import Image from 'next/image'
+
 import { useEffect } from 'react'
 import type { CustomCardTemplate, CardTheme, Product } from '@/types/database'
 import { resolveProductImageUrl } from '@/lib/storage-utils'
@@ -104,11 +106,12 @@ export function CardTemplateMiniature({ template, product }: CardTemplateMiniatu
               }}
             >
               {productImage ? (
-                <img
+                <Image
                   src={productImage}
                   alt={productName}
                   className="w-full h-full object-cover"
-                  loading="lazy"
+                  fill
+                  sizes="100%"
                 />
               ) : (
                 <div className="w-full h-full bg-muted flex items-center justify-center">

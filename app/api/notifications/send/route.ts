@@ -44,6 +44,8 @@ export async function POST(request: NextRequest) {
         form_template:form_templates(business_id, whatsapp_message_template, business:businesses(name, contact_email, contact_phone, tenant_id)),
         items:order_items(
           *,
+          snapshot_product_name,
+          snapshot_product_price,
           product:products(name)
         )
       `)
@@ -80,7 +82,7 @@ export async function POST(request: NextRequest) {
       deliveryDateRaw: order.delivery_date,
       deliveryDateType: order.delivery_date_type,
       products: order.items.map((item: any) => ({
-        name: item.product.name,
+        name: item.product?.name ?? item.snapshot_product_name ?? '[Producto]',
         quantity: item.quantity,
       })),
       costs: formData.costs,
@@ -128,9 +130,9 @@ export async function POST(request: NextRequest) {
     if (tenantId) {
       try {
         await sendThresholdAlerts(tenantId, notificationData as any)
-      } catch (e) {
+      } catch (_e) {
         // No bloquear el flujo principal si falla la alerta
-        console.error('Error enviando alerta de umbral:', e)
+        console.error('Error enviando alerta de umbral:', _e)
       }
     }
 
@@ -169,7 +171,7 @@ export async function POST(request: NextRequest) {
               email: customerEmail,
             },
             products: order.items.map((item: any) => ({
-              name: item.product.name,
+              name: item.product?.name ?? item.snapshot_product_name ?? '[Producto]',
               quantity: item.quantity,
               unit_price: item.unit_price,
               subtotal: item.subtotal,
@@ -233,8 +235,8 @@ export async function POST(request: NextRequest) {
         email: emailResult,
       },
     })
-  } catch (error) {
-    console.error('Error en notificaciones:', error)
+  } catch (_error) {
+    console.error('Error en notificaciones:', _error)
     return NextResponse.json(
       { error: 'Error al enviar notificaciones' },
       { status: 500 }

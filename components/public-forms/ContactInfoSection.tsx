@@ -92,9 +92,10 @@ export function ContactInfoSection({
   // Clear address when user says no domicilio
   useEffect(() => {
     if (requiereDomicilio === false) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setDireccion('')
     }
-  }, [requiereDomicilio])
+  }, [requiereDomicilio, setDireccion])
   const [deliveryDate, setDeliveryDate] = useState(watchedData?.delivery_date || initialData?.delivery_date || '')
   const [wantsEmail, setWantsEmail] = useState<string>(watchedData?.contact_enviar_correo || 'No')
   const [email, setEmail] = useState<string>(watchedData?.contact_email || '')
@@ -129,62 +130,65 @@ export function ContactInfoSection({
   const hasAnySlots = !!Object.values(form.delivery_time_by_day || {}).flat().length;
 
   // Sincronizar estados locales con los valores del formulario cuando cambien
+  const watchedCustomerData = watch ? watch('customer_data') : undefined
   useEffect(() => {
-    const watchedCustomer = watch ? watch('customer_data') : undefined
-    if (!watchedCustomer) return
+    if (!watchedCustomerData) return
 
     // Actualizar todos los estados si hay datos en watch
-    if (watchedCustomer.nombre && watchedCustomer.nombre !== nombre) {
-      setNombre(watchedCustomer.nombre)
+    if (watchedCustomerData.nombre && watchedCustomerData.nombre !== nombre) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setNombre(watchedCustomerData.nombre)
     }
     
-    const phoneValue = watchedCustomer.whatsapp || watchedCustomer.phone
+    const phoneValue = watchedCustomerData.whatsapp || watchedCustomerData.phone
     if (phoneValue && phoneValue !== whatsapp) {
       setWhatsapp(phoneValue)
     }
     
-    const addressValue = watchedCustomer.contact_direccion || watchedCustomer.direccion
+    const addressValue = watchedCustomerData.contact_direccion || watchedCustomerData.direccion
     if (addressValue && addressValue !== direccion) {
       setDireccion(addressValue)
     }
 
-    if (watchedCustomer.contact_requiere_domicilio !== undefined) {
-      const needsDelivery = watchedCustomer.contact_requiere_domicilio === 'Si'
+    if (watchedCustomerData.contact_requiere_domicilio !== undefined) {
+      const needsDelivery = watchedCustomerData.contact_requiere_domicilio === 'Si'
       if (needsDelivery !== requiereDomicilio) {
         setRequiereDomicilio(needsDelivery)
       }
     }
 
-    if (watchedCustomer.delivery_date && watchedCustomer.delivery_date !== deliveryDate) {
-      setDeliveryDate(watchedCustomer.delivery_date)
+    if (watchedCustomerData.delivery_date && watchedCustomerData.delivery_date !== deliveryDate) {
+      setDeliveryDate(watchedCustomerData.delivery_date)
     }
 
-    if (watchedCustomer.contact_enviar_correo && watchedCustomer.contact_enviar_correo !== wantsEmail) {
-      setWantsEmail(watchedCustomer.contact_enviar_correo)
+    if (watchedCustomerData.contact_enviar_correo && watchedCustomerData.contact_enviar_correo !== wantsEmail) {
+      setWantsEmail(watchedCustomerData.contact_enviar_correo)
     }
 
-    if (watchedCustomer.contact_email && watchedCustomer.contact_email !== email) {
-      setEmail(watchedCustomer.contact_email)
+    if (watchedCustomerData.contact_email && watchedCustomerData.contact_email !== email) {
+      setEmail(watchedCustomerData.contact_email)
     }
 
-    if (watchedCustomer.forma_de_pago && watchedCustomer.forma_de_pago !== formaDePago) {
-      setFormaDePago(watchedCustomer.forma_de_pago)
+    if (watchedCustomerData.forma_de_pago && watchedCustomerData.forma_de_pago !== formaDePago) {
+      setFormaDePago(watchedCustomerData.forma_de_pago)
     }
 
-    const proofName = watchedCustomer.contact_payment_proof_name || 
-                     watchedCustomer.payment_proof_name || 
-                     watchedCustomer.payment_proof_filename
+    const proofName = watchedCustomerData.contact_payment_proof_name || 
+                     watchedCustomerData.payment_proof_name || 
+                     watchedCustomerData.payment_proof_filename
     if (proofName && proofName !== selectedFileName) {
       setSelectedFileName(proofName)
       setShowAdditional(true)
     }
-  }, [watch?.('customer_data')])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedCustomerData])
 
 
   // Calcular fecha mínima y próxima fecha válida
   useEffect(() => {
     if (form.delivery_date_type === 'date') {
       const today = new Date()
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMinDateTimeString(format(today, "yyyy-MM-dd"))
     } else {
       // clear seconds so the minute doesn't round down unexpectedly
@@ -254,6 +258,7 @@ export function ContactInfoSection({
       const selectedDate = new Date(deliveryDate + 'T00:00')
       const today = new Date()
       today.setHours(0, 0, 0, 0)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowDateWarning(selectedDate < today)
       setNextValidDateTime(`A partir del ${format(today, "dd/MM/yyyy", { locale: es })}`)
       setNextValidValue(format(today, "yyyy-MM-dd"))
@@ -365,7 +370,7 @@ export function ContactInfoSection({
           : format(nextDT, "yyyy-MM-dd'T'HH:mm")
       )
     }
-  }, [deliveryDate, form.delivery_min_hours, form.delivery_date_type])
+  }, [deliveryDate, form.delivery_min_hours, form.delivery_date_type, dateType, form.delivery_time_by_day])
 
   // NUEVO: Sincronizar cambios locales con setValue inmediatamente
   useEffect(() => {
@@ -384,7 +389,7 @@ export function ContactInfoSection({
       // Incluir costo del domicilio actual (se manda con los datos del formulario)
       delivery_cost: requiereDomicilio ? deliveryPrice : 0,
     })
-  }, [nombre, whatsapp, direccion, requiereDomicilio, deliveryDate, wantsEmail, email, formaDePago])
+  }, [nombre, whatsapp, direccion, requiereDomicilio, deliveryDate, wantsEmail, email, formaDePago, deliveryPrice, setValue, watch])
   
   // Validación WhatsApp
   function validateWhatsApp(value: string): string | undefined {
@@ -510,9 +515,9 @@ export function ContactInfoSection({
                 const err = validateWhatsApp(value)
                 setWhatsappError(err)
                 try {
-                  setValue && setValue('customer_data.whatsapp', value)
-                  setValue && setValue('customer_data.phone', value)
-                } catch (e) {
+                  setValue?.('customer_data.whatsapp', value)
+                  setValue?.('customer_data.phone', value)
+                } catch (_e) {
                   // ignore if nested setValue isn't supported
                 }
               }}
@@ -649,8 +654,8 @@ export function ContactInfoSection({
                 }
                 // Guardar el costo del domicilio en los datos del formulario
                 try {
-                  setValue && setValue('customer_data.delivery_cost', needsDelivery ? deliveryPrice : 0)
-                } catch (e) {
+                  setValue?.('customer_data.delivery_cost', needsDelivery ? deliveryPrice : 0)
+                } catch (_e) {
                   // ignore if nested setValue isn't supported
                 }
               }}
@@ -820,10 +825,10 @@ export function ContactInfoSection({
                                 ...currentData,
                                 contact_payment_proof_name: compressedFile.name
                               })
-                            } catch (error) {
+                            } catch (_error) {
                               toast.dismiss()
                               toast.error('Error al comprimir la imagen')
-                              console.error(error)
+                              console.error(_error)
                             }
                           } else {
                             setPaymentProofFile(file)

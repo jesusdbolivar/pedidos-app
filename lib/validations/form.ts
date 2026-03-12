@@ -85,16 +85,5 @@ export const formTemplateSchema = z.object({
   path: ['delivery_time_by_day'],
 })
 
-const formFieldSchema = z.object({
-  section_name: z.string().min(1, 'El nombre de la sección es requerido'),
-  field_type: z.enum(['text', 'textarea', 'email', 'datetime-local', 'file']),
-  field_label: z.string().min(1, 'La etiqueta es requerida'),
-  field_name: z.string().min(1, 'El nombre es requerido')
-    .regex(/^[a-z_][a-z0-9_]*$/, 'Solo minúsculas, números y guiones bajos'),
-  is_required: z.boolean().default(false),
-  placeholder: z.string().optional().nullable(),
-})
-
 export type FormTemplateFormData = z.infer<typeof formTemplateSchema>
-type FormFieldFormData = z.infer<typeof formFieldSchema>
 export type TimeSlotData = z.infer<typeof timeSlotSchema>

@@ -55,8 +55,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(result)
-  } catch (error) {
-    console.error('Error sending test notification:', error)
+  } catch (_error) {
+    console.error('Error sending test notification:', _error)
     return NextResponse.json(
       { success: false, error: 'Error al enviar notificación' },
       { status: 500 }

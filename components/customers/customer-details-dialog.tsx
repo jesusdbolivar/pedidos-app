@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -37,13 +37,7 @@ export function CustomerDetailsDialog({
   const [isLoading, setIsLoading] = useState(false)
   const supabase = createClient()
 
-  useEffect(() => {
-    if (customer && open) {
-      loadOrders()
-    }
-  }, [customer, open])
-
-  const loadOrders = async () => {
+  const loadOrders = useCallback(async () => {
     if (!customer) return
 
     setIsLoading(true)
@@ -67,6 +61,8 @@ export function CustomerDetailsDialog({
           form_template:form_templates(name),
           items:order_items(
             *,
+            snapshot_product_name,
+            snapshot_product_price,
             product:products(name)
           )
         `)
@@ -89,12 +85,18 @@ export function CustomerDetailsDialog({
       })
 
       setOrders(customerOrders)
-    } catch (error) {
-      console.error('Error cargando pedidos:', error)
+    } catch (_error) {
+      console.error('Error cargando pedidos:', _error)
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [customer, businessId, supabase])
+
+  useEffect(() => {
+    if (customer && open) {
+      loadOrders()
+    }
+  }, [customer, open, loadOrders])
 
   if (!customer) return null
 

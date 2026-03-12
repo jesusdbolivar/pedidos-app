@@ -34,6 +34,7 @@ export default function LoginPage() {
       toast.error('Tu cuenta ha sido suspendida o desactivada.')
       supabase.auth.signOut()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const {
@@ -52,8 +53,8 @@ export default function LoginPage() {
       toast.success('¡Bienvenido!')
       router.push('/dashboard')
       router.refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al iniciar sesión')
+    } catch (_error) {
+      toast.error(_error instanceof Error ? _error.message : 'Error al iniciar sesión')
     } finally {
       setIsLoading(false)
     }

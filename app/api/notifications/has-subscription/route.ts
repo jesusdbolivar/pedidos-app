@@ -35,8 +35,8 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ hasSubscription: !!(data && data.length > 0) })
-  } catch (e) {
-    console.error('Error in has-subscription route:', e)
+  } catch (_e) {
+    console.error('Error in has-subscription route:', _e)
     return NextResponse.json({ error: 'Error' }, { status: 500 })
   }
 }

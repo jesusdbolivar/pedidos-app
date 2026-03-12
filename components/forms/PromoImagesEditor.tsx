@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { X, Youtube } from 'lucide-react'
+import { X, Youtube, Instagram } from 'lucide-react'
 import { toast } from 'sonner'
 import Link from 'next/link'
 
@@ -185,8 +185,8 @@ export function PromoImagesEditor({ formId, initialUrls = [], onChange }: PromoI
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Error al guardar')
       toast.success('Imágenes promocionales actualizadas')
-    } catch (err: any) {
-      toast.error(err.message || 'Error al guardar')
+    } catch (_err: any) {
+      toast.error(_err.message || 'Error al guardar')
     } finally {
       setIsSaving(false)
     }
@@ -225,7 +225,7 @@ export function PromoImagesEditor({ formId, initialUrls = [], onChange }: PromoI
       </div>
       <div className="mt-3 flex gap-2">
         <Button variant="outline" size="sm" onClick={addUrl} disabled={urls.length >= 3}>
-          Agregar publicación <img src="https://cdn-icons-png.flaticon.com/16/174/174855.png" alt="" />
+          Agregar publicación <Instagram className="h-4 w-4" />
         </Button>
         {formId ? (
           <Button size="sm" onClick={handleSave} disabled={isSaving || hasErrors}>

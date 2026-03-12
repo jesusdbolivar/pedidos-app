@@ -45,8 +45,8 @@ export function ProfileSettings({ user, tenant }: ProfileSettingsProps) {
 
       toast.success('Perfil actualizado correctamente')
       router.refresh()
-    } catch (error) {
-      console.error('Error updating profile:', error)
+    } catch (_error) {
+      console.error('Error updating profile:', _error)
       toast.error('Error al actualizar perfil')
     } finally {
       setLoading(false)

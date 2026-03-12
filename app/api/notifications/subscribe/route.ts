@@ -36,8 +36,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (e) {
-    console.error('Error in subscribe route:', e)
+  } catch (_e) {
+    console.error('Error in subscribe route:', _e)
     return NextResponse.json({ error: 'Error' }, { status: 500 })
   }
 }
