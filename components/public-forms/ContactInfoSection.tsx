@@ -180,7 +180,8 @@ export function ContactInfoSection({
       setSelectedFileName(proofName)
       setShowAdditional(true)
     }
-  }, [watchedCustomerData, nombre, whatsapp, direccion, requiereDomicilio, deliveryDate, wantsEmail, email, formaDePago, selectedFileName])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedCustomerData])
 
 
   // Calcular fecha mínima y próxima fecha válida
