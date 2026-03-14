@@ -3,17 +3,17 @@
 // Es importado por: N/A
 
 ## Estado actual
-- Auditoría de movimientos migrada a carga asíncrona paginada vía endpoint dedicado.
-- Siguiente paso exacto: validar manualmente UX de carga/paginación en tab Configuración con datos reales.
+- Sidebar del dashboard actualizado con UX final: botón X dentro del nav abierto y botón externo solo para abrir cuando está cerrado.
+- Sidebar del dashboard actualizado: en desktop, al cerrar queda en modo colapsado con iconos visibles; en móvil se mantiene ocultamiento total.
+- Siguiente paso exacto: validación visual/manual de interacción (tooltips por title, navegación y transición en resize).
 
-## Archivos creados/modificados
-- /workspaces/devcontainers/pedidos-app/memoria resumen de la sesion.md: memoria persistente de progreso para retomar sin pérdida de contexto.
+- /workspaces/devcontainers/pedidos-app/components/layout/dashboard-nav.tsx: habilita toggle de sidebar en desktop + móvil con clases responsivas y estado compartido.
 - /workspaces/devcontainers/pedidos-app/supabase/migrations/20260314090000_packaging_resolution.sql: agrega columnas de empaques, tabla de overrides y valida stock de consumibles en RPC.
 - /workspaces/devcontainers/pedidos-app/supabase/migrations/20260314093000_inventory_manual_reversal.sql: permite transaction_type manual_reversal en inventory_transactions.
 - /workspaces/devcontainers/pedidos-app/lib/inventory/packaging-resolution.ts: tipos de empaques y servicio de resolucion de empaques (dominio).
-- /workspaces/devcontainers/pedidos-app/app/actions/inventory.ts: refactor de deduccion de consumibles usando plan de empaques y error tipado.
+- Falta validar funcionalmente en navegador que el sidebar se pueda abrir/cerrar en desktop y que móvil conserve overlay/cierre por ruta.
 - /workspaces/devcontainers/pedidos-app/lib/inventory/packaging-resolution.test.ts: tests unitarios del servicio de resolucion de empaques.
-- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: agrega etiqueta y badge para manual_reversal.
+- Probar visualmente el toggle del sidebar en `components/layout/dashboard-nav.tsx` al cambiar entre viewport mobile/desktop y navegar rutas internas.
 - /workspaces/devcontainers/pedidos-app/supabase/migrations/20260313002000_rls_and_order_items_guardrails.sql: políticas RLS por business_id y trigger DB para validar variante/precio/snapshots en order_items.
 - /workspaces/devcontainers/pedidos-app/components/public-forms/ContactInfoSection.tsx: selector de fulfillment_type y sincronización de customer_data conservando compatibilidad.
 - /workspaces/devcontainers/pedidos-app/components/public-forms/PublicOrderForm.tsx: uso estricto de fulfillment_type en creación de orders y en totales de delivery.
@@ -46,6 +46,7 @@
 - /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: reescrito con layout compacto, 3 modales internos, acciones por DropdownMenu y paginación local en auditoría.
 - /workspaces/devcontainers/pedidos-app/app/api/inventory/transactions/route.ts: nuevo endpoint GET paginado para auditoría de inventario con validación de tenant.
 - /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: auditoría ahora usa fetch asíncrono por `page` y `pageSize` con fallback local.
+- /workspaces/devcontainers/pedidos-app/components/layout/dashboard-nav.tsx: pendiente de ajuste para permitir colapsar/desplegar sidebar en escritorio.
 
 ## Decisiones tomadas
 - Priorizar seguridad e aislamiento (RLS por business_id) antes de UX, para cumplir requisito multi-tenant del prompt.
@@ -58,13 +59,13 @@
 - Mantener estado de formularios en el componente padre para reutilizar la lógica previa sin duplicar server actions ni side effects.
 - Reemplazar formularios inline por `Dialog` y acciones por `DropdownMenu` para reducir scroll y ancho de filas en mobile.
 - Resolver la asincronía de auditoría sin romper API pública del componente: mantener prop `transactions` como fallback inicial y sincronizar desde endpoint en cliente.
+- Para el sidebar de dashboard, usar un único estado de apertura y clases responsivas para soportar toggle tanto en móvil como en desktop.
 
 ## Pendientes bloqueantes
-- Falta validación funcional manual en navegador para confirmar tabs de inventario y persistencia de URL.
-- Falta validar en navegador estados de carga/error de auditoría cuando el endpoint responde lento o falla.
+- Falta validar funcionalmente en navegador que el sidebar se pueda abrir/cerrar en desktop y que móvil conserve overlay/cierre por ruta.
 
 ## Punto de continuación exacto
-- Probar visualmente la sección Auditoría en `components/inventory/inventory-dashboard-client.tsx` cambiando tamaño de página y navegando entre páginas.
+- Implementar y probar toggle de sidebar en `components/layout/dashboard-nav.tsx` (botón visible en desktop + clases para colapso real).
 
 
 ## Tipos/interfaces clave

@@ -1,3 +1,6 @@
+// PASO 1 — Sidebar desplegable en desktop
+// Depende de: /workspaces/devcontainers/pedidos-app/app/(dashboard)/layout.tsx
+// Es importado por: /workspaces/devcontainers/pedidos-app/app/(dashboard)/layout.tsx
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
@@ -80,18 +83,26 @@ export function DashboardNav() {
   }, [supabase])
 
   useEffect(() => {
-    // Detectar si es móvil
+    // Detectar viewport inicial y mantener el sidebar abierto por defecto en desktop
+    const initialIsMobile = window.innerWidth < 768
+    setIsMobile(initialIsMobile)
+    setIsSidebarOpen(!initialIsMobile)
+
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 768)
-      if (window.innerWidth >= 768) {
-        setIsSidebarOpen(false)
-      }
     }
 
-    checkMobile()
     window.addEventListener('resize', checkMobile)
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
+
+  useEffect(() => {
+    // Al pasar a desktop, mantener menú visible inicialmente.
+    if (!isMobile) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsSidebarOpen(true)
+    }
+  }, [isMobile])
 
   useEffect(() => {
     // Cerrar sidebar al cambiar de ruta en móvil
@@ -146,23 +157,23 @@ export function DashboardNav() {
     return pathname.startsWith(href + '/') || pathname === href
   }
 
+  const isCollapsedDesktop = !isMobile && !isSidebarOpen
+
   return (
     <>
-      {/* Mobile Menu Button */}
-      <div className="md:hidden fixed top-4 left-4 z-40">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="bg-white dark:bg-slate-950"
-        >
-          {isSidebarOpen ? (
-            <X className="h-5 w-5" />
-          ) : (
+      {/* External toggle only for opening when sidebar is closed */}
+      {isMobile && !isSidebarOpen && (
+        <div className="fixed top-4 left-4 z-40">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setIsSidebarOpen(true)}
+            className="bg-white dark:bg-slate-950"
+          >
             <Menu className="h-5 w-5" />
-          )}
-        </Button>
-      </div>
+          </Button>
+        </div>
+      )}
 
       {/* Mobile Overlay */}
       {isSidebarOpen && isMobile && (
@@ -175,151 +186,192 @@ export function DashboardNav() {
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed md:relative top-0 left-0 z-40 w-64 h-screen border-r bg-white dark:bg-slate-950 transition-transform duration-300 md:translate-x-0',
-          isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          'fixed md:relative top-0 left-0 z-40 h-screen border-r bg-white dark:bg-slate-950 transition-[transform,width] duration-300',
+          isMobile ? 'w-64' : 'md:w-64',
+          isMobile
+            ? (isSidebarOpen ? 'translate-x-0' : '-translate-x-full')
+            : (isSidebarOpen
+              ? 'md:w-64 md:translate-x-0'
+              : 'md:w-20 md:translate-x-0')
         )}
       >
         <div className="flex h-full flex-col">
-          <div className="border-b p-6">
-            <h2 className="text-2xl font-bold">Oasis</h2>
-            <p className="text-sm text-muted-foreground">Gestión de Pedidos</p>
+          <div className={cn('border-b flex items-start justify-between gap-3', isCollapsedDesktop ? 'p-3' : 'p-6')}>
+            <div className={cn(isCollapsedDesktop && 'hidden')}>
+              <h2 className="text-2xl font-bold">Oasis</h2>
+              <p className="text-sm text-muted-foreground">Gestión de Pedidos</p>
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              className="h-8 w-8 shrink-0 rounded-full border-slate-200/80 bg-white/90 text-slate-500 shadow-sm backdrop-blur transition-all hover:bg-slate-100 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              aria-label={isSidebarOpen ? 'Cerrar menú' : 'Abrir menú'}
+            >
+              {isSidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </Button>
           </div>
 
-          <nav className="flex-1 space-y-1 p-4 overflow-y-auto">
+          <nav className={cn('flex-1 space-y-1 overflow-y-auto', isCollapsedDesktop ? 'p-2' : 'p-4')}>
           {/* Dashboard Link */}
           <Link
             href="/dashboard"
+            title={isCollapsedDesktop ? 'Dashboard' : undefined}
             className={cn(
-              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+              'flex items-center rounded-lg px-3 py-2 text-sm transition-colors',
+              isCollapsedDesktop ? 'justify-center' : 'gap-3',
               isLinkActive('/dashboard')
                 ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
                 : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'
             )}
           >
             <LayoutDashboard className="h-5 w-5" />
-            Dashboard
+            {!isCollapsedDesktop && 'Dashboard'}
           </Link>
 
           {/* Businesses Collapsible */}
-          <Collapsible
-            open={isBusinessesOpen}
-            onOpenChange={setIsBusinessesOpen}
-          >
-            <CollapsibleTrigger asChild suppressHydrationWarning>
-              <Button
-                variant="ghost"
-                className={cn(
-                  'w-full justify-between px-3 py-2 h-auto font-normal',
-                  pathname.startsWith('/dashboard/businesses') && 
-                  'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
-                )}
-                suppressHydrationWarning
-              >
-                <div className="flex items-center gap-3">
-                  <Building2 className="h-5 w-5" />
-                  <span className="text-sm">Negocios</span>
-                </div>
-                {isBusinessesOpen ? (
-                  <ChevronDown className="h-4 w-4" />
-                ) : (
-                  <ChevronRight className="h-4 w-4" />
-                )}
-              </Button>
-            </CollapsibleTrigger>
-
-            <CollapsibleContent className="ml-6 space-y-1 mt-1" suppressHydrationWarning>
-              <Link href="/dashboard/businesses">
+          {isCollapsedDesktop ? (
+            <Link
+              href="/dashboard/businesses"
+              title="Negocios"
+              className={cn(
+                'flex items-center justify-center rounded-lg px-3 py-2 text-sm transition-colors',
+                pathname.startsWith('/dashboard/businesses')
+                  ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
+                  : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'
+              )}
+            >
+              <Building2 className="h-5 w-5" />
+            </Link>
+          ) : (
+            <Collapsible
+              open={isBusinessesOpen}
+              onOpenChange={setIsBusinessesOpen}
+            >
+              <CollapsibleTrigger asChild suppressHydrationWarning>
                 <Button
                   variant="ghost"
-                  size="sm"
                   className={cn(
-                    'w-full justify-start text-sm',
-                    pathname === '/dashboard/businesses' && 'bg-slate-100/50 dark:bg-slate-800/50'
+                    'w-full justify-between px-3 py-2 h-auto font-normal',
+                    pathname.startsWith('/dashboard/businesses') &&
+                    'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
                   )}
+                  suppressHydrationWarning
                 >
-                  Ver todos
-                </Button>
-              </Link>
-
-              {loadingBusinesses ? (
-                <div className="px-3 py-2 text-xs text-muted-foreground">
-                  Cargando...
-                </div>
-              ) : businesses.length > 0 ? (
-                <>
-                  <div className="flex items-center justify-between px-2 py-1">
-                    <span className="text-xs text-muted-foreground">Mis Negocios</span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-5 w-5"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        loadBusinesses()
-                      }}
-                    >
-                      <RefreshCw className="h-3 w-3" />
-                    </Button>
+                  <div className="flex items-center gap-3">
+                    <Building2 className="h-5 w-5" />
+                    <span className="text-sm">Negocios</span>
                   </div>
-                  {businesses.map((business) => (
-                    <Link
-                      key={business.id}
-                      href={`/dashboard/businesses/${business.id}`}
-                    >
+                  {isBusinessesOpen ? (
+                    <ChevronDown className="h-4 w-4" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4" />
+                  )}
+                </Button>
+              </CollapsibleTrigger>
+
+              <CollapsibleContent className="ml-6 space-y-1 mt-1" suppressHydrationWarning>
+                <Link href="/dashboard/businesses">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={cn(
+                      'w-full justify-start text-sm',
+                      pathname === '/dashboard/businesses' && 'bg-slate-100/50 dark:bg-slate-800/50'
+                    )}
+                  >
+                    Ver todos
+                  </Button>
+                </Link>
+
+                {loadingBusinesses ? (
+                  <div className="px-3 py-2 text-xs text-muted-foreground">
+                    Cargando...
+                  </div>
+                ) : businesses.length > 0 ? (
+                  <>
+                    <div className="flex items-center justify-between px-2 py-1">
+                      <span className="text-xs text-muted-foreground">Mis Negocios</span>
                       <Button
                         variant="ghost"
-                        size="sm"
-                        className={cn(
-                          'w-full justify-start text-sm truncate',
-                          pathname.includes(business.id) && 'bg-slate-100/50 dark:bg-slate-800/50'
-                        )}
-                        title={business.name}
+                        size="icon"
+                        className="h-5 w-5"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          loadBusinesses()
+                        }}
                       >
-                        {business.name}
+                        <RefreshCw className="h-3 w-3" />
                       </Button>
-                    </Link>
-                  ))}
-                </>
-              ) : (
-                <p className="text-xs text-muted-foreground px-2 py-1">
-                  No hay negocios
-                </p>
-              )}
-            </CollapsibleContent>
-          </Collapsible>
+                    </div>
+                    {businesses.map((business) => (
+                      <Link
+                        key={business.id}
+                        href={`/dashboard/businesses/${business.id}`}
+                      >
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className={cn(
+                            'w-full justify-start text-sm truncate',
+                            pathname.includes(business.id) && 'bg-slate-100/50 dark:bg-slate-800/50'
+                          )}
+                          title={business.name}
+                        >
+                          {business.name}
+                        </Button>
+                      </Link>
+                    ))}
+                  </>
+                ) : (
+                  <p className="text-xs text-muted-foreground px-2 py-1">
+                    No hay negocios
+                  </p>
+                )}
+              </CollapsibleContent>
+            </Collapsible>
+          )}
 
           {/* Settings Link */}
           <Link
             href="/dashboard/settings"
+            title={isCollapsedDesktop ? 'Configuración' : undefined}
             className={cn(
-              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+              'flex items-center rounded-lg px-3 py-2 text-sm transition-colors',
+              isCollapsedDesktop ? 'justify-center' : 'gap-3',
               isLinkActive('/dashboard/settings')
                 ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
                 : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'
             )}
           >
             <Settings className="h-5 w-5" />
-            Configuración
+            {!isCollapsedDesktop && 'Configuración'}
           </Link>
 
           <Button
             variant="ghost"
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800 w-full justify-start"
+            title={isCollapsedDesktop ? 'Cerrar Sesión' : undefined}
+            className={cn(
+              'flex items-center rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800 w-full',
+              isCollapsedDesktop ? 'justify-center' : 'justify-start gap-3'
+            )}
             onClick={handleLogout}
           >
-            <LogOut className="h-5 w-5 mr-2" />
-            Cerrar Sesión
+            <LogOut className={cn('h-5 w-5', !isCollapsedDesktop && 'mr-2')} />
+            {!isCollapsedDesktop && 'Cerrar Sesión'}
           </Button>
 
           {isSuperAdmin && !loading && (
             <>
               <Separator className="my-4" />
               <div className="space-y-1">
-                <div className="px-3 py-2">
-                  <h3 className="text-xs font-semibold text-red-600 dark:text-red-400 uppercase tracking-wider">
-                    Panel Administrativo
-                  </h3>
-                </div>
+                {!isCollapsedDesktop && (
+                  <div className="px-3 py-2">
+                    <h3 className="text-xs font-semibold text-red-600 dark:text-red-400 uppercase tracking-wider">
+                      Panel Administrativo
+                    </h3>
+                  </div>
+                )}
                 {adminNavItems.map((item) => {
                   const Icon = item.icon
                   const isActive = isLinkActive(item.href)
@@ -328,15 +380,17 @@ export function DashboardNav() {
                     <Link
                       key={item.href}
                       href={item.href}
+                      title={isCollapsedDesktop ? item.title : undefined}
                       className={cn(
-                        'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+                        'flex items-center rounded-lg px-3 py-2 text-sm transition-colors',
+                        isCollapsedDesktop ? 'justify-center' : 'gap-3',
                         isActive
                           ? 'bg-red-50 text-red-900 dark:bg-red-900/20 dark:text-red-50'
                           : 'text-slate-600 hover:bg-red-50/50 dark:text-slate-400 dark:hover:bg-red-900/10'
                       )}
                     >
                       <Icon className="h-5 w-5" />
-                      {item.title}
+                      {!isCollapsedDesktop && item.title}
                     </Link>
                   )
                 })}
