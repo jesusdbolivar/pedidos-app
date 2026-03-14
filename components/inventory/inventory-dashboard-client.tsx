@@ -1,315 +1,94 @@
 'use client';
 
-// PASO 4 — Rediseño compacto con modales y auditoría asíncrona paginada
+// PASO 4 — Rediseño visual avanzado (Bolder UI & UX)
 // Depende de: app/actions/inventory-settings.ts
 // Es importado por: app/(dashboard)/dashboard/businesses/[businessId]/inventory/page.tsx
-
-// a) Estados eliminados: ninguno; se preservaron todos los estados existentes.
-// b) Estados agregados: addIngredientOpen, addConsumableOpen, editAlertTarget, currentPage y pageSize para abrir/cerrar modales y paginar auditoría con fetch asíncrono.
-// c) Decisión de estado de formularios: viven en el componente padre para reutilizar exactamente la lógica existente (toasts, server actions y reload), evitando duplicación entre vistas y modales.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  AlertTriangle,
-  Boxes,
-  ChevronLeft,
-  ChevronRight,
-  FlaskConical,
-  MoreHorizontal,
-  Package2,
-  Settings2,
-} from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AlertTriangle, Boxes, ChevronLeft, ChevronRight, FlaskConical, MoreHorizontal, Package2, Settings2, Activity, Plus } from 'lucide-react';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { updateInventorySettings } from '@/app/actions/inventory-settings';
 import { ManualAdjustDialog } from '@/components/inventory/manual-adjust-dialog';
 import { createConsumable, createIngredient, updateIngredientAlert } from '@/app/actions/inventory-catalog';
 import { FormattedDate } from '@/components/ui/formatted-date';
 
-type IngredientItem = {
-  id: string;
-  name: string;
-  stock: number;
-  minStock: number;
-  unit: 'g' | 'ml' | 'unit';
-};
+type IngredientItem = { id: string; name: string; stock: number; minStock: number; unit: 'g' | 'ml' | 'unit'; };
+type ConsumableItem = { id: string; name: string; stock: number; };
+type UnitTypeItem = { id: string; name: string; baseUnit: 'g' | 'ml' | 'unit'; };
+type TransactionItem = { id: string; createdAt: string; transactionType: 'purchase' | 'order_deduction' | 'order_reversal' | 'manual_adjustment' | 'manual_addition' | 'manual_reversal'; quantityChange: number; stockAfter: number; notes: string; itemName: string; itemType: 'Ingrediente' | 'Consumible'; orderId: string | null; orderNumber: number | null; orderStatus: string | null; };
 
-type ConsumableItem = {
-  id: string;
-  name: string;
-  stock: number;
-};
+interface InventoryDashboardClientProps { businessId: string; initialIsEnabled: boolean; initialDeductionStatus: string; ingredients: IngredientItem[]; consumables: ConsumableItem[]; unitTypes: UnitTypeItem[]; transactions: TransactionItem[]; }
+interface AuditApiResponse { transactions: TransactionItem[]; total: number; page: number; pageSize: number; }
 
-type UnitTypeItem = {
-  id: string;
-  name: string;
-  baseUnit: 'g' | 'ml' | 'unit';
-};
-
-type TransactionItem = {
-  id: string;
-  createdAt: string;
-  transactionType: 'purchase' | 'order_deduction' | 'order_reversal' | 'manual_adjustment' | 'manual_addition' | 'manual_reversal';
-  quantityChange: number;
-  stockAfter: number;
-  notes: string;
-  itemName: string;
-  itemType: 'Ingrediente' | 'Consumible';
-  orderId: string | null;
-  orderNumber: number | null;
-  orderStatus: string | null;
-};
-
-interface InventoryDashboardClientProps {
-  businessId: string;
-  initialIsEnabled: boolean;
-  initialDeductionStatus: string;
-  ingredients: IngredientItem[];
-  consumables: ConsumableItem[];
-  unitTypes: UnitTypeItem[];
-  transactions: TransactionItem[];
-}
-
-interface AuditApiResponse {
-  transactions: TransactionItem[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
-
-interface AddIngredientDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  unitTypes: UnitTypeItem[];
-  ingredientName: string;
-  setIngredientName: (value: string) => void;
-  ingredientUnitTypeId: string;
-  setIngredientUnitTypeId: (value: string) => void;
-  ingredientInitialStock: string;
-  setIngredientInitialStock: (value: string) => void;
-  ingredientMinAlert: string;
-  setIngredientMinAlert: (value: string) => void;
-  creatingIngredient: boolean;
-  onCreate: () => Promise<void>;
-}
-
-// Modal para alta de ingredientes sin ocupar espacio permanente en la página.
-function AddIngredientDialog({
-  open,
-  onOpenChange,
-  unitTypes,
-  ingredientName,
-  setIngredientName,
-  ingredientUnitTypeId,
-  setIngredientUnitTypeId,
-  ingredientInitialStock,
-  setIngredientInitialStock,
-  ingredientMinAlert,
-  setIngredientMinAlert,
-  creatingIngredient,
-  onCreate,
-}: AddIngredientDialogProps) {
-  const unitTypeLabel = (unitType: UnitTypeItem) => {
-    if (unitType.name === 'weight') return 'Peso (g)';
-    if (unitType.name === 'volume') return 'Volumen (ml)';
-    return 'Conteo (und)';
-  };
-
+interface AddIngredientDialogProps { open: boolean; onOpenChange: (open: boolean) => void; unitTypes: UnitTypeItem[]; ingredientName: string; setIngredientName: (value: string) => void; ingredientUnitTypeId: string; setIngredientUnitTypeId: (value: string) => void; ingredientInitialStock: string; setIngredientInitialStock: (value: string) => void; ingredientMinAlert: string; setIngredientMinAlert: (value: string) => void; creatingIngredient: boolean; onCreate: () => Promise<void>; }
+function AddIngredientDialog({ open, onOpenChange, unitTypes, ingredientName, setIngredientName, ingredientUnitTypeId, setIngredientUnitTypeId, ingredientInitialStock, setIngredientInitialStock, ingredientMinAlert, setIngredientMinAlert, creatingIngredient, onCreate }: AddIngredientDialogProps) {
+  const unitTypeLabel = (u: UnitTypeItem) => u.name === 'weight' ? 'Peso (g)' : u.name === 'volume' ? 'Volumen (ml)' : 'Conteo (und)';
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Agregar ingrediente</DialogTitle>
+      <DialogContent className="sm:max-w-md border-border/60 shadow-lg !rounded-xl">
+        <DialogHeader className="pb-4 border-b border-border/40">
+          <DialogTitle className="text-xl font-semibold tracking-tight">Agregar ingrediente</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1">
-            <Label>Nombre</Label>
-            <Input
-              value={ingredientName}
-              onChange={(e) => setIngredientName(e.target.value)}
-              placeholder="Ej: Carne molida"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Label>Tipo de unidad</Label>
-            <Select value={ingredientUnitTypeId} onValueChange={setIngredientUnitTypeId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecciona tipo" />
-              </SelectTrigger>
-              <SelectContent>
-                {unitTypes.map((u) => (
-                  <SelectItem key={u.id} value={u.id}>{unitTypeLabel(u)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <Label>Stock inicial (base)</Label>
-              <Input
-                type="number"
-                value={ingredientInitialStock}
-                onChange={(e) => setIngredientInitialStock(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Alerta mínima (base)</Label>
-              <Input
-                type="number"
-                value={ingredientMinAlert}
-                onChange={(e) => setIngredientMinAlert(e.target.value)}
-              />
-            </div>
-          </div>
+        <div className="space-y-5 py-4">
+          <div className="space-y-1.5"><Label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Nombre</Label><Input value={ingredientName} onChange={(e) => setIngredientName(e.target.value)} placeholder="Ej: Harina de trigo" className="shadow-none bg-muted/20" /></div>
+          <div className="space-y-1.5"><Label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Tipo de unidad</Label><Select value={ingredientUnitTypeId} onValueChange={setIngredientUnitTypeId}><SelectTrigger className="shadow-none bg-muted/20"><SelectValue placeholder="Selecciona tipo" /></SelectTrigger><SelectContent>{unitTypes.map((u) => (<SelectItem key={u.id} value={u.id}>{unitTypeLabel(u)}</SelectItem>))}</SelectContent></Select></div>
+          <div className="grid grid-cols-2 gap-4"><div className="space-y-1.5"><Label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Stock inicial</Label><Input type="number" value={ingredientInitialStock} onChange={(e) => setIngredientInitialStock(e.target.value)} className="shadow-none bg-muted/20" /></div><div className="space-y-1.5"><Label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Alerta mínima</Label><Input type="number" value={ingredientMinAlert} onChange={(e) => setIngredientMinAlert(e.target.value)} className="shadow-none bg-muted/20" /></div></div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
-          </Button>
-          <Button disabled={creatingIngredient || unitTypes.length === 0} onClick={onCreate}>
-            {creatingIngredient ? 'Creando...' : 'Agregar ingrediente'}
-          </Button>
+        <DialogFooter className="pt-2">
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button disabled={creatingIngredient || unitTypes.length === 0} onClick={onCreate} className="bg-zinc-900 text-zinc-50 hover:bg-zinc-800">{creatingIngredient ? 'Creando...' : 'Agregar ingrediente'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-interface EditAlertDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  ingredient: IngredientItem | null;
-  value: string;
-  onValueChange: (value: string) => void;
-  onSave: () => Promise<void>;
-}
-
-// Modal para editar rápidamente el umbral mínimo sin ensanchar la fila de la tabla.
+interface EditAlertDialogProps { open: boolean; onOpenChange: (open: boolean) => void; ingredient: IngredientItem | null; value: string; onValueChange: (value: string) => void; onSave: () => Promise<void>; }
 function EditAlertDialog({ open, onOpenChange, ingredient, value, onValueChange, onSave }: EditAlertDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Editar alerta mínima</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            {ingredient ? `Ingrediente: ${ingredient.name}` : 'Selecciona un ingrediente'}
-          </p>
-          <div className="space-y-1">
-            <Label>Mínimo de alerta ({ingredient?.unit ?? 'und'})</Label>
-            <Input type="number" value={value} onChange={(e) => onValueChange(e.target.value)} />
-          </div>
+      <DialogContent className="sm:max-w-sm border-border/60 shadow-lg !rounded-xl">
+        <DialogHeader><DialogTitle className="text-lg font-medium">Límite de Stock</DialogTitle></DialogHeader>
+        <div className="space-y-4 py-2">
+          <p className="text-sm text-balance text-muted-foreground">{ingredient ? `Establece el punto de reorden para ${ingredient.name}` : ''}</p>
+          <div className="space-y-2"><Label>Mínimo ({ingredient?.unit ?? 'und'})</Label><Input type="number" value={value} onChange={(e) => onValueChange(e.target.value)} className="text-lg" /></div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
-          </Button>
-          <Button onClick={onSave}>Guardar alerta</Button>
-        </DialogFooter>
+        <DialogFooter><Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button><Button onClick={onSave} className="bg-amber-600 hover:bg-amber-700 text-white">Guardar</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-interface AddConsumableDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  consumableName: string;
-  setConsumableName: (value: string) => void;
-  consumableInitialStock: string;
-  setConsumableInitialStock: (value: string) => void;
-  creatingConsumable: boolean;
-  onCreate: () => Promise<void>;
-}
-
-// Modal para alta de consumibles manteniendo la vista principal compacta.
-function AddConsumableDialog({
-  open,
-  onOpenChange,
-  consumableName,
-  setConsumableName,
-  consumableInitialStock,
-  setConsumableInitialStock,
-  creatingConsumable,
-  onCreate,
-}: AddConsumableDialogProps) {
+interface AddConsumableDialogProps { open: boolean; onOpenChange: (open: boolean) => void; consumableName: string; setConsumableName: (value: string) => void; consumableInitialStock: string; setConsumableInitialStock: (value: string) => void; creatingConsumable: boolean; onCreate: () => Promise<void>; }
+function AddConsumableDialog({ open, onOpenChange, consumableName, setConsumableName, consumableInitialStock, setConsumableInitialStock, creatingConsumable, onCreate }: AddConsumableDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Agregar consumible</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1">
-            <Label>Nombre</Label>
-            <Input
-              value={consumableName}
-              onChange={(e) => setConsumableName(e.target.value)}
-              placeholder="Ej: Caja mediana"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label>Stock inicial (und)</Label>
-            <Input
-              type="number"
-              value={consumableInitialStock}
-              onChange={(e) => setConsumableInitialStock(e.target.value)}
-            />
-          </div>
+      <DialogContent className="sm:max-w-sm border-border/60 shadow-lg !rounded-xl">
+        <DialogHeader><DialogTitle className="text-xl font-semibold tracking-tight">Agregar Consumible</DialogTitle></DialogHeader>
+        <div className="space-y-4 py-3">
+          <div className="space-y-1.5"><Label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Nombre</Label><Input value={consumableName} onChange={(e) => setConsumableName(e.target.value)} placeholder="Ej: Empaques XL" className="shadow-none bg-muted/20" /></div>
+          <div className="space-y-1.5"><Label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Stock inicial (und)</Label><Input type="number" value={consumableInitialStock} onChange={(e) => setConsumableInitialStock(e.target.value)} className="shadow-none bg-muted/20" /></div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
-          </Button>
-          <Button disabled={creatingConsumable} onClick={onCreate}>
-            {creatingConsumable ? 'Creando...' : 'Agregar consumible'}
-          </Button>
-        </DialogFooter>
+        <DialogFooter><Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button><Button disabled={creatingConsumable} onClick={onCreate} className="bg-zinc-900 text-zinc-50 hover:bg-zinc-800">{creatingConsumable ? 'Creando...' : 'Guardar'}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-export function InventoryDashboardClient({
-  businessId,
-  initialIsEnabled,
-  initialDeductionStatus,
-  ingredients,
-  consumables,
-  unitTypes,
-  transactions,
-}: InventoryDashboardClientProps) {
+export function InventoryDashboardClient({ businessId, initialIsEnabled, initialDeductionStatus, ingredients, consumables, unitTypes, transactions }: InventoryDashboardClientProps) {
   const [isEnabled, setIsEnabled] = useState(initialIsEnabled);
   const [deductionStatus, setDeductionStatus] = useState(initialDeductionStatus || 'confirmed');
   const [saving, setSaving] = useState(false);
+  
   const [creatingIngredient, setCreatingIngredient] = useState(false);
   const [creatingConsumable, setCreatingConsumable] = useState(false);
   const [ingredientName, setIngredientName] = useState('');
@@ -319,395 +98,192 @@ export function InventoryDashboardClient({
   const [consumableName, setConsumableName] = useState('');
   const [consumableInitialStock, setConsumableInitialStock] = useState('0');
   const [alertDraft, setAlertDraft] = useState<Record<string, string>>({});
-  const [adjustTarget, setAdjustTarget] = useState<
-    | { id: string; name: string; type: 'ingredient' | 'consumable'; currentStock: number }
-    | null
-  >(null);
-
+  
+  const [adjustTarget, setAdjustTarget] = useState<{ id: string; name: string; type: 'ingredient' | 'consumable'; currentStock: number } | null>(null);
   const [addIngredientOpen, setAddIngredientOpen] = useState(false);
   const [addConsumableOpen, setAddConsumableOpen] = useState(false);
   const [editAlertTarget, setEditAlertTarget] = useState<IngredientItem | null>(null);
+  
+  // States para paginación de Ingredientes y Consumibles (Client-side simulating async with loading)
+  const [ingPage, setIngPage] = useState(1);
+  const [consPage, setConsPage] = useState(1);
+  const [isSilentlyLoadingIng, setIsSilentlyLoadingIng] = useState(false);
+  const [isSilentlyLoadingCons, setIsSilentlyLoadingCons] = useState(false);
+  const ING_PAGE_SIZE = 10;
+  const CONS_PAGE_SIZE = 10;
+  
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [auditTransactions, setAuditTransactions] = useState<TransactionItem[]>(transactions.slice(0, 20));
+  const [pageSize, setPageSize] = useState(10);
+  const [auditTransactions, setAuditTransactions] = useState<TransactionItem[]>(transactions.slice(0, 10));
   const [auditTotal, setAuditTotal] = useState(transactions.length);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
 
-  const lowIngredients = useMemo(
-    () => ingredients.filter((i) => i.stock <= i.minStock).length,
-    [ingredients]
-  );
+  const lowIngredients = useMemo(() => ingredients.filter((i) => i.stock <= i.minStock).length, [ingredients]);
 
   const saveSettings = async (nextEnabled: boolean, nextStatus: string) => {
     setSaving(true);
     const result = await updateInventorySettings(businessId, nextEnabled, nextStatus);
-    if (!result.success) {
-      toast.error(result.error || 'No se pudo guardar la configuración');
-      setSaving(false);
-      return false;
-    }
-    toast.success('Configuración de inventario actualizada');
-    setSaving(false);
-    return true;
+    if (!result.success) { toast.error(result.error || 'Error al guardar'); setSaving(false); return false; }
+    toast.success('Ajustes guardados');
+    setSaving(false); return true;
   };
 
-  const txTypeLabel: Record<TransactionItem['transactionType'], string> = {
-    purchase: 'Compra',
-    order_deduction: 'Deducción por orden',
-    order_reversal: 'Reversión de orden',
-    manual_adjustment: 'Ajuste manual',
-    manual_addition: 'Adición manual',
-    manual_reversal: 'Reversión manual',
-  };
+  const txTypeLabel: Record<TransactionItem['transactionType'], string> = { purchase: 'Compra', order_deduction: 'Deducción (Orden)', order_reversal: 'Reversión (Orden)', manual_adjustment: 'Ajuste', manual_addition: 'Adición', manual_reversal: 'Reversión' };
+  const txTypeBadge: Record<TransactionItem['transactionType'], string> = { purchase: 'ring-blue-500/20 bg-blue-50 text-blue-700', order_deduction: 'ring-orange-500/20 bg-orange-50 text-orange-700', order_reversal: 'ring-emerald-500/20 bg-emerald-50 text-emerald-700', manual_adjustment: 'ring-zinc-500/20 bg-zinc-50 text-zinc-700', manual_addition: 'ring-violet-500/20 bg-violet-50 text-violet-700', manual_reversal: 'ring-sky-500/20 bg-sky-50 text-sky-700' };
 
-  const txTypeBadge: Record<TransactionItem['transactionType'], string> = {
-    purchase: 'bg-blue-100 text-blue-800',
-    order_deduction: 'bg-orange-100 text-orange-800',
-    order_reversal: 'bg-emerald-100 text-emerald-800',
-    manual_adjustment: 'bg-zinc-100 text-zinc-800',
-    manual_addition: 'bg-violet-100 text-violet-800',
-    manual_reversal: 'bg-sky-100 text-sky-800',
-  };
+  // Efectos de simulación de carga asíncrona para UI para ingredientes y consumibles
+  useEffect(() => {
+    setIsSilentlyLoadingIng(true);
+    const timer = setTimeout(() => setIsSilentlyLoadingIng(false), 300);
+    return () => clearTimeout(timer);
+  }, [ingPage]);
+
+  useEffect(() => {
+    setIsSilentlyLoadingCons(true);
+    const timer = setTimeout(() => setIsSilentlyLoadingCons(false), 300);
+    return () => clearTimeout(timer);
+  }, [consPage]);
+
+  const paginatedIngredients = useMemo(() => ingredients.slice((ingPage - 1) * ING_PAGE_SIZE, ingPage * ING_PAGE_SIZE), [ingredients, ingPage]);
+  const totalIngPages = Math.max(1, Math.ceil(ingredients.length / ING_PAGE_SIZE));
+  
+  const paginatedConsumables = useMemo(() => consumables.slice((consPage - 1) * CONS_PAGE_SIZE, consPage * CONS_PAGE_SIZE), [consumables, consPage]);
+  const totalConsPages = Math.max(1, Math.ceil(consumables.length / CONS_PAGE_SIZE));
 
   const totalPages = Math.max(1, Math.ceil(auditTotal / pageSize));
-
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
+  useEffect(() => { if (currentPage > totalPages) setCurrentPage(totalPages); }, [currentPage, totalPages]);
 
   const fetchAuditTransactions = useCallback(async () => {
-    setAuditLoading(true);
-    setAuditError(null);
-
+    setAuditLoading(true); setAuditError(null);
     try {
-      const params = new URLSearchParams({
-        businessId,
-        page: String(currentPage),
-        pageSize: String(pageSize),
-      });
-
-      const response = await fetch(`/api/inventory/transactions?${params.toString()}`, {
-        method: 'GET',
-        cache: 'no-store',
-      });
-
-      if (!response.ok) {
-        throw new Error('No se pudieron cargar los movimientos de auditoría');
-      }
-
+      const params = new URLSearchParams({ businessId, page: String(currentPage), pageSize: String(pageSize) });
+      const response = await fetch(`/api/inventory/transactions?${params.toString()}`, { method: 'GET', cache: 'no-store' });
+      if (!response.ok) throw new Error('Error al cargar');
       const result = (await response.json()) as AuditApiResponse;
-      setAuditTransactions(result.transactions ?? []);
-      setAuditTotal(result.total ?? 0);
+      setAuditTransactions(result.transactions ?? []); setAuditTotal(result.total ?? 0);
     } catch (_error) {
-      // Fallback defensivo si la API falla: usamos el arreglo inicial recibido por props.
-      const start = (currentPage - 1) * pageSize;
-      const end = start + pageSize;
-      setAuditTransactions(transactions.slice(start, end));
-      setAuditTotal(transactions.length);
-      setAuditError('No se pudo sincronizar auditoría en tiempo real; mostrando datos locales.');
-    } finally {
-      setAuditLoading(false);
-    }
+      const start = (currentPage - 1) * pageSize; const end = start + pageSize;
+      setAuditTransactions(transactions.slice(start, end)); setAuditTotal(transactions.length);
+      setAuditError('Modo offline: mostrando datos estáticos.');
+    } finally { setAuditLoading(false); }
   }, [businessId, currentPage, pageSize, transactions]);
 
-  useEffect(() => {
-    fetchAuditTransactions();
-  }, [fetchAuditTransactions]);
-
-  const rangeStart = auditTotal === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const rangeEnd = auditTotal === 0
-    ? 0
-    : Math.min((currentPage - 1) * pageSize + auditTransactions.length, auditTotal);
+  useEffect(() => { fetchAuditTransactions(); }, [fetchAuditTransactions]);
 
   const handleCreateIngredient = async () => {
-    if (unitTypes.length === 0) {
-      toast.error('No hay tipos de unidad disponibles');
-      return;
-    }
+    if (unitTypes.length === 0) return toast.error('No hay tipos de unidad');
     setCreatingIngredient(true);
-    const result = await createIngredient({
-      businessId,
-      name: ingredientName,
-      unitTypeId: ingredientUnitTypeId,
-      initialStockInBase: Number(ingredientInitialStock || 0),
-      minStockAlertInBase: Number(ingredientMinAlert || 0),
-    });
-
-    if (!result.success) {
-      toast.error(result.error || 'No se pudo crear el ingrediente');
-      setCreatingIngredient(false);
-      return;
-    }
-
-    toast.success('Ingrediente creado');
-    setAddIngredientOpen(false);
-    window.location.reload();
+    const result = await createIngredient({ businessId, name: ingredientName, unitTypeId: ingredientUnitTypeId, initialStockInBase: Number(ingredientInitialStock || 0), minStockAlertInBase: Number(ingredientMinAlert || 0) });
+    if (!result.success) { toast.error(result.error); setCreatingIngredient(false); return; }
+    toast.success('Ingrediente creado'); setAddIngredientOpen(false); window.location.reload();
   };
 
   const handleCreateConsumable = async () => {
     setCreatingConsumable(true);
-    const result = await createConsumable({
-      businessId,
-      name: consumableName,
-      initialStockUnits: Number(consumableInitialStock || 0),
-    });
-
-    if (!result.success) {
-      toast.error(result.error || 'No se pudo crear el consumible');
-      setCreatingConsumable(false);
-      return;
-    }
-
-    toast.success('Consumible creado');
-    setAddConsumableOpen(false);
-    window.location.reload();
+    const result = await createConsumable({ businessId, name: consumableName, initialStockUnits: Number(consumableInitialStock || 0) });
+    if (!result.success) { toast.error(result.error); setCreatingConsumable(false); return; }
+    toast.success('Consumible creado'); setAddConsumableOpen(false); window.location.reload();
   };
 
   const handleSaveAlert = async () => {
     if (!editAlertTarget) return;
-
     const value = Number(alertDraft[editAlertTarget.id] ?? editAlertTarget.minStock);
-    const result = await updateIngredientAlert({
-      businessId,
-      ingredientId: editAlertTarget.id,
-      minStockAlertInBase: value,
-    });
-
-    if (!result.success) {
-      toast.error(result.error || 'No se pudo actualizar la alerta');
-      return;
-    }
-
-    toast.success('Alerta mínima actualizada');
-    setEditAlertTarget(null);
-    window.location.reload();
+    const result = await updateIngredientAlert({ businessId, ingredientId: editAlertTarget.id, minStockAlertInBase: value });
+    if (!result.success) return toast.error(result.error);
+    toast.success('Alerta actualizada'); setEditAlertTarget(null); window.location.reload();
   };
 
   return (
-    <div className="space-y-6">
-      <Card className="border-2 border-orange-100 bg-linear-to-br from-orange-50 to-white">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Settings2 className="h-5 w-5 text-orange-600" />
-            Configuración de inventario
-          </CardTitle>
-          <CardDescription>
-            Activa o desactiva inventario por negocio y elige en qué estado del pedido se descuenta stock.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Inventario activo</Label>
-            <div className="flex items-center gap-3">
-              <Switch
-                checked={isEnabled}
-                disabled={saving}
-                onCheckedChange={async (checked) => {
-                  const prev = isEnabled;
-                  setIsEnabled(checked);
-                  const ok = await saveSettings(checked, deductionStatus);
-                  if (!ok) setIsEnabled(prev);
-                }}
-              />
-              <span className="text-sm text-muted-foreground">
-                {isEnabled ? 'Activo: se valida y deduce stock' : 'Inactivo: pedidos sin descuento de inventario'}
-              </span>
-            </div>
-          </div>
+    <div className="flex flex-col gap-6 animate-in fade-in duration-700 ease-out fill-mode-both pb-12">
+      
+      {/* SECCIÓN SUPERIOR: KPIs & Settings */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* KPIs (8 cols) */}
+        <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <Card className="border-border/60 shadow-xs bg-linear-to-b from-card to-zinc-50/50">
+            <CardContent className="p-6 flex flex-col items-start gap-4">
+              <div className="p-3 bg-blue-100/50 text-blue-600 rounded-xl"><FlaskConical className="h-5 w-5" /></div>
+              <div><p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Ingredientes</p>
+              <h3 className="text-4xl font-bold tracking-tight text-zinc-900 mt-1">{ingredients.length}</h3></div>
+            </CardContent>
+          </Card>
+          <Card className="border-border/60 shadow-xs bg-linear-to-b from-card to-zinc-50/50">
+            <CardContent className="p-6 flex flex-col items-start gap-4">
+              <div className="p-3 bg-purple-100/50 text-purple-600 rounded-xl"><Boxes className="h-5 w-5" /></div>
+              <div><p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Consumibles</p>
+              <h3 className="text-4xl font-bold tracking-tight text-zinc-900 mt-1">{consumables.length}</h3></div>
+            </CardContent>
+          </Card>
+          <Card className={`border-border/60 shadow-xs transition-colors duration-500 ${lowIngredients > 0 ? 'bg-amber-50/80 border-amber-200' : 'bg-emerald-50/80 border-emerald-200'}`}>
+            <CardContent className="p-6 flex flex-col items-start gap-4">
+              <div className={`p-3 rounded-xl ${lowIngredients > 0 ? 'bg-amber-200/50 text-amber-700' : 'bg-emerald-200/50 text-emerald-700'}`}><AlertTriangle className="h-5 w-5" /></div>
+              <div><p className={`text-sm font-medium uppercase tracking-wide ${lowIngredients > 0 ? 'text-amber-800' : 'text-emerald-800'}`}>Alertas Críticas</p>
+              <h3 className={`text-4xl font-bold tracking-tight mt-1 ${lowIngredients > 0 ? 'text-amber-900' : 'text-emerald-900'}`}>{lowIngredients}</h3></div>
+            </CardContent>
+          </Card>
+        </div>
 
-          <div className="space-y-2">
-            <Label>Estado para deducción automática</Label>
-            <Select
-              value={deductionStatus}
-              onValueChange={async (value) => {
-                const prev = deductionStatus;
-                setDeductionStatus(value);
-                const ok = await saveSettings(isEnabled, value);
-                if (!ok) setDeductionStatus(prev);
-              }}
-              disabled={saving}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="pending">Pendiente</SelectItem>
-                <SelectItem value="confirmed">Confirmado</SelectItem>
-                <SelectItem value="preparing">En preparación</SelectItem>
-                <SelectItem value="ready">Listo</SelectItem>
-                <SelectItem value="delivered">Entregado</SelectItem>
-                <SelectItem value="completed">Completado</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 grid-cols-1 md:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Ingredientes</CardDescription>
-            <CardTitle className="text-3xl flex items-center gap-2">
-              <FlaskConical className="h-5 w-5 text-blue-600" />
-              {ingredients.length}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Consumibles</CardDescription>
-            <CardTitle className="text-3xl flex items-center gap-2">
-              <Boxes className="h-5 w-5 text-purple-600" />
-              {consumables.length}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className={lowIngredients > 0 ? 'border-amber-200 bg-amber-50/70' : 'border-emerald-200 bg-emerald-50/70'}>
-          <CardHeader className="pb-2">
-            <CardDescription>Alertas de bajo stock</CardDescription>
-            <CardTitle className="text-3xl flex items-center gap-2">
-              <AlertTriangle className={lowIngredients > 0 ? 'h-5 w-5 text-amber-600' : 'h-5 w-5 text-emerald-600'} />
-              {lowIngredients}
-            </CardTitle>
-          </CardHeader>
-        </Card>
+        {/* Config (4 cols) */}
+        <div className="lg:col-span-4">
+          <Card className="h-full border-orange-200/60 shadow-xs relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-8 w-32 h-32 bg-orange-100 rounded-bl-[100px] -z-10 opacity-50 pointer-events-none" />
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg flex items-center gap-2 text-orange-950 font-semibold tracking-tight"><Settings2 className="h-4 w-4 text-orange-600" /> Operativa</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center justify-between">
+                <Label className="flex flex-col gap-1 cursor-pointer"><span className="text-sm font-medium text-zinc-900">Activar deducción</span><span className="text-xs text-muted-foreground font-normal">Verifica tu stock en pedidos</span></Label>
+                <Switch checked={isEnabled} disabled={saving} onCheckedChange={async (c) => { const p = isEnabled; setIsEnabled(c); if (!(await saveSettings(c, deductionStatus))) setIsEnabled(p); }} />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">En estado de Pedido</Label>
+                <Select value={deductionStatus} disabled={saving} onValueChange={async (v) => { const p = deductionStatus; setDeductionStatus(v); if (!(await saveSettings(isEnabled, v))) setDeductionStatus(p); }}>
+                  <SelectTrigger className="w-full bg-orange-50/30 border-orange-100 hover:border-orange-300 transition-colors shadow-none"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pending">Pendiente</SelectItem><SelectItem value="confirmed">Confirmado</SelectItem><SelectItem value="preparing">En preparación</SelectItem><SelectItem value="ready">Listo</SelectItem><SelectItem value="delivered">Entregado</SelectItem><SelectItem value="completed">Completado</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <FlaskConical className="h-5 w-5 text-blue-600" />
-              Ingredientes ({ingredients.length})
-            </CardTitle>
-            <CardDescription>Controla niveles y alertas mínimas con acciones rápidas.</CardDescription>
-          </div>
-          <Button onClick={() => setAddIngredientOpen(true)}>+ Agregar ingrediente</Button>
-        </CardHeader>
-        <CardContent>
-          {ingredients.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aún no tienes ingredientes registrados.</p>
-          ) : (
-            <div className={ingredients.length > 8 ? 'max-h-80 overflow-y-auto rounded-md border' : 'rounded-md border'}>
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-background z-10 border-b text-left text-muted-foreground">
-                  <tr>
-                    <th className="py-2 px-3 font-medium">Nombre</th>
-                    <th className="py-2 px-3 font-medium">Stock actual</th>
-                    <th className="py-2 px-3 font-medium">Mínimo</th>
-                    <th className="py-2 px-3 font-medium">Estado</th>
-                    <th className="py-2 px-3 text-right font-medium">Acciones</th>
-                  </tr>
+      {/* SECCIÓN MEDIA: Tablas Lado a Lado */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        {/* INGREDIENTES */}
+        <Card className="border-border/60 shadow-xs overflow-hidden flex flex-col h-full bg-zinc-50/30">
+          <CardHeader className="flex flex-row items-center justify-between py-4 px-5 border-b border-border/40 bg-zinc-50/80">
+            <CardTitle className="text-base font-semibold text-zinc-800">Directorio de Ingredientes</CardTitle>
+            <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs font-medium bg-white" onClick={() => setAddIngredientOpen(true)}><Plus className="h-3.5 w-3.5" /> Agregar</Button>
+          </CardHeader>
+          <div className="flex-1 p-0">
+            {ingredients.length === 0 ? (
+              <div className="p-8 text-center text-muted-foreground text-sm flex flex-col items-center gap-3">
+                <div className="p-4 bg-zinc-100 rounded-full"><FlaskConical className="h-6 w-6 text-zinc-400" /></div>
+                <p>No tienes ingredientes registrados.</p>
+              </div>
+            ) : (
+              <table className="w-full text-sm text-left relative">
+                <thead className="text-xs text-muted-foreground uppercase tracking-wider bg-zinc-50/80 z-10 border-b border-border/40">
+                  <tr><th className="font-semibold py-3 px-5">Ingrediente</th><th className="font-semibold py-3 px-5">Stock</th><th className="font-semibold py-3 px-5">Estado</th><th className="font-semibold py-3 px-5 text-right"></th></tr>
                 </thead>
-                <tbody>
-                  {ingredients.map((item) => {
-                    const isCritical = item.stock === 0;
-                    const isLow = item.stock <= item.minStock;
-                    return (
-                      <tr key={item.id} className="border-b last:border-0">
-                        <td className="py-2 px-3 font-medium">{item.name}</td>
-                        <td className="py-2 px-3">{item.stock} {item.unit}</td>
-                        <td className="py-2 px-3">{item.minStock} {item.unit}</td>
-                        <td className="py-2 px-3">
-                          {isCritical ? (
-                            <Badge variant="destructive">Crítico</Badge>
-                          ) : isLow ? (
-                            <Badge className="bg-amber-100 text-amber-800">Bajo stock</Badge>
-                          ) : (
-                            <Badge className="bg-emerald-100 text-emerald-800">OK</Badge>
-                          )}
-                        </td>
-                        <td className="py-2 px-3 text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" aria-label={`Acciones de ${item.name}`}>
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setAdjustTarget({ id: item.id, name: item.name, type: 'ingredient', currentStock: item.stock });
-                                }}
-                              >
-                                Ajustar stock
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setAlertDraft((prev) => ({ ...prev, [item.id]: String(item.minStock) }));
-                                  setEditAlertTarget(item);
-                                }}
-                              >
-                                Editar alerta mínima
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <Package2 className="h-5 w-5 text-purple-600" />
-              Consumibles ({consumables.length})
-            </CardTitle>
-            <CardDescription>Administra empaques e insumos de conteo entero.</CardDescription>
-          </div>
-          <Button onClick={() => setAddConsumableOpen(true)}>+ Agregar consumible</Button>
-        </CardHeader>
-        <CardContent>
-          {consumables.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aún no tienes consumibles registrados.</p>
-          ) : (
-            <div className={consumables.length > 8 ? 'max-h-80 overflow-y-auto rounded-md border' : 'rounded-md border'}>
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-background z-10 border-b text-left text-muted-foreground">
-                  <tr>
-                    <th className="py-2 px-3 font-medium">Nombre</th>
-                    <th className="py-2 px-3 font-medium">Stock (und)</th>
-                    <th className="py-2 px-3 font-medium">Estado</th>
-                    <th className="py-2 px-3 text-right font-medium">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {consumables.map((item) => (
-                    <tr key={item.id} className="border-b last:border-0">
-                      <td className="py-2 px-3 font-medium">{item.name}</td>
-                      <td className="py-2 px-3">{item.stock}</td>
-                      <td className="py-2 px-3">
-                        {item.stock === 0 ? (
-                          <Badge variant="destructive">Sin stock</Badge>
-                        ) : (
-                          <Badge className="bg-emerald-100 text-emerald-800">OK</Badge>
-                        )}
+                <tbody className="divide-y divide-border/40 relative">
+                  {isSilentlyLoadingIng && <tr className="absolute inset-0 bg-white/50 backdrop-blur-[1px] z-20"><td colSpan={4}></td></tr>}
+                  {paginatedIngredients.map((item) => (
+                    <tr key={item.id} className="hover:bg-zinc-50/80 transition-colors group bg-white">
+                      <td className="py-3.5 px-5 font-medium text-zinc-900"><div className="flex flex-col"><span>{item.name}</span><span className="text-xs text-muted-foreground">Mín: {item.minStock} {item.unit}</span></div></td>
+                      <td className="py-3.5 px-5 font-mono text-zinc-700">{item.stock} {item.unit}</td>
+                      <td className="py-3.5 px-5">
+                        {item.stock === 0 ? <Badge variant="destructive" className="shadow-none font-medium">Crítico</Badge> : item.stock <= item.minStock ? <Badge variant="secondary" className="bg-amber-100 text-amber-800 hover:bg-amber-200 border-none shadow-none font-medium">Bajo</Badge> : <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-none shadow-none font-medium">Sano</Badge>}
                       </td>
-                      <td className="py-2 px-3 text-right">
+                      <td className="py-3.5 px-5 text-right">
                         <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" aria-label={`Acciones de ${item.name}`}>
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() => {
-                                setAdjustTarget({ id: item.id, name: item.name, type: 'consumable', currentStock: item.stock });
-                              }}
-                            >
-                              Ajustar stock
-                            </DropdownMenuItem>
+                          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 text-muted-foreground transition-opacity"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48 shadow-lg !rounded-xl">
+                            <DropdownMenuItem className="cursor-pointer" onClick={() => setAdjustTarget({ id: item.id, name: item.name, type: 'ingredient', currentStock: item.stock })}>Ajustar inventario</DropdownMenuItem>
+                            <DropdownMenuItem className="cursor-pointer" onClick={() => { setAlertDraft(p => ({ ...p, [item.id]: String(item.minStock) })); setEditAlertTarget(item); }}>Editar umbral de alerta</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </td>
@@ -715,190 +291,126 @@ export function InventoryDashboardClient({
                   ))}
                 </tbody>
               </table>
+            )}
+          </div>
+          {ingredients.length > 0 && (
+            <div className="px-5 py-3 flex items-center justify-between border-t border-border/40 bg-zinc-50/80 text-xs">
+              <p className="text-muted-foreground">Viendo <span className="font-medium text-zinc-900">{ingredients.length === 0 ? 0 : (ingPage - 1) * ING_PAGE_SIZE + 1}</span>–<span className="font-medium text-zinc-900">{Math.min(ingPage * ING_PAGE_SIZE, ingredients.length)}</span> de <span className="font-medium text-zinc-900">{ingredients.length}</span></p>
+              <div className="flex gap-1.5">
+                <Button variant="outline" size="icon" className="h-7 w-7 shadow-none bg-white" onClick={() => setIngPage(p => Math.max(1, p - 1))} disabled={ingPage <= 1}><ChevronLeft className="h-3 w-3" /></Button>
+                <Button variant="outline" size="icon" className="h-7 w-7 shadow-none bg-white" onClick={() => setIngPage(p => Math.min(totalIngPages, p + 1))} disabled={ingPage >= totalIngPages}><ChevronRight className="h-3 w-3" /></Button>
+              </div>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </Card>
 
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>Auditoría de movimientos</CardTitle>
-            <CardDescription>
-              Historial de deducciones, reversión y ajustes de inventario con referencia de orden.
-            </CardDescription>
-          </div>
-          <div className="w-full sm:w-44">
-            <Select
-              value={String(pageSize)}
-              onValueChange={(value) => {
-                setPageSize(Number(value));
-                setCurrentPage(1);
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Registros por página" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="10">10 por página</SelectItem>
-                <SelectItem value="20">20 por página</SelectItem>
-                <SelectItem value="50">50 por página</SelectItem>
-                <SelectItem value="100">100 por página</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {auditError && (
-            <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md p-2">
-              {auditError}
-            </p>
-          )}
-
-          {!auditLoading && auditTotal === 0 ? (
-            <p className="text-sm text-muted-foreground">Aún no hay movimientos registrados.</p>
-          ) : (
-            <>
-              <div className="overflow-x-auto rounded-md border">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-left text-muted-foreground">
-                      <th className="py-2 px-3 font-medium">Fecha</th>
-                      <th className="py-2 px-3 font-medium">Tipo</th>
-                      <th className="py-2 px-3 font-medium">Ítem</th>
-                      <th className="py-2 px-3 font-medium">Cambio</th>
-                      <th className="hidden md:table-cell py-2 px-3 font-medium">Stock final</th>
-                      <th className="py-2 px-3 font-medium">Orden</th>
-                      <th className="hidden md:table-cell py-2 px-3 font-medium">Notas</th>
+        {/* CONSUMIBLES */}
+        <Card className="border-border/60 shadow-xs overflow-hidden flex flex-col h-full bg-zinc-50/30">
+          <CardHeader className="flex flex-row items-center justify-between py-4 px-5 border-b border-border/40 bg-zinc-50/80">
+            <CardTitle className="text-base font-semibold text-zinc-800">Insumos y Empaques</CardTitle>
+            <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs font-medium bg-white" onClick={() => setAddConsumableOpen(true)}><Plus className="h-3.5 w-3.5" /> Agregar</Button>
+          </CardHeader>
+          <div className="flex-1 p-0">
+            {consumables.length === 0 ? (
+              <div className="p-8 text-center text-muted-foreground text-sm flex flex-col items-center gap-3">
+                <div className="p-4 bg-zinc-100 rounded-full"><Package2 className="h-6 w-6 text-zinc-400" /></div>
+                <p>No tienes consumibles registrados.</p>
+              </div>
+            ) : (
+              <table className="w-full text-sm text-left relative">
+                <thead className="text-xs text-muted-foreground uppercase tracking-wider bg-zinc-50/80 z-10 border-b border-border/40">
+                  <tr><th className="font-semibold py-3 px-5">Consumible</th><th className="font-semibold py-3 px-5">Cant.</th><th className="font-semibold py-3 px-5">Estado</th><th className="font-semibold py-3 px-5 text-right"></th></tr>
+                </thead>
+                <tbody className="divide-y divide-border/40 relative">
+                  {isSilentlyLoadingCons && <tr className="absolute inset-0 bg-white/50 backdrop-blur-[1px] z-20"><td colSpan={4}></td></tr>}
+                  {paginatedConsumables.map((item) => (
+                    <tr key={item.id} className="hover:bg-zinc-50/80 transition-colors group bg-white">
+                      <td className="py-3.5 px-5 font-medium text-zinc-900">{item.name}</td>
+                      <td className="py-3.5 px-5 font-mono text-zinc-700">{item.stock} u.</td>
+                      <td className="py-3.5 px-5">
+                        {item.stock === 0 ? <Badge variant="destructive" className="shadow-none font-medium">Agotado</Badge> : <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-none shadow-none font-medium">Disponible</Badge>}
+                      </td>
+                      <td className="py-3.5 px-5 text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 text-muted-foreground transition-opacity"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48 shadow-lg !rounded-xl">
+                            <DropdownMenuItem className="cursor-pointer" onClick={() => setAdjustTarget({ id: item.id, name: item.name, type: 'consumable', currentStock: item.stock })}>Ajustar unidades</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {auditLoading ? (
-                      <tr>
-                        <td colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
-                          Cargando movimientos...
-                        </td>
-                      </tr>
-                    ) : auditTransactions.map((tx) => (
-                      <tr key={tx.id} className="border-b last:border-0 align-top">
-                        <td className="py-2 px-3 whitespace-nowrap">
-                          <FormattedDate date={tx.createdAt} formatStr="dd/MM/yyyy HH:mm:ss" />
-                        </td>
-                        <td className="py-2 px-3 whitespace-nowrap">
-                          <Badge className={txTypeBadge[tx.transactionType]}>{txTypeLabel[tx.transactionType]}</Badge>
-                        </td>
-                        <td className="py-2 px-3">
-                          <div className="font-medium">{tx.itemName}</div>
-                          <div className="text-xs text-muted-foreground">{tx.itemType}</div>
-                        </td>
-                        <td className={`py-2 px-3 whitespace-nowrap font-semibold ${tx.quantityChange < 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-                          {tx.quantityChange > 0 ? '+' : ''}{tx.quantityChange}
-                        </td>
-                        <td className="hidden md:table-cell py-2 px-3 whitespace-nowrap">{tx.stockAfter}</td>
-                        <td className="py-2 px-3 whitespace-nowrap">
-                          {tx.orderNumber ? (
-                            <div>
-                              <div>#{tx.orderNumber}</div>
-                              {tx.orderStatus && <div className="text-xs text-muted-foreground capitalize">{tx.orderStatus}</div>}
-                            </div>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
-                          )}
-                        </td>
-                        <td className="hidden md:table-cell py-2 px-3 min-w-55">{tx.notes || '-'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+          {consumables.length > 0 && (
+            <div className="px-5 py-3 flex items-center justify-between border-t border-border/40 bg-zinc-50/80 text-xs">
+              <p className="text-muted-foreground">Viendo <span className="font-medium text-zinc-900">{consumables.length === 0 ? 0 : (consPage - 1) * CONS_PAGE_SIZE + 1}</span>–<span className="font-medium text-zinc-900">{Math.min(consPage * CONS_PAGE_SIZE, consumables.length)}</span> de <span className="font-medium text-zinc-900">{consumables.length}</span></p>
+              <div className="flex gap-1.5">
+                <Button variant="outline" size="icon" className="h-7 w-7 shadow-none bg-white" onClick={() => setConsPage(p => Math.max(1, p - 1))} disabled={consPage <= 1}><ChevronLeft className="h-3 w-3" /></Button>
+                <Button variant="outline" size="icon" className="h-7 w-7 shadow-none bg-white" onClick={() => setConsPage(p => Math.min(totalConsPages, p + 1))} disabled={consPage >= totalConsPages}><ChevronRight className="h-3 w-3" /></Button>
               </div>
-
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-muted-foreground">
-                  Mostrando {rangeStart}–{rangeEnd} de {auditTotal} movimientos
-                </p>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                    disabled={currentPage <= 1 || auditLoading}
-                  >
-                    <ChevronLeft className="h-4 w-4 mr-1" />
-                    Anterior
-                  </Button>
-                  <span className="text-sm text-muted-foreground min-w-27.5 text-center">
-                    Página {currentPage} de {totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                    disabled={currentPage >= totalPages || auditLoading}
-                  >
-                    Siguiente
-                    <ChevronRight className="h-4 w-4 ml-1" />
-                  </Button>
-                </div>
-              </div>
-            </>
+            </div>
           )}
+        </Card>
+      </div>
+
+      {/* SECCIÓN INFERIOR: Auditoría */}
+      <Card className="border-border/60 shadow-xs mt-2 overflow-hidden">
+        <CardHeader className="py-5 px-6 border-b border-border/40 bg-zinc-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-zinc-100 text-zinc-700 rounded-lg"><Activity className="h-4 w-4" /></div>
+            <div>
+              <CardTitle className="text-base font-semibold text-zinc-900">Registro de Actividad</CardTitle>
+              <CardDescription className="text-xs mt-0.5">Auditoría en tiempo real de entradas y salidas.</CardDescription>
+            </div>
+          </div>
+          <Select value={String(pageSize)} onValueChange={(v) => { setPageSize(Number(v)); setCurrentPage(1); }}>
+            <SelectTrigger className="w-36 h-9 text-xs shadow-none bg-white"><SelectValue placeholder="Ver 10" /></SelectTrigger>
+            <SelectContent><SelectItem value="10">10 resultados</SelectItem><SelectItem value="20">20 resultados</SelectItem><SelectItem value="50">50 resultados</SelectItem></SelectContent>
+          </Select>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left whitespace-nowrap">
+              <thead className="text-xs text-muted-foreground tracking-wider bg-zinc-50/50 border-b border-border/40">
+                <tr><th className="font-semibold py-3 px-6">Registro</th><th className="font-semibold py-3 px-6">Concepto</th><th className="font-semibold py-3 px-6">Ítem</th><th className="font-semibold py-3 px-6 text-right">Impacto</th><th className="hidden md:table-cell font-semibold py-3 px-6 text-right">Balance Final</th><th className="font-semibold py-3 px-6">Ref. Pedido</th></tr>
+              </thead>
+              <tbody className="divide-y divide-border/40">
+                {auditLoading ? <tr><td colSpan={6} className="py-12 text-center text-muted-foreground animate-pulse text-sm">Sincronizando registros...</td></tr> : 
+                 auditTransactions.length === 0 ? <tr><td colSpan={6} className="py-12 text-center text-muted-foreground text-sm">El libro mayor está vacío.</td></tr> :
+                 auditTransactions.map(tx => (
+                  <tr key={tx.id} className="hover:bg-zinc-50/50 transition-colors group">
+                    <td className="py-3.5 px-6"><div className="text-zinc-900 font-medium"><FormattedDate date={tx.createdAt} formatStr="MMM dd, yyyy" /></div><div className="text-xs text-muted-foreground"><FormattedDate date={tx.createdAt} formatStr="HH:mm:ss" /></div></td>
+                    <td className="py-3.5 px-6"><span className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ${txTypeBadge[tx.transactionType]}`}>{txTypeLabel[tx.transactionType]}</span></td>
+                    <td className="py-3.5 px-6"><div className="font-medium text-zinc-900">{tx.itemName}</div><div className="text-xs text-muted-foreground">{tx.itemType}</div></td>
+                    <td className={`py-3.5 px-6 text-right font-mono font-semibold ${tx.quantityChange < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{tx.quantityChange > 0 ? '+' : ''}{tx.quantityChange}</td>
+                    <td className="hidden md:table-cell py-3.5 px-6 text-right font-mono text-zinc-600">{tx.stockAfter}</td>
+                    <td className="py-3.5 px-6">
+                      {tx.orderNumber ? <div className="flex flex-col"><span className="text-zinc-900 font-medium">#{tx.orderNumber}</span><span className="text-xs text-muted-foreground capitalize">{tx.orderStatus}</span></div> : <span className="text-zinc-400">—</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </CardContent>
+        <div className="px-6 py-4 flex items-center justify-between border-t border-border/40 bg-zinc-50/30 text-sm">
+          <p className="text-muted-foreground">Mostrando <span className="font-medium text-zinc-900">{auditTotal === 0 ? 0 : (currentPage - 1) * pageSize + 1}</span> a <span className="font-medium text-zinc-900">{Math.min(currentPage * pageSize, auditTotal)}</span> de <span className="font-medium text-zinc-900">{auditTotal}</span> registros</p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" className="h-8 px-3 shadow-none bg-white" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage <= 1 || auditLoading}><ChevronLeft className="h-4 w-4 mr-1" />Prev</Button>
+            <Button variant="outline" size="sm" className="h-8 px-3 shadow-none bg-white" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages || auditLoading}>Next<ChevronRight className="h-4 w-4 ml-1" /></Button>
+          </div>
+        </div>
       </Card>
 
-      <AddIngredientDialog
-        open={addIngredientOpen}
-        onOpenChange={setAddIngredientOpen}
-        unitTypes={unitTypes}
-        ingredientName={ingredientName}
-        setIngredientName={setIngredientName}
-        ingredientUnitTypeId={ingredientUnitTypeId}
-        setIngredientUnitTypeId={setIngredientUnitTypeId}
-        ingredientInitialStock={ingredientInitialStock}
-        setIngredientInitialStock={setIngredientInitialStock}
-        ingredientMinAlert={ingredientMinAlert}
-        setIngredientMinAlert={setIngredientMinAlert}
-        creatingIngredient={creatingIngredient}
-        onCreate={handleCreateIngredient}
-      />
-
-      <EditAlertDialog
-        open={Boolean(editAlertTarget)}
-        onOpenChange={(open) => {
-          if (!open) setEditAlertTarget(null);
-        }}
-        ingredient={editAlertTarget}
-        value={editAlertTarget ? (alertDraft[editAlertTarget.id] ?? String(editAlertTarget.minStock)) : '0'}
-        onValueChange={(value) => {
-          if (!editAlertTarget) return;
-          setAlertDraft((prev) => ({ ...prev, [editAlertTarget.id]: value }));
-        }}
-        onSave={handleSaveAlert}
-      />
-
-      <AddConsumableDialog
-        open={addConsumableOpen}
-        onOpenChange={setAddConsumableOpen}
-        consumableName={consumableName}
-        setConsumableName={setConsumableName}
-        consumableInitialStock={consumableInitialStock}
-        setConsumableInitialStock={setConsumableInitialStock}
-        creatingConsumable={creatingConsumable}
-        onCreate={handleCreateConsumable}
-      />
+      <AddIngredientDialog open={addIngredientOpen} onOpenChange={setAddIngredientOpen} unitTypes={unitTypes} ingredientName={ingredientName} setIngredientName={setIngredientName} ingredientUnitTypeId={ingredientUnitTypeId} setIngredientUnitTypeId={setIngredientUnitTypeId} ingredientInitialStock={ingredientInitialStock} setIngredientInitialStock={setIngredientInitialStock} ingredientMinAlert={ingredientMinAlert} setIngredientMinAlert={setIngredientMinAlert} creatingIngredient={creatingIngredient} onCreate={handleCreateIngredient} />
+      <EditAlertDialog open={Boolean(editAlertTarget)} onOpenChange={(o) => { if (!o) setEditAlertTarget(null); }} ingredient={editAlertTarget} value={editAlertTarget ? (alertDraft[editAlertTarget.id] ?? String(editAlertTarget.minStock)) : '0'} onValueChange={(v) => { if (editAlertTarget) setAlertDraft(p => ({ ...p, [editAlertTarget.id]: v })); }} onSave={handleSaveAlert} />
+      <AddConsumableDialog open={addConsumableOpen} onOpenChange={setAddConsumableOpen} consumableName={consumableName} setConsumableName={setConsumableName} consumableInitialStock={consumableInitialStock} setConsumableInitialStock={setConsumableInitialStock} creatingConsumable={creatingConsumable} onCreate={handleCreateConsumable} />
 
       {adjustTarget && (
-        <ManualAdjustDialog
-          open={!!adjustTarget}
-          onOpenChange={(open) => {
-            if (!open) setAdjustTarget(null);
-          }}
-          businessId={businessId}
-          itemId={adjustTarget.id}
-          itemName={adjustTarget.name}
-          itemType={adjustTarget.type}
-          currentStock={adjustTarget.currentStock}
-          onSuccess={() => window.location.reload()}
-        />
+        <ManualAdjustDialog open={!!adjustTarget} onOpenChange={(o) => { if (!o) setAdjustTarget(null); }} businessId={businessId} itemId={adjustTarget.id} itemName={adjustTarget.name} itemType={adjustTarget.type} currentStock={adjustTarget.currentStock} onSuccess={() => window.location.reload()} />
       )}
     </div>
   );
