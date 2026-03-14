@@ -412,48 +412,61 @@ function CriticalAlertsKpis({
   );
 }
 
-function TopConsumedItemsChart({ transactions, loading }: { transactions: TransactionItem[]; loading?: boolean }) {
+function TopItemsRotationChart({ ingredients, consumables, transactions, loading }: { ingredients: IngredientItem[]; consumables: ConsumableItem[]; transactions: TransactionItem[]; loading?: boolean }) {
   if (loading) return <ChartSkeleton />;
 
-  const grouped = new Map<string, number>();
-  transactions
-    .filter((tx) => tx.transactionType === 'order_deduction')
-    .forEach((tx) => {
-      grouped.set(tx.itemName, (grouped.get(tx.itemName) ?? 0) + Math.abs(tx.quantityChange));
-    });
+  const now = new Date();
+  const fromLast30 = new Date(now);
+  fromLast30.setDate(now.getDate() - 30);
 
-  const data = Array.from(grouped.entries())
-    .map(([name, total]) => ({ name, total: Number(total.toFixed(2)) }))
-    .sort((a, b) => b.total - a.total)
+  const consumption = new Map<string, number>();
+  transactions.forEach((tx) => {
+    if (tx.transactionType === 'order_deduction' && new Date(tx.createdAt) >= fromLast30) {
+      consumption.set(tx.itemName, (consumption.get(tx.itemName) ?? 0) + Math.abs(tx.quantityChange));
+    }
+  });
+
+  const stocks = new Map<string, number>();
+  ingredients.forEach((i) => stocks.set(i.name, i.stock));
+  consumables.forEach((c) => stocks.set(c.name, c.stock));
+
+  const data = Array.from(consumption.entries())
+    .map(([name, consumed]) => {
+      const currentStock = stocks.get(name) ?? 0;
+      const totalAvailable = consumed + currentStock;
+      const rotation = totalAvailable > 0 ? (consumed / totalAvailable) * 100 : 0;
+      return { name, rotation: Number(rotation.toFixed(1)) };
+    })
+    .sort((a, b) => b.rotation - a.rotation)
     .slice(0, 5);
 
   if (data.length === 0) {
-    return <EmptyChart title="Top 5 Ítems más Consumidos" message="No hay deducciones por pedido para calcular ranking." />;
+    return <EmptyChart title="Top 5 Ítems con Mayor Rotación" message="No hay deducciones recientes para calcular rotación." />;
   }
 
   const chartConfig = {
-    total: { label: 'Consumo total', color: 'hsl(24, 95%, 53%)' },
+    rotation: { label: '% Agotado', color: 'hsl(14, 89%, 60%)' },
   } satisfies ChartConfig;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base md:text-lg">Top 5 Ítems más Consumidos</CardTitle>
-        <CardDescription>Deducciones por pedido acumuladas</CardDescription>
+        <CardTitle className="text-base md:text-lg">Top 5 Ítems con Mayor Rotación</CardTitle>
+        <CardDescription>% consumido vs disponible (últimos 30 días)</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="w-full h-80">
           <BarChart data={data} margin={{ top: 20, right: 20, left: 0, bottom: 60 }}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="name" angle={-35} textAnchor="end" height={72} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-            <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+            <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={(val) => `${val}%`} />
             <ChartTooltip content={<ChartTooltipContent />} />
-            <Bar dataKey="total" fill="var(--color-total)" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="rotation" fill="var(--color-rotation)" radius={[6, 6, 0, 0]} />
           </BarChart>
         </ChartContainer>
       </CardContent>
       <CardFooter className="text-xs text-muted-foreground">
-        Prioriza compras de mayor volumen para evitar faltantes en horas pico.
+        Evalúa y compara el ritmo de agotamiento de forma proporcional, sin importar el tipo de unidad de medida.
       </CardFooter>
     </Card>
   );
@@ -542,7 +555,7 @@ export function InventoryCharts({ ingredients, consumables, transactions, loadin
       <div className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2">
         <StockStatusChart ingredients={ingredients} loading={loading} />
         <ConsumptionTrendChart transactions={transactions} loading={loading} />
-        <TopConsumedItemsChart transactions={transactions} loading={loading} />
+        <TopItemsRotationChart ingredients={ingredients} consumables={consumables} transactions={transactions} loading={loading} />
         <TransactionsDistributionChart transactions={transactions} loading={loading} />
       </div>
     </div>
