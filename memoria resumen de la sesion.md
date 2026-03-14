@@ -3,8 +3,8 @@
 // Es importado por: N/A
 
 ## Estado actual
-- Tabs de inventario relocalizadas exitosamente dentro de la ruta `/inventory`.
-- Siguiente paso exacto: validación manual en UI del comportamiento de `?tab=dashboard|configuracion` en la página de inventario.
+- Auditoría de movimientos migrada a carga asíncrona paginada vía endpoint dedicado.
+- Siguiente paso exacto: validar manualmente UX de carga/paginación en tab Configuración con datos reales.
 
 ## Archivos creados/modificados
 - /workspaces/devcontainers/pedidos-app/memoria resumen de la sesion.md: memoria persistente de progreso para retomar sin pérdida de contexto.
@@ -43,6 +43,9 @@
 - /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/page.tsx: restaurado como detalle general del negocio sin dashboard de inventario embebido.
 - /workspaces/devcontainers/pedidos-app/components/inventory/inventory-tabs.tsx: nuevo client component con tabs Dashboard/Configuración específicas de inventario.
 - /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/inventory/page.tsx: ahora renderiza tabs de inventario con Suspense y searchParams.
+- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: reescrito con layout compacto, 3 modales internos, acciones por DropdownMenu y paginación local en auditoría.
+- /workspaces/devcontainers/pedidos-app/app/api/inventory/transactions/route.ts: nuevo endpoint GET paginado para auditoría de inventario con validación de tenant.
+- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: auditoría ahora usa fetch asíncrono por `page` y `pageSize` con fallback local.
 
 ## Decisiones tomadas
 - Priorizar seguridad e aislamiento (RLS por business_id) antes de UX, para cumplir requisito multi-tenant del prompt.
@@ -52,12 +55,16 @@
 - Reutilizar la librería de gráficos existente (Recharts vía `components/ui/chart.tsx`) para mantener consistencia visual y técnica.
 - Unificar el fetch de inventario en helper para evitar divergencia entre la ruta directa `/inventory` y la pestaña Configuración.
 - Forzar únicamente tema moderno en gráficos nuevos (sin toggle clásico/moderno) para cumplir requerimiento de producto.
+- Mantener estado de formularios en el componente padre para reutilizar la lógica previa sin duplicar server actions ni side effects.
+- Reemplazar formularios inline por `Dialog` y acciones por `DropdownMenu` para reducir scroll y ancho de filas en mobile.
+- Resolver la asincronía de auditoría sin romper API pública del componente: mantener prop `transactions` como fallback inicial y sincronizar desde endpoint en cliente.
 
 ## Pendientes bloqueantes
 - Falta validación funcional manual en navegador para confirmar tabs de inventario y persistencia de URL.
+- Falta validar en navegador estados de carga/error de auditoría cuando el endpoint responde lento o falla.
 
 ## Punto de continuación exacto
-- Probar visualmente `app/(dashboard)/dashboard/businesses/[businessId]/inventory/page.tsx` cambiando entre tabs y refrescando la página con query `tab`.
+- Probar visualmente la sección Auditoría en `components/inventory/inventory-dashboard-client.tsx` cambiando tamaño de página y navegando entre páginas.
 
 
 ## Tipos/interfaces clave

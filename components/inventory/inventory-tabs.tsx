@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { InventoryDashboardClient } from '@/components/inventory/inventory-dashboard-client';
+import { InventoryDashboardClient } from './inventory-dashboard-client';
 import { InventoryCharts } from '@/components/inventory/inventory-charts';
 import type { InventoryData, InventorySettings } from '@/types/inventory-dashboard';
 
