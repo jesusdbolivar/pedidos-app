@@ -143,14 +143,6 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
       color: 'text-orange-600',
       bgColor: 'bg-orange-50',
     },
-    {
-      title: 'Inventario',
-      value: (ingredientsCount.count || 0) + (consumablesCount.count || 0),
-      icon: Boxes,
-      href: `/dashboard/businesses/${businessId}/inventory`,
-      color: 'text-rose-600',
-      bgColor: 'bg-rose-50',
-    },
   ]
 
   return (
