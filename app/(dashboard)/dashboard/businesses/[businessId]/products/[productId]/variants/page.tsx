@@ -35,6 +35,14 @@ export default async function ProductVariantsPage({
     .order('display_order', { ascending: true })
     .order('created_at', { ascending: true });
 
+  const { data: settings } = await supabase
+    .from('business_inventory_settings')
+    .select('is_inventory_enabled')
+    .eq('business_id', businessId)
+    .single();
+
+  const inventoryEnabled = Boolean(settings?.is_inventory_enabled);
+
   // Check if product has base recipe
   const { count: ingredientsCount } = await supabase
     .from('product_ingredients')
@@ -45,24 +53,32 @@ export default async function ProductVariantsPage({
   const hasBaseRecipe = (ingredientsCount || 0) > 0;
 
   const [{ data: ingredients }, { data: consumables }, { data: ingredientRulesRaw }, { data: consumableRulesRaw }] = await Promise.all([
-    supabase
-      .from('ingredients')
-      .select('id, name, unit_type:unit_types(base_unit)')
-      .eq('business_id', businessId)
-      .order('name'),
-    supabase
-      .from('consumables')
-      .select('id, name')
-      .eq('business_id', businessId)
-      .order('name'),
-    supabase
-      .from('product_ingredients')
-      .select('id, variant_id, ingredient_id, quantity_in_base_unit, ingredient:ingredients(name, unit_type:unit_types(base_unit))')
-      .eq('product_id', productId),
-    supabase
-      .from('product_consumables')
-      .select('id, variant_id, consumable_id, consumable_quantity, applies_to_product_qty, applies_on, consumable:consumables(name)')
-      .eq('product_id', productId),
+    inventoryEnabled
+      ? supabase
+          .from('ingredients')
+          .select('id, name, unit_type:unit_types(base_unit)')
+          .eq('business_id', businessId)
+          .order('name')
+      : Promise.resolve({ data: [] as any[] }),
+    inventoryEnabled
+      ? supabase
+          .from('consumables')
+          .select('id, name')
+          .eq('business_id', businessId)
+          .order('name')
+      : Promise.resolve({ data: [] as any[] }),
+    inventoryEnabled
+      ? supabase
+          .from('product_ingredients')
+          .select('id, variant_id, ingredient_id, quantity_in_base_unit, ingredient:ingredients(name, unit_type:unit_types(base_unit))')
+          .eq('product_id', productId)
+      : Promise.resolve({ data: [] as any[] }),
+    inventoryEnabled
+      ? supabase
+          .from('product_consumables')
+          .select('id, variant_id, consumable_id, consumable_quantity, applies_to_product_qty, applies_on, consumable:consumables(name)')
+          .eq('product_id', productId)
+      : Promise.resolve({ data: [] as any[] }),
   ]);
 
   const ingredientOptions = (ingredients || []).map((item: any) => ({
@@ -111,15 +127,17 @@ export default async function ProductVariantsPage({
         hasBaseRecipe={hasBaseRecipe}
       />
 
-      <ProductRecipeManager
-        businessId={businessId}
-        productId={productId}
-        variants={(variants || []).map((v: any) => ({ id: v.id, name: v.name }))}
-        ingredientOptions={ingredientOptions}
-        consumableOptions={consumableOptions}
-        ingredientRules={ingredientRules}
-        consumableRules={consumableRules}
-      />
+      {inventoryEnabled && (
+        <ProductRecipeManager
+          businessId={businessId}
+          productId={productId}
+          variants={(variants || []).map((v: any) => ({ id: v.id, name: v.name }))}
+          ingredientOptions={ingredientOptions}
+          consumableOptions={consumableOptions}
+          ingredientRules={ingredientRules}
+          consumableRules={consumableRules}
+        />
+      )}
     </div>
   );
 }

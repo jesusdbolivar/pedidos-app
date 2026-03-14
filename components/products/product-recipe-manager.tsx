@@ -83,6 +83,44 @@ export function ProductRecipeManager({
   ingredientRules,
   consumableRules,
 }: ProductRecipeManagerProps) {
+  const normalizedInitialIngredients = useMemo(
+    () =>
+      JSON.stringify(
+        [...ingredientRules]
+          .map((r) => ({
+            variant_id: r.variant_id,
+            ingredient_id: r.ingredient_id,
+            quantity_in_base_unit: Number(r.quantity_in_base_unit || 0),
+          }))
+          .sort((a, b) =>
+            `${a.variant_id || 'base'}:${a.ingredient_id}`.localeCompare(
+              `${b.variant_id || 'base'}:${b.ingredient_id}`
+            )
+          )
+      ),
+    [ingredientRules]
+  );
+
+  const normalizedInitialConsumables = useMemo(
+    () =>
+      JSON.stringify(
+        [...consumableRules]
+          .map((r) => ({
+            variant_id: r.variant_id,
+            consumable_id: r.consumable_id,
+            consumable_quantity: Number(r.consumable_quantity || 0),
+            applies_to_product_qty: Number(r.applies_to_product_qty || 1),
+            applies_on: [...(r.applies_on || [])].sort(),
+          }))
+          .sort((a, b) =>
+            `${a.variant_id || 'base'}:${a.consumable_id}`.localeCompare(
+              `${b.variant_id || 'base'}:${b.consumable_id}`
+            )
+          )
+      ),
+    [consumableRules]
+  );
+
   const [scope, setScope] = useState<string>('base');
 
   const [localIngredientRules, setLocalIngredientRules] = useState<IngredientRule[]>(ingredientRules);
@@ -155,6 +193,48 @@ export function ProductRecipeManager({
     ? `Variante: ${variants.find((v) => v.id === selectedVariantId)?.name || 'desconocida'}`
     : 'Receta base del producto';
 
+  const normalizedCurrentIngredients = useMemo(
+    () =>
+      JSON.stringify(
+        [...localIngredientRules]
+          .map((r) => ({
+            variant_id: r.variant_id,
+            ingredient_id: r.ingredient_id,
+            quantity_in_base_unit: Number(r.quantity_in_base_unit || 0),
+          }))
+          .sort((a, b) =>
+            `${a.variant_id || 'base'}:${a.ingredient_id}`.localeCompare(
+              `${b.variant_id || 'base'}:${b.ingredient_id}`
+            )
+          )
+      ),
+    [localIngredientRules]
+  );
+
+  const normalizedCurrentConsumables = useMemo(
+    () =>
+      JSON.stringify(
+        [...localConsumableRules]
+          .map((r) => ({
+            variant_id: r.variant_id,
+            consumable_id: r.consumable_id,
+            consumable_quantity: Number(r.consumable_quantity || 0),
+            applies_to_product_qty: Number(r.applies_to_product_qty || 1),
+            applies_on: [...(r.applies_on || [])].sort(),
+          }))
+          .sort((a, b) =>
+            `${a.variant_id || 'base'}:${a.consumable_id}`.localeCompare(
+              `${b.variant_id || 'base'}:${b.consumable_id}`
+            )
+          )
+      ),
+    [localConsumableRules]
+  );
+
+  const hasUnsavedChanges =
+    normalizedCurrentIngredients !== normalizedInitialIngredients ||
+    normalizedCurrentConsumables !== normalizedInitialConsumables;
+
   const handleSaveAll = async () => {
     setIsSaving(true);
     const result = await saveProductRulesBatch({
@@ -184,12 +264,16 @@ export function ProductRecipeManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center mb-4 sticky top-0 z-10 bg-background/95 pb-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="flex justify-between items-center mb-4 sticky top-0 z-10 bg-background/95 pb-4 backdrop-blur supports-backdrop-filter:bg-background/60">
         <div>
           <h2 className="text-xl font-bold">Receta e inventario</h2>
           <p className="text-sm text-muted-foreground pt-1">Configura componentes y sus cantidades para deducir del inventario en cada venta.</p>
         </div>
-        <Button onClick={handleSaveAll} disabled={isSaving} className="gap-2 shrink-0 shadow-sm transition-all shadow-green-500/20 bg-green-600 hover:bg-green-700 text-white font-semibold">
+        <Button
+          onClick={handleSaveAll}
+          disabled={isSaving || !hasUnsavedChanges}
+          className="gap-2 shrink-0 bg-foreground text-background hover:bg-foreground/90"
+        >
           <Save size={16} />
           {isSaving ? 'Guardando...' : 'Guardar Cambios'}
         </Button>

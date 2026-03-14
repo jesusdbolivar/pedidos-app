@@ -6,7 +6,6 @@
 
 import Image from 'next/image'
 import { useState, useMemo, useEffect, useCallback } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import type { Product } from '@/types/database'
@@ -32,6 +31,7 @@ import { SortableContext, arrayMove, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { DeleteProductDialog } from './delete-product-dialog'
 import { EditProductDialog } from './edit-product-dialog'
+import { ProductVariantsSidePanel } from './product-variants-sidepanel'
 import { resolveProductImageUrl } from '@/lib/storage-utils'
 import { Pagination } from '@/components/ui/pagination'
 import { createClient } from '@/lib/supabase/client'
@@ -214,6 +214,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
 
   const [productToDelete, setProductToDelete] = useState<Product | null>(null)
   const [productToEdit, setProductToEdit] = useState<Product | null>(null)
+  const [productForVariants, setProductForVariants] = useState<Product | null>(null)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -592,6 +593,10 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
     toast.success('Cambios descartados')
   }
 
+  const openVariantsPanel = (product: Product) => {
+    setProductForVariants(product)
+  }
+
 
 
   return (
@@ -822,10 +827,8 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                       <Pencil className="mr-2 h-4 w-4" />
                       Editar
                     </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href={`/dashboard/businesses/${businessId}/products/${product.id}/variants`}>
-                        Gestionar variantes
-                      </Link>
+                    <DropdownMenuItem onClick={() => openVariantsPanel(product)}>
+                      Gestionar variantes
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setProductToDelete(product)}
@@ -860,10 +863,8 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                 {/* wholesale minimum display removed to reduce UI noise */}
               </div>
 
-              <Button className="w-full mt-3" variant="secondary" asChild>
-                <Link href={`/dashboard/businesses/${businessId}/products/${product.id}/variants`}>
-                  Gestionar variantes
-                </Link>
+              <Button className="w-full mt-3" variant="secondary" type="button" onClick={() => openVariantsPanel(product)}>
+                Gestionar variantes
               </Button>
             </CardContent>
               </Card>
@@ -888,7 +889,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                       else setSelectedIds(s => s.filter(id => id !== product.id))
                     }} onMouseDown={(e)=>e.preventDefault()} />
                 {product.image_urls?.[0] ? (
-                  <div className="h-32 w-32 flex-shrink-0 bg-slate-100 overflow-hidden">
+                  <div className="h-32 w-32 shrink-0 bg-slate-100 overflow-hidden">
                     <Image
                       src={resolveProductImageUrl(product.image_urls[0] ?? '')}
                       alt={product.name}
@@ -899,7 +900,7 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                     />
                   </div>
                 ) : (
-                  <div className="h-32 w-32 flex-shrink-0 bg-slate-100 flex items-center justify-center">
+                  <div className="h-32 w-32 shrink-0 bg-slate-100 flex items-center justify-center">
                     <Package className="h-8 w-8 text-slate-400" />
                   </div>
                 )}
@@ -954,10 +955,8 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                           <Pencil className="mr-2 h-4 w-4" />
                           Editar
                         </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                          <Link href={`/dashboard/businesses/${businessId}/products/${product.id}/variants`}>
-                            Gestionar variantes
-                          </Link>
+                        <DropdownMenuItem onClick={() => openVariantsPanel(product)}>
+                          Gestionar variantes
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => setProductToDelete(product)}
@@ -988,10 +987,8 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                     {/* wholesale minimum display removed to reduce UI noise */}
                   </div>
 
-                  <Button className="mt-3" variant="secondary" asChild>
-                    <Link href={`/dashboard/businesses/${businessId}/products/${product.id}/variants`}>
-                      Gestionar variantes
-                    </Link>
+                  <Button className="mt-3" variant="secondary" type="button" onClick={() => openVariantsPanel(product)}>
+                    Gestionar variantes
                   </Button>
                 </div>
               </div>
@@ -1026,6 +1023,16 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
         open={!!productToEdit}
           onOpenChange={(open: boolean) => !open && setProductToEdit(null)}
           onSaved={async () => { await loadProductCategoriesMap() }}
+      />
+
+      <ProductVariantsSidePanel
+        open={!!productForVariants}
+        onOpenChange={(open) => {
+          if (!open) setProductForVariants(null)
+        }}
+        businessId={businessId}
+        productId={productForVariants?.id || null}
+        productName={productForVariants?.name || 'Producto'}
       />
     </>
   )

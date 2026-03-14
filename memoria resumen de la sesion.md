@@ -3,8 +3,8 @@
 // Es importado por: N/A
 
 ## Estado actual
-- Paso 5 completado: migration agrega manual_reversal al constraint y UI muestra el tipo; inventory.ts valida insert.
-- Siguiente paso exacto: ejecutar migracion y validar en UI que aparezca el movimiento manual_reversal.
+- Panel lateral de variantes ya implementado en la lista de productos sin navegación.
+- Siguiente paso exacto: ocultar sección Receta e inventario cuando inventario esté inactivo y ajustar botón Guardar Cambios (negro + deshabilitado sin cambios).
 
 ## Archivos creados/modificados
 - /workspaces/devcontainers/pedidos-app/memoria resumen de la sesion.md: memoria persistente de progreso para retomar sin pérdida de contexto.
