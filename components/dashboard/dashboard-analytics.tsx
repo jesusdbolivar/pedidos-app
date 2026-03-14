@@ -1,10 +1,13 @@
+// PASO 1 — Filtros iniciales de analytics
+// Depende de: /workspaces/devcontainers/pedidos-app/components/dashboard/dashboard-filters.tsx
+// Es importado por: /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/page.tsx
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DashboardFilters, type DashboardFilters as DashboardFiltersType } from '@/components/dashboard/dashboard-filters'
-import { parseDateInputBogota } from '@/lib/fecha'
+import { formatDateInput, parseDateInputBogota } from '@/lib/fecha'
 import { TrendingUp, ShoppingCart, DollarSign, Palette, Motorbike } from 'lucide-react'
 import type { Business } from '@/types/database'
 import { formatCOP, formatNumber } from '@/lib/format'
@@ -54,11 +57,13 @@ interface DashboardAnalyticsProps {
 }
 
 export function DashboardAnalytics({ initialBusinesses }: DashboardAnalyticsProps) {
+  const todayStr = formatDateInput(new Date())
+
   const [filters, setFilters] = useState<DashboardFiltersType>({
     businessId: null,
     statuses: [],
     paymentMethods: [],
-    fromDate: null,
+    fromDate: todayStr,
     toDate: null,
   })
 

@@ -1,3 +1,6 @@
+// PASO 1 — Analytics por producto con variantes
+// Depende de: /workspaces/devcontainers/pedidos-app/components/dashboard/dashboard-analytics.tsx
+// Es importado por: /workspaces/devcontainers/pedidos-app/components/dashboard/dashboard-analytics.tsx
 import { getUser } from '@/lib/auth-server'
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
@@ -90,7 +93,7 @@ export async function GET(request: NextRequest) {
         order_type,
         created_at,
         form_templates(name, business_id),
-        order_items(product_id, quantity, unit_price, subtotal, snapshot_product_name, snapshot_product_price)
+        order_items(product_id, variant_id, quantity, unit_price, subtotal, snapshot_product_name, variant_name_snapshot, snapshot_product_price)
       `,
         { count: 'exact' }
       )
@@ -223,15 +226,18 @@ export async function GET(request: NextRequest) {
       }))
       .sort((a, b) => b.revenue - a.revenue)
 
-    // Revenue by Product - Grouped by normalized product name (uppercase)
-    // Uses snapshot_product_name for deleted products or when product_id is null
-    // First, collect all unique product_ids that still exist
+    // Revenue by Product - Grouped by product + variant
+    // Uses snapshots to preserve names even when products/variants were deleted.
     const productIds = new Set<string>()
+    const variantIds = new Set<string>()
     filteredOrders.forEach((order) => {
       const items = order.order_items as any[]
       items?.forEach((item) => {
         if (item.product_id) {
           productIds.add(item.product_id)
+        }
+        if (item.variant_id) {
+          variantIds.add(item.variant_id)
         }
       })
     })
@@ -245,25 +251,42 @@ export async function GET(request: NextRequest) {
 
     const productMap = new Map(products?.map((p) => [p.id, p.name]) || [])
 
-    // Build revenue by normalized product name
+    const variantIdList = Array.from(variantIds)
+    let variantMap = new Map<string, string>()
+    if (variantIdList.length > 0) {
+      const { data: variants } = await supabase
+        .from('product_variants')
+        .select('id, name')
+        .in('id', variantIdList)
+
+      variantMap = new Map(variants?.map((v) => [v.id, v.name]) || [])
+    }
+
+    // Build revenue by normalized product + variant name
     const productRevenue = new Map<string, any>()
     filteredOrders.forEach((order) => {
       const items = order.order_items as any[]
       items?.forEach((item) => {
-        // Get product name: from current product or from snapshot (if deleted)
         let productName: string
         if (item.product_id && productMap.has(item.product_id)) {
           productName = productMap.get(item.product_id)!
         } else {
-          // Product was deleted or doesn't exist, use snapshot
           productName = item.snapshot_product_name || '[Producto eliminado]'
         }
 
-        // Normalize to uppercase for grouping
-        const normalizedName = productName.toUpperCase().trim()
+        let variantName: string | null = null
+        if (item.variant_id) {
+          variantName =
+            variantMap.get(item.variant_id) ||
+            item.variant_name_snapshot ||
+            null
+        }
+
+        const displayName = variantName ? `${productName} - ${variantName}` : productName
+        const normalizedName = displayName.toUpperCase().trim()
 
         const current = productRevenue.get(normalizedName) || {
-          displayName: productName, // Keep original name for display (first occurrence)
+          displayName,
           revenue: 0,
           quantity: 0,
         }
