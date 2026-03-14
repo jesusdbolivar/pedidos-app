@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,13 +27,21 @@ export function VariantsClientManager({
   productId,
   initialVariants,
   hasBaseRecipe,
+  onUpdate,
 }: {
   businessId: string;
   productId: string;
   initialVariants: Variant[];
   hasBaseRecipe: boolean;
+  onUpdate?: () => void;
 }) {
   const [variants, setVariants] = useState<Variant[]>(initialVariants);
+
+  // Sincronizar estado local si las variantes iniciales cambian (ej. al recargar en el panel padre)
+  useEffect(() => {
+    setVariants(initialVariants);
+  }, [initialVariants]);
+
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingVariant, setEditingVariant] = useState<Variant | null>(null);
   const [loading, setLoading] = useState(false);
@@ -84,9 +92,8 @@ export function VariantsClientManager({
 
         if (result.success) {
           toast.success('Variante actualizada');
-          // In a real app we might rely totally on server actions revalidation or update local state
-          // Refreshing page is an option, but for now let's just trigger a reload
-          window.location.reload(); 
+          setIsDialogOpen(false);
+          if (onUpdate) onUpdate();
         } else {
           toast.error(result.error);
         }
@@ -106,7 +113,8 @@ export function VariantsClientManager({
 
         if (result.success) {
           toast.success('Variante creada');
-          window.location.reload();
+          setIsDialogOpen(false);
+          if (onUpdate) onUpdate();
         } else {
           toast.error(result.error);
         }
@@ -121,7 +129,7 @@ export function VariantsClientManager({
     const res = await deleteVariant(variantId, businessId, productId);
     if (res.success) {
       toast.success('Variante eliminada');
-      window.location.reload();
+      if (onUpdate) onUpdate();
     } else {
       toast.error(res.error);
     }

@@ -1,5 +1,6 @@
 // PASO 1 — Packaging resolution y deduccion consumibles
 // Depende de: N/A
+- Actualización actual: en selección pública de productos con variantes se implementará opción "Producto base" como primera variante seleccionable.
 - /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: auditoría ahora usa fetch asíncrono por `page` y `pageSize` con fallback local.
 - /workspaces/devcontainers/pedidos-app/components/layout/dashboard-nav.tsx: pendiente de ajuste para permitir colapsar/desplegar sidebar en escritorio.
 

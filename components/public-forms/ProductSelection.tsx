@@ -422,6 +422,24 @@ export function ProductSelection({
     })
   }
 
+  const incrementVariantQuantity = (productId: string, variantId: string) => {
+    const key = `${productId}::${variantId}`
+    const current = selectedProducts[key] || 0
+    setSelectedProducts({
+      ...selectedProducts,
+      [key]: current + 1,
+    })
+  }
+
+  const decrementVariantQuantity = (productId: string, variantId: string) => {
+    const key = `${productId}::${variantId}`
+    const current = selectedProducts[key] || 0
+    setSelectedProducts({
+      ...selectedProducts,
+      [key]: Math.max(0, current - 1),
+    })
+  }
+
 
   return (
     <div className="text-card-foreground lg:max-w-screen-xl lg:mx-auto lg:px-6">
@@ -935,16 +953,24 @@ export function ProductSelection({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto">
-            {(variantSelectorProduct as any)?.variants?.map((v: any) => {
-              const key = `${variantSelectorProduct!.id}::${v.id}`
+            {(variantSelectorProduct
+              ? [{ id: 'base', name: variantSelectorProduct.name, description: 'Sin variante', price_override: null }, ...(((variantSelectorProduct as any)?.variants) || [])]
+              : []
+            ).map((v: any) => {
+              const productId = variantSelectorProduct?.id
+              if (!productId) return null
+              const key = `${productId}::${v.id}`
               const q = selectedProducts[key] || 0
-              const displayPrice = v.price_override !== null ? v.price_override : (formType === 'wholesale' ? variantSelectorProduct?.price_wholesale : variantSelectorProduct?.price_normal)
+              const isBaseOption = v.id === 'base'
+              const displayPrice = isBaseOption
+                ? (formType === 'wholesale' ? variantSelectorProduct?.price_wholesale : variantSelectorProduct?.price_normal)
+                : (v.price_override !== null ? v.price_override : (formType === 'wholesale' ? variantSelectorProduct?.price_wholesale : variantSelectorProduct?.price_normal))
               
               return (
                 <div key={v.id} className="flex items-center justify-between border-b pb-3">
                   <div>
                     <p className="font-semibold">{v.name}</p>
-                    <p className="text-sm text-muted-foreground">{v.description}</p>
+                    <p className="text-sm text-muted-foreground">{v.description || 'Sin variante'}</p>
                     <p className="border text-xs px-2 py-0.5 rounded inline-block mt-1">+${displayPrice?.toLocaleString('es-CO')}</p>
                   </div>
                   <div className="min-w-[100px] flex justify-end">
@@ -954,17 +980,17 @@ export function ProductSelection({
                         variant="outline" 
                         size="sm"
                         className="h-8 w-full border-primary/20 text-primary hover:bg-primary/5 hover:text-primary"
-                        onClick={() => incrementQuantity(variantSelectorProduct!.id, v.id)}
+                        onClick={() => incrementVariantQuantity(productId, v.id)}
                       >
                         <Plus className="h-3 w-3 mr-1" /> Agregar
                       </Button>
                     ) : (
                       <div className="flex items-center w-full justify-between bg-primary/5 p-0.5 rounded-md border border-primary/20">
-                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => decrementQuantity(variantSelectorProduct!.id, v.id)}>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => decrementVariantQuantity(productId, v.id)}>
                           <Minus className="h-3 w-3" />
                         </Button>
                         <span className="w-6 text-center text-sm font-semibold text-primary">{q}</span>
-                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => incrementQuantity(variantSelectorProduct!.id, v.id)}>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => incrementVariantQuantity(productId, v.id)}>
                           <Plus className="h-3 w-3" />
                         </Button>
                       </div>

@@ -77,11 +77,15 @@ export function ProductVariantsSidePanel({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<PanelData | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
 
   const supabase = useMemo(() => createClient(), [])
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      setData(null)
+      return
+    }
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onOpenChange(false)
@@ -103,7 +107,8 @@ export function ProductVariantsSidePanel({
     let cancelled = false
 
     const load = async () => {
-      setLoading(true)
+      // Solo mostramos loading total si no poseemos data previa
+      if (!data) setLoading(true)
       setError(null)
 
       try {
@@ -210,7 +215,7 @@ export function ProductVariantsSidePanel({
     return () => {
       cancelled = true
     }
-  }, [open, productId, businessId, supabase])
+  }, [open, productId, businessId, supabase, refreshKey])
 
   return (
     <div className={`fixed inset-0 z-70 ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
@@ -263,6 +268,7 @@ export function ProductVariantsSidePanel({
                   productId={productId}
                   initialVariants={data.variants}
                   hasBaseRecipe={data.hasBaseRecipe}
+                  onUpdate={() => setRefreshKey(k => k + 1)}
                 />
 
                 {data.inventoryEnabled && (

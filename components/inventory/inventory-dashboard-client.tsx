@@ -171,26 +171,32 @@ export function InventoryDashboardClient({ businessId, initialIsEnabled, initial
 
   useEffect(() => { fetchAuditTransactions(); }, [fetchAuditTransactions]);
 
-  const handleCreateIngredient = async () => {
-    if (unitTypes.length === 0) return toast.error('No hay tipos de unidad');
+  const handleCreateIngredient = async (): Promise<void> => {
+    if (unitTypes.length === 0) {
+      toast.error('No hay tipos de unidad');
+      return;
+    }
     setCreatingIngredient(true);
     const result = await createIngredient({ businessId, name: ingredientName, unitTypeId: ingredientUnitTypeId, initialStockInBase: Number(ingredientInitialStock || 0), minStockAlertInBase: Number(ingredientMinAlert || 0) });
     if (!result.success) { toast.error(result.error); setCreatingIngredient(false); return; }
     toast.success('Ingrediente creado'); setAddIngredientOpen(false); window.location.reload();
   };
 
-  const handleCreateConsumable = async () => {
+  const handleCreateConsumable = async (): Promise<void> => {
     setCreatingConsumable(true);
     const result = await createConsumable({ businessId, name: consumableName, initialStockUnits: Number(consumableInitialStock || 0) });
     if (!result.success) { toast.error(result.error); setCreatingConsumable(false); return; }
     toast.success('Consumible creado'); setAddConsumableOpen(false); window.location.reload();
   };
 
-  const handleSaveAlert = async () => {
+  const handleSaveAlert = async (): Promise<void> => {
     if (!editAlertTarget) return;
     const value = Number(alertDraft[editAlertTarget.id] ?? editAlertTarget.minStock);
     const result = await updateIngredientAlert({ businessId, ingredientId: editAlertTarget.id, minStockAlertInBase: value });
-    if (!result.success) return toast.error(result.error);
+    if (!result.success) {
+      toast.error(result.error);
+      return;
+    }
     toast.success('Alerta actualizada'); setEditAlertTarget(null); window.location.reload();
   };
 
@@ -276,7 +282,7 @@ export function InventoryDashboardClient({ businessId, initialIsEnabled, initial
                       <td className="py-3.5 px-5 font-medium text-zinc-900"><div className="flex flex-col"><span>{item.name}</span><span className="text-xs text-muted-foreground">Mín: {item.minStock} {item.unit}</span></div></td>
                       <td className="py-3.5 px-5 font-mono text-zinc-700">{item.stock} {item.unit}</td>
                       <td className="py-3.5 px-5">
-                        {item.stock === 0 ? <Badge variant="destructive" className="shadow-none font-medium">Crítico</Badge> : item.stock <= item.minStock ? <Badge variant="secondary" className="bg-amber-100 text-amber-800 hover:bg-amber-200 border-none shadow-none font-medium">Bajo</Badge> : <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-none shadow-none font-medium">Sano</Badge>}
+                        {item.stock === 0 ? <Badge variant="destructive" className="shadow-none font-medium">Crítico</Badge> : item.stock <= item.minStock ? <Badge variant="secondary" className="bg-amber-100 text-amber-800 hover:bg-amber-200 border-none shadow-none font-medium">Bajo</Badge> : <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-none shadow-none font-medium">Disponible</Badge>}
                       </td>
                       <td className="py-3.5 px-5 text-right">
                         <DropdownMenu>
