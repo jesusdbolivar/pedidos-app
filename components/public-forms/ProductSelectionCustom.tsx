@@ -513,7 +513,6 @@ export function ProductSelectionCustom({
         <div className="flex flex-wrap gap-3 justify-center lg:grid lg:grid-cols-3 lg:gap-5">
           <AnimatePresence mode="popLayout">
             {displayedProducts.map((product) => {
-              const hasVariants = ((product as any).variants?.length || 0) > 0
               const quantity = getProductTotalQuantity(product.id)
 
               return (

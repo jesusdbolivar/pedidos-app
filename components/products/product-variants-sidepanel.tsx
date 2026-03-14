@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { X, Loader2, PanelRightOpen } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
@@ -78,12 +78,14 @@ export function ProductVariantsSidePanel({
   const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<PanelData | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
+  const hasLoadedDataRef = useRef(false)
 
   const supabase = useMemo(() => createClient(), [])
 
   useEffect(() => {
     if (!open) {
       setData(null)
+      hasLoadedDataRef.current = false
       return
     }
 
@@ -108,7 +110,7 @@ export function ProductVariantsSidePanel({
 
     const load = async () => {
       // Solo mostramos loading total si no poseemos data previa
-      if (!data) setLoading(true)
+      if (!hasLoadedDataRef.current) setLoading(true)
       setError(null)
 
       try {
@@ -202,6 +204,7 @@ export function ProductVariantsSidePanel({
         }
 
         setData(nextData)
+        hasLoadedDataRef.current = true
       } catch (_error) {
         if (cancelled) return
         setError('No se pudo cargar la configuración de variantes para este producto')

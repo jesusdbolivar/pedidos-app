@@ -47,8 +47,6 @@ const COLORS = [
   'hsl(84, 81%, 44%)',
 ];
 
-type TabKey = 'dashboard' | 'configuracion';
-
 function toStartOfDay(dateIso: string): Date {
   const d = new Date(dateIso);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());

@@ -9,8 +9,6 @@ import { createClient } from '@/lib/supabase/server';
 
 const APPLIES_ON_VALUES = ['always', 'delivery', 'pickup', 'takeaway', 'dine_in'] as const;
 
-type AppliesOn = (typeof APPLIES_ON_VALUES)[number];
-
 async function validateVariantOwnership(
   supabase: Awaited<ReturnType<typeof createClient>>,
   productId: string,

@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { createVariant, updateVariant, deleteVariant, reorderVariants } from '@/app/actions/variants';
 import { toast } from 'sonner';
-import { Plus, GripVertical, Trash2, Edit2, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Trash2, Edit2, ArrowUp, ArrowDown } from 'lucide-react';
 import { Database } from '@/types/database';
 
 type Variant = Database['public']['Tables']['product_variants']['Row'];

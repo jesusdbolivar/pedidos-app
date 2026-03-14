@@ -2,13 +2,13 @@
 
 import Image from 'next/image'
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
-import { Calendar, User, Pencil, Plus, Minus, Trash2, Search, X, Loader2, Save, Motorbike, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react'
+import { Calendar, User, Pencil, Plus, Minus, Trash2, Search, X, Loader2, Save, Motorbike, ChevronDown, ChevronUp } from 'lucide-react'
 import { FormattedDate } from '@/components/ui/formatted-date'
 import { ORDER_STATUS_LABELS } from '@/lib/constants'
 import { OrderStatus } from '@/types/database'
@@ -44,11 +44,6 @@ function getItemDisplayName(item: OrderItemWithSnapshot): string {
   const baseName = item.product?.name ?? item.snapshot_product_name ?? '[Producto eliminado]'
   const variantName = item.variant?.name ?? item.variant_name_snapshot
   return variantName ? `${baseName} - ${variantName}` : baseName
-}
-
-// Precio: siempre usar unit_price (precio al momento del pedido)
-function getItemDisplayPrice(item: OrderItemWithSnapshot): number {
-  return item.unit_price
 }
 
 // Imagen: solo mostrar si el producto existe; si fue eliminado, null
@@ -214,13 +209,6 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
     }))
   }
 
-  const setQuantity = (itemId: string, qty: number) => {
-    const value = Math.max(1, qty)
-    setEditItems(prev => prev.map(item =>
-      item.id === itemId ? { ...item, quantity: value } : item
-    ))
-  }
-
   const removeItem = (itemId: string) => {
     setEditItems(prev => prev.filter(item => item.id !== itemId))
   }
@@ -310,22 +298,11 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
   const editSubtotal = editItems.reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
   const editTotal = editSubtotal + (editNeedsDelivery ? editDeliveryCost : 0)
 
-  // Base delivery price from form template (minimum allowed)
-  const baseDeliveryPrice = order?.form_data?.delivery_cost ?? 0
-
   const saveChanges = async () => {
     if (!order || editItems.length === 0) {
       toast.error('El pedido debe tener al menos un producto')
       return
     }
-    // Validación: si se solicita domicilio, el costo debe cumplir el mínimo del formulario
-    if (editNeedsDelivery) {
-        if(editDeliveryCost <= 0) {
-           // Allow 0 only if baseDeliveryPrice is explicitly 0 or implies free delivery, but usually we want > 0
-           // For now, let's just warn if it's negative or strangely low? No, enforcing > 0 makes sense if it's delivery.
-        }
-    }
-    
     setIsSaving(true)
     try {
       const res = await fetch('/api/orders/update-items', {

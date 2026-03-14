@@ -150,7 +150,6 @@ export function ContactInfoSection({
 
     // Actualizar todos los estados si hay datos en watch
     if (watchedData.nombre && watchedData.nombre !== nombre) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setNombre(watchedData.nombre)
     }
     
@@ -214,7 +213,6 @@ export function ContactInfoSection({
   useEffect(() => {
     if (form.delivery_date_type === 'date') {
       const today = new Date()
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMinDateTimeString(format(today, "yyyy-MM-dd"))
     } else {
       // clear seconds so the minute doesn't round down unexpectedly
@@ -284,7 +282,6 @@ export function ContactInfoSection({
       const selectedDate = new Date(deliveryDate + 'T00:00')
       const today = new Date()
       today.setHours(0, 0, 0, 0)
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowDateWarning(selectedDate < today)
       setNextValidDateTime(`A partir del ${format(today, "dd/MM/yyyy", { locale: es })}`)
       setNextValidValue(format(today, "yyyy-MM-dd"))

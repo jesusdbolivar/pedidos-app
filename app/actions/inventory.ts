@@ -368,7 +368,7 @@ export async function handleStatusChange(
  * Calculate Production Cost (PPP - Precio Promedio Ponderado)
  */
 // Calculate weighted production cost for an ingredient.
-export async function calculateProductionCost(ingredientId: string, businessId: string): Promise<number> {
+export async function calculateProductionCost(ingredientId: string, _businessId: string): Promise<number> {
   try {
     const supabase = await createClient();
     
@@ -486,8 +486,11 @@ export async function removeExtraConsumableFromOrder(
 
     const qtyToRestore = record.quantity;
     const consumableId = record.consumable_id;
-    // @ts-ignore
-    const currentStock = record.consumable?.stock_units ?? 0;
+    const consumableRelation = (record as {
+      consumable?: { stock_units?: number | null } | Array<{ stock_units?: number | null }> | null;
+    }).consumable;
+    const consumableData = Array.isArray(consumableRelation) ? consumableRelation[0] : consumableRelation;
+    const currentStock = Number(consumableData?.stock_units ?? 0);
     const newStock = currentStock + qtyToRestore;
 
     // 2. Restore Stock

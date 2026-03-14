@@ -54,8 +54,14 @@ export function DashboardNav() {
   const [businesses, setBusinesses] = useState<Business[]>([])
   const [isBusinessesOpen, setIsBusinessesOpen] = useState(false)
   const [loadingBusinesses, setLoadingBusinesses] = useState(true)
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return window.innerWidth < 768
+  })
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
+    if (typeof window === 'undefined') return true
+    return window.innerWidth >= 768
+  })
 
   const loadBusinesses = useCallback(async () => {
     setLoadingBusinesses(true)
@@ -83,11 +89,6 @@ export function DashboardNav() {
   }, [supabase])
 
   useEffect(() => {
-    // Detectar viewport inicial y mantener el sidebar abierto por defecto en desktop
-    const initialIsMobile = window.innerWidth < 768
-    setIsMobile(initialIsMobile)
-    setIsSidebarOpen(!initialIsMobile)
-
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 768)
     }

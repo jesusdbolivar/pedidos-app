@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,7 +26,7 @@ export function ExtraConsumablesAdmin({ orderId, businessId }: ExtraConsumablesA
   const [history, setHistory] = useState<any[]>([]);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
 
 
@@ -53,7 +53,7 @@ export function ExtraConsumablesAdmin({ orderId, businessId }: ExtraConsumablesA
 
     fetchConsumables();
     refetchHistory();
-  }, [businessId, refetchHistory]);
+  }, [businessId, refetchHistory, supabase]);
 
   const handleRemove = async (id: string) => {
     if (!confirm('¿Devolver este ítem al inventario?')) return;

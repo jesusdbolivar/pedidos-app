@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -117,7 +117,6 @@ export function InventoryDashboardClient({ businessId, initialIsEnabled, initial
   const [auditTransactions, setAuditTransactions] = useState<TransactionItem[]>(transactions.slice(0, 10));
   const [auditTotal, setAuditTotal] = useState(transactions.length);
   const [auditLoading, setAuditLoading] = useState(false);
-  const [auditError, setAuditError] = useState<string | null>(null);
 
   const lowIngredients = useMemo(() => ingredients.filter((i) => i.stock <= i.minStock).length, [ingredients]);
 
@@ -155,7 +154,7 @@ export function InventoryDashboardClient({ businessId, initialIsEnabled, initial
   useEffect(() => { if (currentPage > totalPages) setCurrentPage(totalPages); }, [currentPage, totalPages]);
 
   const fetchAuditTransactions = useCallback(async () => {
-    setAuditLoading(true); setAuditError(null);
+    setAuditLoading(true);
     try {
       const params = new URLSearchParams({ businessId, page: String(currentPage), pageSize: String(pageSize) });
       const response = await fetch(`/api/inventory/transactions?${params.toString()}`, { method: 'GET', cache: 'no-store' });
@@ -165,7 +164,6 @@ export function InventoryDashboardClient({ businessId, initialIsEnabled, initial
     } catch (_error) {
       const start = (currentPage - 1) * pageSize; const end = start + pageSize;
       setAuditTransactions(transactions.slice(start, end)); setAuditTotal(transactions.length);
-      setAuditError('Modo offline: mostrando datos estáticos.');
     } finally { setAuditLoading(false); }
   }, [businessId, currentPage, pageSize, transactions]);
 

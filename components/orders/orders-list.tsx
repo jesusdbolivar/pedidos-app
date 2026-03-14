@@ -577,7 +577,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                           )}
                           {customerNotes && (
                             <div className="mt-1 p-1 bg-yellow-50 text-yellow-800 rounded border border-yellow-100 italic">
-                                "{customerNotes}"
+                              &ldquo;{customerNotes}&rdquo;
                             </div>
                           )}
                         </div>
