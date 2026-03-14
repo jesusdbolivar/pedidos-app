@@ -1,7 +1,12 @@
 'use client'
 
+// PASO 3 — Accesos visibles a variantes por producto
+// Depende de: app/(dashboard)/dashboard/businesses/[businessId]/products/[productId]/variants/page.tsx
+// Es importado por: app/(dashboard)/dashboard/businesses/[businessId]/products/page.tsx
+
 import Image from 'next/image'
 import { useState, useMemo, useEffect, useCallback } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import type { Product } from '@/types/database'
@@ -817,6 +822,11 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                       <Pencil className="mr-2 h-4 w-4" />
                       Editar
                     </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href={`/dashboard/businesses/${businessId}/products/${product.id}/variants`}>
+                        Gestionar variantes
+                      </Link>
+                    </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setProductToDelete(product)}
                       className="text-red-600"
@@ -849,6 +859,12 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                 
                 {/* wholesale minimum display removed to reduce UI noise */}
               </div>
+
+              <Button className="w-full mt-3" variant="secondary" asChild>
+                <Link href={`/dashboard/businesses/${businessId}/products/${product.id}/variants`}>
+                  Gestionar variantes
+                </Link>
+              </Button>
             </CardContent>
               </Card>
             </SortableProduct>
@@ -938,6 +954,11 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                           <Pencil className="mr-2 h-4 w-4" />
                           Editar
                         </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href={`/dashboard/businesses/${businessId}/products/${product.id}/variants`}>
+                            Gestionar variantes
+                          </Link>
+                        </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => setProductToDelete(product)}
                           className="text-red-600"
@@ -966,6 +987,12 @@ export function ProductList({ products, businessId, openCategoryManager }: Produ
                     
                     {/* wholesale minimum display removed to reduce UI noise */}
                   </div>
+
+                  <Button className="mt-3" variant="secondary" asChild>
+                    <Link href={`/dashboard/businesses/${businessId}/products/${product.id}/variants`}>
+                      Gestionar variantes
+                    </Link>
+                  </Button>
                 </div>
               </div>
                 </Card>

@@ -3,10 +3,28 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 interface Props {
   orderId: string
   currentStatus: string
+  businessId?: string
+}
+
+type StockShortage = {
+  itemType: 'ingredient' | 'consumable'
+  itemId: string
+  itemName: string
+  required: number
+  available: number
+  unit: 'g' | 'ml' | 'unit'
 }
 
 const STATUS_OPTIONS = [
@@ -29,10 +47,12 @@ const STATUS_LABELS: Record<string, { title: string; subtitle?: string }> = {
   cancelled: { title: 'Cancelado', subtitle: 'Pedido cancelado' },
 }
 
-export default function OrderStatusAdmin({ orderId, currentStatus }: Props) {
+export default function OrderStatusAdmin({ orderId, currentStatus, businessId }: Props) {
   const [status, setStatus] = useState<string>(currentStatus)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [shortages, setShortages] = useState<StockShortage[]>([])
+  const [showShortageDialog, setShowShortageDialog] = useState(false)
   const router = useRouter()
 
   const STATUS_STYLES: Record<string, string> = {
@@ -43,6 +63,34 @@ export default function OrderStatusAdmin({ orderId, currentStatus }: Props) {
     delivered: 'bg-purple-50 text-purple-800',
     completed: 'bg-green-50 text-green-800',
     cancelled: 'bg-red-50 text-red-800',
+  }
+
+  const sendStatusUpdate = async (forceNegative = false) => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (process.env.NODE_ENV !== 'production') {
+      headers['x-debug'] = '1'
+    }
+
+    const res = await fetch('/api/orders/update-status', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ orderId, status, forceNegative }),
+    })
+
+    const body = await res.json()
+
+    if (res.status === 409 && body?.error === 'INSUFFICIENT_STOCK' && !forceNegative) {
+      setShortages(Array.isArray(body?.shortages) ? body.shortages : [])
+      setShowShortageDialog(true)
+      return { ok: false, handled: true }
+    }
+
+    if (!res.ok) {
+      setError(body?.error || 'Error al actualizar estado')
+      return { ok: false, handled: false }
+    }
+
+    return { ok: true, handled: false }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -60,21 +108,24 @@ export default function OrderStatusAdmin({ orderId, currentStatus }: Props) {
     }
 
     try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-      if (process.env.NODE_ENV !== 'production') {
-        headers['x-debug'] = '1'
+      const result = await sendStatusUpdate(false)
+      if (result.ok) {
+        router.refresh()
       }
+    } catch (_err) {
+      setError(_err instanceof Error ? _err.message : 'Error al actualizar estado')
+    } finally {
+      setLoading(false)
+    }
+  }
 
-      const res = await fetch('/api/orders/update-status', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ orderId, status }),
-      })
-
-      const body = await res.json()
-      if (!res.ok) {
-        setError(body?.error || 'Error al actualizar estado')
-      } else {
+  const handleProceedNegative = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const result = await sendStatusUpdate(true)
+      if (result.ok) {
+        setShowShortageDialog(false)
         router.refresh()
       }
     } catch (_err) {
@@ -85,8 +136,9 @@ export default function OrderStatusAdmin({ orderId, currentStatus }: Props) {
   }
 
   return (
-    <div className="p-4 border border-border rounded-lg bg-card shadow-sm">
-      <form onSubmit={handleSubmit} className="space-y-3">
+    <>
+      <div className="p-4 border border-border rounded-lg bg-card shadow-sm">
+        <form onSubmit={handleSubmit} className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <label className="text-sm font-semibold block">Estado del pedido</label>
@@ -131,7 +183,49 @@ export default function OrderStatusAdmin({ orderId, currentStatus }: Props) {
         </div>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
-      </form>
-    </div>
+        </form>
+      </div>
+
+      <Dialog open={showShortageDialog} onOpenChange={setShowShortageDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Faltantes de inventario</DialogTitle>
+            <DialogDescription>
+              Hay insumos o consumibles insuficientes para preparar el pedido. Puedes ajustar stock y reintentar, o continuar quedando en negativo.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2 max-h-56 overflow-auto">
+            {shortages.map((s) => (
+              <p key={`${s.itemType}-${s.itemId}`} className="text-sm">
+                Falta {s.itemName} (Necesario {s.required}{s.unit}, Disponible {s.available}{s.unit})
+              </p>
+            ))}
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setShowShortageDialog(false)} disabled={loading}>
+              Ajustar stock y reintentar
+            </Button>
+            {businessId && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowShortageDialog(false)
+                  router.push(`/dashboard/businesses/${businessId}/inventory`)
+                }}
+                disabled={loading}
+              >
+                Ir a inventario
+              </Button>
+            )}
+            <Button type="button" onClick={handleProceedNegative} disabled={loading}>
+              {loading ? 'Procesando...' : 'Proceder en negativo'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

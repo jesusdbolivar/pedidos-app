@@ -52,6 +52,7 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
       form_template:form_templates(
         name,
         business:businesses(
+          id,
           name,
           contact_email,
           contact_phone,
@@ -139,7 +140,7 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
 
         {isOwner && (
             <div>
-              <OrderStatusAdmin orderId={order.id} currentStatus={order.status} />
+              <OrderStatusAdmin orderId={order.id} currentStatus={order.status} businessId={business?.id} />
             </div>
         )}
 

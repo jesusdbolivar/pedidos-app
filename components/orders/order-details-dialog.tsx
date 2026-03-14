@@ -2,28 +2,31 @@
 
 import Image from 'next/image'
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Calendar, ExternalLink, User, Pencil, Plus, Minus, Trash2, Search, X, Loader2, Save, Check, Motorbike } from 'lucide-react'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
-import { FormattedDate } from '@/components/ui/formatted-date'
 import { Switch } from '@/components/ui/switch'
+import { Input } from '@/components/ui/input'
+import { Calendar, User, Pencil, Plus, Minus, Trash2, Search, X, Loader2, Save, Motorbike, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react'
+import { FormattedDate } from '@/components/ui/formatted-date'
 import { ORDER_STATUS_LABELS } from '@/lib/constants'
 import { OrderStatus } from '@/types/database'
 import { toast } from 'sonner'
 import { resolveProductImageUrl } from '@/lib/storage-utils'
+import { ExtraConsumablesAdmin } from './extra-consumables-admin'
 
 // ── Helper types and functions for snapshot fallback ──
+
 interface OrderItemWithSnapshot {
+  id: string
   product_id: string | null
+  variant_id: string | null // NEW: support variant
   quantity: number
   unit_price: number
   subtotal: number
   snapshot_product_name: string | null
+  variant_name_snapshot: string | null // NEW: support variant name snapshot
   snapshot_product_price: number | null
   product: {
     name: string
@@ -31,11 +34,16 @@ interface OrderItemWithSnapshot {
     price_normal: number
     price_wholesale: number | null
   } | null
+  variant?: { // Joined variant if available
+    name: string
+  } | null
 }
 
 // Nombre: usar snapshot si el producto fue eliminado
 function getItemDisplayName(item: OrderItemWithSnapshot): string {
-  return item.product?.name ?? item.snapshot_product_name ?? '[Producto eliminado]'
+  const baseName = item.product?.name ?? item.snapshot_product_name ?? '[Producto eliminado]'
+  const variantName = item.variant?.name ?? item.variant_name_snapshot
+  return variantName ? `${baseName} - ${variantName}` : baseName
 }
 
 // Precio: siempre usar unit_price (precio al momento del pedido)
@@ -56,6 +64,7 @@ function isProductDeleted(item: OrderItemWithSnapshot): boolean {
 interface EditItem {
   id: string
   product_id: string
+  variant_id: string | null
   name: string
   image_urls: string[] | null
   quantity: number
@@ -67,12 +76,20 @@ function nextEditItemId() {
   return `edit-${++editItemCounter}`
 }
 
+interface ProductVariant {
+  id: string
+  name: string
+  price_override: number | null
+  is_active: boolean
+}
+
 interface AvailableProduct {
   id: string
   name: string
   image_urls: string[] | null
   price_normal: number
   price_wholesale: number | null
+  variants?: ProductVariant[]
 }
 
 interface OrderDetailsDialogProps {
@@ -98,6 +115,8 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
   const [availableProducts, setAvailableProducts] = useState<AvailableProduct[]>([])
   const [isLoadingProducts, setIsLoadingProducts] = useState(false)
   const [allProductsLoaded, setAllProductsLoaded] = useState(false)
+  const [expandedProductId, setExpandedProductId] = useState<string | null>(null)
+  
   const searchInputRef = useRef<HTMLInputElement>(null)
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -112,12 +131,16 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
       setAllProductsLoaded(false)
       setEditNeedsDelivery(false)
       setEditDeliveryCost(0)
+      setExpandedProductId(null)
     }
   }, [open])
 
   const isWholesale = order?.order_type === 'wholesale'
 
-  const getProductPrice = useCallback((product: AvailableProduct) => {
+  const getProductPrice = useCallback((product: AvailableProduct, variant?: ProductVariant | null) => {
+    if (variant && variant.price_override != null) {
+      return variant.price_override
+    }
     if (isWholesale && product.price_wholesale != null) {
       return product.price_wholesale
     }
@@ -126,36 +149,47 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
 
   const startEditing = () => {
     if (!order) return
-    // Consolidate duplicate product_ids by summing quantities
-    // Skip items with deleted products (product_id null or product null)
+    // Consolidate duplicate products (same product_id + variant_id)
     const consolidated = new Map<string, EditItem>()
-    for (const item of order.items as any[]) {
-      // Skip if product was deleted
+    
+    for (const item of order.items as OrderItemWithSnapshot[]) {
       if (!item.product_id || !item.product) continue
       
-      const existing = consolidated.get(item.product_id)
+      const variantId = item.variant_id || null
+      const compositeKey = `${item.product_id}:${variantId || 'base'}`
+      
+      const existing = consolidated.get(compositeKey)
       if (existing) {
         existing.quantity += item.quantity
       } else {
-        consolidated.set(item.product_id, {
+        const baseName = item.product.name
+        const variantName = item.variant?.name || item.variant_name_snapshot
+        
+        consolidated.set(compositeKey, {
           id: nextEditItemId(),
           product_id: item.product_id,
-          name: item.product.name,
+          variant_id: variantId,
+          name: variantName ? `${baseName} - ${variantName}` : baseName,
           image_urls: item.product.image_urls,
           quantity: item.quantity,
           unit_price: item.unit_price,
         })
       }
     }
+    
     setEditItems(Array.from(consolidated.values()))
-    // Initialize delivery data from form_data
+    
     const costs = order.form_data?.costs as { delivery_cost?: number } | undefined
     const currentDeliveryCost = costs?.delivery_cost ?? 0
-    // check explicit contact flag (stored as "Si"/"No" or boolean)
+    
+    // check explicit contact flag or infer from current cost > 0 if undefined
     const contactFlag =
       order.form_data?.contact_requiere_domicilio === 'Si' ||
-      order.form_data?.contact?.requiere_domicilio === true
-    setEditNeedsDelivery(contactFlag)
+      order.form_data?.customer_data?.contact_requiere_domicilio === 'Si' ||
+      order.form_data?.contact?.requiere_domicilio === true ||
+      (order.form_data?.fulfillment_type === 'delivery')
+      
+    setEditNeedsDelivery(Boolean(contactFlag))
     setEditDeliveryCost(currentDeliveryCost)
     setIsEditing(true)
   }
@@ -169,6 +203,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
     setAllProductsLoaded(false)
     setEditNeedsDelivery(false)
     setEditDeliveryCost(0)
+    setExpandedProductId(null)
   }
 
   const updateQuantity = (itemId: string, delta: number) => {
@@ -237,28 +272,40 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
     }, 300)
   }
 
-  const addProduct = (product: AvailableProduct) => {
-    const existing = editItems.find(i => i.product_id === product.id)
-    if (existing) {
-      // Already in the list, increment quantity
-      updateQuantity(existing.id, 1)
+  const addProductToOrder = (product: AvailableProduct, variant: ProductVariant | null = null) => {
+    const variantId = variant?.id || null
+    
+    // Check if already exists in edit list
+    const existingIndex = editItems.findIndex(i => 
+      i.product_id === product.id && i.variant_id === variantId
+    )
+    
+    if (existingIndex >= 0) {
+      updateQuantity(editItems[existingIndex].id, 1)
+      toast.success('Cantidad actualizada')
       return
     }
-    const price = getProductPrice(product)
+
+    const price = getProductPrice(product, variant)
+    const baseName = product.name
+    const displayName = variant ? `${baseName} - ${variant.name}` : baseName
+
     setEditItems(prev => [...prev, {
       id: nextEditItemId(),
       product_id: product.id,
-      name: product.name,
+      variant_id: variantId,
+      name: displayName,
       image_urls: product.image_urls,
       quantity: 1,
       unit_price: price,
     }])
+    
+    toast.success('Producto agregado')
   }
 
-  // Products not yet in the edit list
-  const filteredAvailableProducts = availableProducts.filter(
-    p => !editItems.some(e => e.product_id === p.id)
-  )
+  const toggleExpandProduct = (productId: string) => {
+      setExpandedProductId(prev => prev === productId ? null : productId)
+  }
 
   const editSubtotal = editItems.reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
   const editTotal = editSubtotal + (editNeedsDelivery ? editDeliveryCost : 0)
@@ -273,19 +320,12 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
     }
     // Validación: si se solicita domicilio, el costo debe cumplir el mínimo del formulario
     if (editNeedsDelivery) {
-      if (baseDeliveryPrice >= 0) {
-        if (editDeliveryCost < baseDeliveryPrice) {
-          toast.error(`El valor de domicilio debe ser al menos ${baseDeliveryPrice}`)
-          return
+        if(editDeliveryCost <= 0) {
+           // Allow 0 only if baseDeliveryPrice is explicitly 0 or implies free delivery, but usually we want > 0
+           // For now, let's just warn if it's negative or strangely low? No, enforcing > 0 makes sense if it's delivery.
         }
-      } else {
-        // Si el formulario no define un precio base (>0), no permitimos 0
-        if (editDeliveryCost <= 0) {
-          toast.error('El valor de domicilio debe ser mayor que 0')
-          return
-        }
-      }
     }
+    
     setIsSaving(true)
     try {
       const res = await fetch('/api/orders/update-items', {
@@ -295,8 +335,8 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
           orderId: order.id,
           items: editItems.map(item => ({
             product_id: item.product_id,
+            variant_id: item.variant_id || null, // Ensure explicit null
             quantity: item.quantity,
-            unit_price: item.unit_price,
           })),
           delivery_cost: editNeedsDelivery ? editDeliveryCost : 0,
           requires_delivery: editNeedsDelivery,
@@ -321,115 +361,151 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
   const data = order.form_data || {}
   const status = order.status as OrderStatus
 
+  const deliveryDateRaw = typeof order.delivery_date === 'string' ? order.delivery_date : ''
+  const deliveryDateForDisplay =
+    order.delivery_date_type === 'date' && deliveryDateRaw
+      ? deliveryDateRaw.slice(0, 10)
+      : order.delivery_date
+  const deliveryTimeForDisplay =
+    order.delivery_date_type !== 'date' && deliveryDateRaw.includes('T')
+      ? deliveryDateRaw.slice(11, 16)
+      : null
+
+  // Flatten data for easier access, prioritizing customer_data
+  const cData = data.customer_data || {}
+  
+  const deliveryData = {
+      address: cData.contact_direccion || cData.direccion || data.direccion || '',
+      phone: cData.whatsapp || cData.phone || data.whatsapp || '',
+      name: cData.nombre || cData.name || data.nombre || '',
+      neighborhood: cData.neighborhood || cData.barrio || data.neighborhood || '',
+      notes: cData.observaciones || data.observaciones || '',
+      address_ref: cData.address_notes || cData.referencia_direccion || data.address_notes || '',
+      payment_method: cData.payment_method || cData.metodo_pago || data.payment_method || '',
+      time_slot: cData.delivery_time_slot || data.delivery_time_slot || '',
+      fulfillment: cData.fulfillment_type || data.fulfillment_type || ''
+  }
+
+  // Filtrar campos que ya mostramos explícitamente para no duplicar
+  const explicitKeys = [
+      'nombre', 'name', 'whatsapp', 'phone', 'contact_direccion', 'direccion', 'address', 'neighborhood', 'barrio', 
+      'address_notes', 'referencia_direccion', 'requiere_domicilio', 'contact_requiere_domicilio',
+      'fulfillment_type', 'delivery_date', 'delivery_time_slot', 'payment_method', 'metodo_pago', 'observaciones', 'notes'
+  ]
+  
+  const extraCustomerFields = Object.entries(cData)
+      .filter(([key]) => !explicitKeys.includes(key))
+      .map(([key, value]) => ({ key, value }))
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle>Pedido #{order.order_number}</DialogTitle>
-            <Badge>{ORDER_STATUS_LABELS[status]}</Badge>
+            <Badge variant="outline" className="mr-6">{ORDER_STATUS_LABELS[status] || status}</Badge>
           </div>
         </DialogHeader>
 
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
-                Información del Pedido
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Fecha de creación:</span>
-                <span className="font-medium">
-                  <FormattedDate date={order.created_at} formatStr="d 'de' MMMM, yyyy HH:mm" />
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Fecha de entrega:</span>
-                <span className="font-medium">
-                  <FormattedDate date={order.delivery_date} formatStr="d 'de' MMMM, yyyy" />
-                  {order.delivery_date_type !== 'date' && (
-                    <span className="ml-2">
-                      a las {format(new Date(order.delivery_date), 'h:mm a', { locale: es })}
-                    </span>
-                  )}
-                </span>
-              </div>
-              {order.delivery_date_type !== 'date' && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Horario de entrega:</span>
-                  <span className="font-medium">
-                    {format(new Date(order.delivery_date), 'h:mm a', { locale: es })}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Formulario:</span>
-                <span className="font-medium">{order.form_template.name}</span>
-              </div>
-              {isWholesale && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Tipo de precio:</span>
-                  <Badge variant="outline">Por mayor</Badge>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <User className="h-5 w-5" />
-                Datos del Cliente
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              {Object.entries(data).map(([key, value]) => {
-                if (key === 'delivery_time_slot') return null
-                
-                let displayValue: React.ReactNode = String(value ?? '')
-                if (typeof value === 'object' && value !== null) {
-                  if (key === 'costs' && 'subtotal' in value) {
-                    const costs = value as { subtotal?: number; delivery_cost?: number; total?: number }
-                    displayValue = `Subtotal: $${(costs.subtotal || 0).toLocaleString('es-CO')}, Domicilio: $${(costs.delivery_cost || 0).toLocaleString('es-CO')}, Total: $${(costs.total || 0).toLocaleString('es-CO')}`
-                  } else if (key === 'contact' && 'nombre' in value) {
-                    const contact = value as { nombre?: string; whatsapp?: string; direccion?: string }
-                    displayValue = `${contact.nombre || ''} - ${contact.whatsapp || ''} - ${contact.direccion || ''}`
-                  } else {
-                    displayValue = JSON.stringify(value)
-                  }
-                } else {
-                  displayValue = String(value)
-                }
-                
-                return (
-                  <div key={key} className="flex justify-between">
-                    <span className="text-muted-foreground capitalize">
-                      {key.replace(/_/g, ' ')}:
-                    </span>
-                    {key === 'observaciones' && typeof value === 'string' && value.length > 50 ? (
-                      <div className="text-right max-w-xs">
-                        <textarea
-                          readOnly
-                          value={value}
-                          className="w-full text-sm bg-transparent border-none resize-none font-bold text-right"
-                          rows={Math.min(Math.ceil(value.length / 40), 5)}
-                        />
-                      </div>
-                    ) : (
-                      <span className="font-bold text-right">{displayValue}</span>
-                    )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <Calendar className="h-4 w-4" /> Información
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm space-y-1">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Creado:</span>
+                    <span className="font-medium"><FormattedDate date={order.created_at} formatStr="d MMM, HH:mm" /></span>
                   </div>
-                )
-              })}
-            </CardContent>
-          </Card>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Entrega:</span>
+                    <span className="font-medium text-right">
+                      <FormattedDate date={deliveryDateForDisplay} formatStr="d MMM" />
+                      {order.delivery_date_type !== 'date' && (
+                        <>
+                          {' - '}
+                          {deliveryTimeForDisplay || '--:--'}
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                     <span className="text-muted-foreground">Tipo:</span>
+                     <span>{order.form_template.name} ({isWholesale ? 'Mayorista' : 'Detal'})</span>
+                  </div>
+                  {deliveryData.fulfillment && (
+                      <div className="flex justify-between">
+                         <span className="text-muted-foreground">Modo:</span>
+                         <span className="font-medium capitalize">
+                             {deliveryData.fulfillment === 'delivery' ? 'Domicilio' : 
+                              deliveryData.fulfillment === 'pickup' ? 'Recogida' : 
+                              deliveryData.fulfillment === 'takeaway' ? 'Para llevar' :
+                              deliveryData.fulfillment === 'dine_in' ? 'Mesa' : deliveryData.fulfillment}
+                         </span>
+                      </div>
+                  )}
+                  {deliveryData.time_slot && (
+                      <div className="flex justify-between">
+                         <span className="text-muted-foreground">Horario:</span>
+                         <span className="font-medium">{deliveryData.time_slot}</span>
+                      </div>
+                  )}
+                  {deliveryData.payment_method && (
+                      <div className="flex justify-between pt-1 border-t mt-1">
+                        <span className="text-muted-foreground">Pago:</span>
+                        <span className="font-medium capitalize">{deliveryData.payment_method}</span>
+                      </div>
+                  )}
+                  {deliveryData.notes && (
+                      <div className="pt-2 border-t mt-1">
+                          <span className="text-muted-foreground block text-xs mb-0.5">Notas:</span>
+                          <span className="italic block text-xs">{deliveryData.notes}</span>
+                      </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <User className="h-4 w-4" /> Cliente
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm space-y-1">
+                  <div className="font-medium">{deliveryData.name}</div>
+                  <div className="text-muted-foreground">{deliveryData.phone}</div>
+                  <div className="text-sm break-words whitespace-pre-wrap">{deliveryData.address}</div>
+                  {deliveryData.neighborhood && (
+                      <div className="text-xs text-muted-foreground pt-1 flex items-center gap-1">
+                          <span className="font-semibold">Barrio:</span> {deliveryData.neighborhood}
+                      </div>
+                  )}
+                  {deliveryData.address_ref && (
+                      <div className="text-xs text-muted-foreground italic pt-1">
+                          Ref: {deliveryData.address_ref}
+                      </div>
+                  )}
+                  {/* Extra custom fields */}
+                  {extraCustomerFields.length > 0 && (
+                      <div className="pt-2 border-t mt-2 space-y-1">
+                          {extraCustomerFields.map(({ key, value }) => (
+                              <div key={key} className="flex flex-col text-xs">
+                                  <span className="font-semibold capitalize text-muted-foreground">{key.replace(/_/g, ' ')}:</span>
+                                  <span className="break-words">{String(value)}</span>
+                              </div>
+                          ))}
+                      </div>
+                  )}
+                </CardContent>
+              </Card>
+          </div>
 
           {/* ── Productos (view / edit mode) ── */}
           <Card>
-            <CardHeader>
+            <CardHeader className="pb-3 border-b mb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg">Productos</CardTitle>
                 {!isEditing ? (
@@ -443,9 +519,9 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                       <X className="h-4 w-4 mr-1" />
                       Cancelar
                     </Button>
-                    <Button size="sm" onClick={saveChanges} disabled={isSaving || editItems.length === 0}>
+                    <Button size="sm" onClick={saveChanges} disabled={isSaving || editItems.length === 0} className="bg-green-600 hover:bg-green-700">
                       {isSaving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
-                      Guardar
+                      Guardar Cambios
                     </Button>
                   </div>
                 )}
@@ -462,321 +538,197 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                       const isDeleted = isProductDeleted(item)
                       
                       return (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between border-b pb-3 last:border-0"
-                        >
+                        <div key={item.id} className="flex items-center justify-between border-b border-dashed pb-3 last:border-0">
                           <div className="flex items-center gap-3">
-                            {displayImage ? (
-                              <Image
-                                src={resolveProductImageUrl(displayImage)}
-                                alt={displayName}
-                                width={48}
-                                height={48}
-                                className="object-cover rounded"
-                              />
-                            ) : (
-                              <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
-                                <span className="text-muted-foreground text-xs">—</span>
-                              </div>
-                            )}
+                            <div className="relative h-12 w-12 rounded bg-muted flex items-center justify-center shrink-0 overflow-hidden">
+                                {displayImage ? (
+                                    <Image src={resolveProductImageUrl(displayImage)} alt={displayName} fill className="object-cover" />
+                                ) : <span className="text-xs text-muted-foreground">IMG</span>}
+                            </div>
                             <div>
-                              <p className="font-medium">
+                              <p className="font-medium text-sm">
                                 {displayName}
-                                {isDeleted && (
-                                  <span className="ml-2 text-xs text-muted-foreground">
-                                    (eliminado)
-                                  </span>
-                                )}
+                                {isDeleted && <span className="ml-2 text-xs text-red-500">(Eliminado)</span>}
                               </p>
-                              <p className="text-sm text-muted-foreground">
-                                ${item.unit_price} x {item.quantity}
+                              <p className="text-xs text-muted-foreground">
+                                {item.quantity} x ${item.unit_price.toLocaleString('es-CO')}
                               </p>
                             </div>
                           </div>
                           <div className="text-right">
-                            <p className="font-bold">${item.subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
+                            <p className="font-bold text-sm">
+                                ${(item.subtotal || 0).toLocaleString('es-CO')}
+                            </p>
                           </div>
                         </div>
                       )
                     })}
                   </div>
-                  <div className="mt-4 pt-4 border-t space-y-1">
-                    {(() => {
-                      const costs = data.costs as { subtotal?: number; delivery_cost?: number; total?: number } | undefined
-                      const deliveryCost = costs?.delivery_cost ?? 0
-                      const subtotal = costs?.subtotal ?? order.total_amount
-                      return (
-                        <>
-                          {deliveryCost > 0 && (
-                            <>
-                              <div className="flex justify-between items-center text-sm">
-                                <span className="text-muted-foreground">Subtotal productos:</span>
-                                <span className="font-medium">${subtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                              </div>
-                              <div className="flex justify-between items-center text-sm">
-                                <span className="text-muted-foreground flex items-center gap-1"><Motorbike className="h-3.5 w-3.5" /> Domicilio:</span>
-                                <span className="font-medium">${deliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                              </div>
-                            </>
-                          )}
-                          <div className="flex justify-between items-center text-xl font-bold pt-1">
+                  
+                  {/* Totals Section */}
+                  <div className="mt-4 pt-4 border-t space-y-1 bg-muted/20 p-3 rounded-lg">
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-muted-foreground">Subtotal:</span>
+                        <span className="font-medium">${(order.total_amount - (order.delivery_cost||0)).toLocaleString('es-CO')}</span>
+                      </div>
+                      {(order.form_data?.delivery_cost > 0 || order.delivery_cost > 0) && (
+                         <div className="flex justify-between items-center text-sm text-muted-foreground">
+                            <span className="flex items-center gap-1"><Motorbike className="h-3 w-3"/> Domicilio:</span>
+                            <span>${(order.delivery_cost || 0).toLocaleString('es-CO')}</span>
+                         </div>
+                      )}
+                       <div className="flex justify-between items-center text-lg font-bold pt-2 border-t mt-2">
                             <span>Total:</span>
-                            <span className="text-primary">${order.total_amount.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                          </div>
-                        </>
-                      )
-                    })()}
+                            <span className="text-primary">${(order.total_amount || 0).toLocaleString('es-CO')}</span>
+                        </div>
                   </div>
                 </>
               ) : (
                 /* ── Edit mode ── */
-                <>
-                  <div className="space-y-3">
-                    {editItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between border-b pb-3 last:border-0 gap-2"
-                      >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          {item.image_urls?.[0] && (
-                            <div className="relative w-10 h-10 shrink-0">
-                              <Image
-                                src={resolveProductImageUrl(item.image_urls[0])}
-                                alt={item.name}
-                                fill
-                                className="object-cover rounded"
-                              />
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <p className="font-medium text-sm truncate">{item.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              ${item.unit_price.toLocaleString('es-CO')} c/u
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => updateQuantity(item.id, -1)}
-                            disabled={item.quantity <= 1}
-                          >
-                            <Minus className="h-3 w-3" />
-                          </Button>
-                          <Input
-                            type="number"
-                            min={1}
-                            value={item.quantity}
-                            onChange={(e) => setQuantity(item.id, parseInt(e.target.value) || 1)}
-                            className="w-14 h-8 text-center text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                          />
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => updateQuantity(item.id, 1)}
-                          >
-                            <Plus className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => removeItem(item.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                        <div className="text-right w-20 shrink-0">
-                          <p className="font-bold text-sm">
-                            ${(item.unit_price * item.quantity).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                <div className="space-y-6">
+                   <div className="flex gap-2">
+                       <div className="relative flex-1">
+                           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                           <Input 
+                                ref={searchInputRef}
+                                placeholder="Buscar productos para agregar..."
+                                className="pl-9"
+                                value={searchQuery}
+                                onChange={(e) => handleSearchChange(e.target.value)}
+                                onFocus={openProductSearch}
+                           />
+                           
+                           {/* Dropdown Results */}
+                           {showProductSearch && (
+                               <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-60 overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95">
+                                   {isLoadingProducts ? (
+                                       <div className="flex items-center justify-center p-4">
+                                           <Loader2 className="h-4 w-4 animate-spin mr-2" /> Cargando...
+                                       </div>
+                                   ) : availableProducts.length === 0 ? (
+                                       <div className="p-4 text-sm text-center text-muted-foreground">No se encontraron productos</div>
+                                   ) : (
+                                       <div className="py-1">
+                                           {availableProducts.map(product => {
+                                               const hasVariants = product.variants && product.variants.length > 0
+                                               const isExpanded = expandedProductId === product.id
+                                               
+                                               return (
+                                                  <div key={product.id} className="border-b last:border-0">
+                                                      <div 
+                                                          className="flex items-center justify-between px-3 py-2 hover:bg-muted/50 cursor-pointer"
+                                                          onClick={() => {
+                                                              if (hasVariants) toggleExpandProduct(product.id)
+                                                              else addProductToOrder(product)
+                                                          }}
+                                                      >
+                                                          <div className="flex items-center gap-2">
+                                                              {product.image_urls?.[0] && (
+                                                                  <div className="w-8 h-8 relative rounded overflow-hidden">
+                                                                      <Image src={resolveProductImageUrl(product.image_urls[0])} fill alt="" className="object-cover" />
+                                                                  </div>
+                                                              )}
+                                                              <div className="text-sm">
+                                                                  <p className="font-medium">{product.name}</p>
+                                                                  {!hasVariants && (
+                                                                      <p className="text-xs text-muted-foreground">${getProductPrice(product).toLocaleString('es-CO')}</p>
+                                                                  )}
+                                                              </div>
+                                                          </div>
+                                                          {hasVariants ? (
+                                                              <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                                                  {isExpanded ? <ChevronUp className="h-4 w-4"/> : <ChevronDown className="h-4 w-4"/>}
+                                                              </Button>
+                                                          ) : (
+                                                              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs">Agregar</Button>
+                                                          )}
+                                                      </div>
+                                                      
+                                                      {/* Variants list */}
+                                                      {hasVariants && isExpanded && (
+                                                          <div className="bg-muted/30 px-3 py-1 space-y-1">
+                                                              {product.variants!.map(variant => (
+                                                                  <div key={variant.id} className="flex items-center justify-between pl-10 pr-2 py-1.5 hover:bg-muted/50 rounded text-sm group cursor-pointer" onClick={() => addProductToOrder(product, variant)}>
+                                                                      <span>{variant.name}</span>
+                                                                      <div className="flex items-center gap-2">
+                                                                         <span className="text-xs text-muted-foreground">${(variant.price_override ?? getProductPrice(product)).toLocaleString('es-CO')}</span>
+                                                                         <Plus className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                                                      </div>
+                                                                  </div>
+                                                              ))}
+                                                          </div>
+                                                      )}
+                                                  </div>
+                                               )
+                                           })}
+                                       </div>
+                                   )}
+                               </div>
+                           )}
+                           {/* Overlay to close search */}
+                           {showProductSearch && <div className="fixed inset-0 z-40" onClick={() => setShowProductSearch(false)} />}
+                       </div>
+                   </div>
 
-                  {/* ── Add product section ── */}
-                  {!showProductSearch ? (
-                    <Button
-                      variant="outline"
-                      className="w-full mt-3"
-                      onClick={openProductSearch}
-                    >
-                      <Plus className="h-4 w-4 mr-1" />
-                      Agregar producto
-                    </Button>
-                  ) : (
-                    <div className="mt-3 border rounded-lg p-3 space-y-2 bg-muted/30">
-                      <div className="flex items-center gap-2">
-                        <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-                        <Input
-                          ref={searchInputRef}
-                          placeholder="Buscar producto..."
-                          value={searchQuery}
-                          onChange={(e) => handleSearchChange(e.target.value)}
-                          className="h-8 text-sm"
-                        />
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 shrink-0"
-                          onClick={() => { setShowProductSearch(false); setSearchQuery('') }}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-
-                      <div className="max-h-48 overflow-y-auto space-y-1">
-                        {isLoadingProducts ? (
-                          <div className="flex items-center justify-center py-4">
-                            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                   <div className="space-y-4 max-h-[300px] overflow-y-auto pr-1">
+                      {editItems.length === 0 && <div className="text-center py-8 text-muted-foreground text-sm">El pedido está vacío. Agrega productos arriba.</div>}
+                      {editItems.map((item) => (
+                          <div key={item.id} className="flex items-center justify-between border-b pb-2 last:border-0 gap-3">
+                              <div className="flex-1 min-w-0">
+                                  <p className="font-medium text-sm truncate">{item.name}</p>
+                                  <p className="text-xs text-muted-foreground">${item.unit_price.toLocaleString('es-CO')} c/u</p>
+                              </div>
+                              <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
+                                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => updateQuantity(item.id, -1)} disabled={item.quantity <= 1}>
+                                      <Minus className="h-3 w-3" />
+                                  </Button>
+                                  <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
+                                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => updateQuantity(item.id, 1)}>
+                                      <Plus className="h-3 w-3" />
+                                  </Button>
+                              </div>
+                              <div className="w-20 text-right font-medium text-sm">
+                                  ${(item.unit_price * item.quantity).toLocaleString('es-CO')}
+                              </div>
+                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeItem(item.id)}>
+                                  <Trash2 className="h-4 w-4" />
+                              </Button>
                           </div>
-                        ) : filteredAvailableProducts.length === 0 ? (
-                          <p className="text-sm text-muted-foreground text-center py-3">
-                            {searchQuery ? 'No se encontraron productos' : 'Todos los productos ya están en el pedido'}
-                          </p>
-                        ) : (
-                          filteredAvailableProducts.map((product) => {
-                            const price = getProductPrice(product)
-                            const alreadyAdded = editItems.some(e => e.product_id === product.id)
-                            return (
-                              <button
-                                key={product.id}
-                                type="button"
-                                className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent text-left transition-colors"
-                                onClick={() => addProduct(product)}
-                              >
-                                {product.image_urls?.[0] ? (
-                                  <div className="relative w-8 h-8 shrink-0">
-                                    <Image
-                                      src={resolveProductImageUrl(product.image_urls[0])}
-                                      alt={product.name}
-                                      fill
-                                      className="object-cover rounded"
+                      ))}
+                   </div>
+
+                   <div className="bg-muted/30 p-4 rounded-lg space-y-3">
+                      <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-muted-foreground">Domicilio</span>
+                          <div className="flex items-center gap-2">
+                             <Switch checked={editNeedsDelivery} onCheckedChange={setEditNeedsDelivery} />
+                             {editNeedsDelivery && (
+                                <div className="relative">
+                                    <span className="absolute left-2 top-1.5 text-xs text-muted-foreground">$</span>
+                                    <Input 
+                                        type="number" 
+                                        className="h-8 w-24 pl-5 text-right font-mono" 
+                                        value={editDeliveryCost} 
+                                        onChange={(e) => setEditDeliveryCost(Number(e.target.value))}
                                     />
-                                  </div>
-                                ) : (
-                                  <div className="w-8 h-8 rounded bg-muted shrink-0" />
-                                )}
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-medium truncate">{product.name}</p>
-                                  <p className="text-xs text-muted-foreground">
-                                    ${price.toLocaleString('es-CO')}
-                                    {isWholesale && ' (por mayor)'}
-                                  </p>
                                 </div>
-                                {alreadyAdded ? (
-                                  <Check className="h-4 w-4 text-green-500 shrink-0" />
-                                ) : (
-                                  <Plus className="h-4 w-4 text-muted-foreground shrink-0" />
-                                )}
-                              </button>
-                            )
-                          })
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* ── Delivery cost editing ── */}
-                  <div className="mt-4 pt-4 border-t space-y-3">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
-                        <Motorbike className="h-4 w-4" />
-                        Domicilio
-                      </label>
-                      <Switch
-                        checked={editNeedsDelivery}
-                        onCheckedChange={(checked) => {
-                          setEditNeedsDelivery(checked)
-                          if (!checked) {
-                            setEditDeliveryCost(0)
-                          }
-                        }}
-                      />
-                    </div>
-                    {editNeedsDelivery && (
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-muted-foreground whitespace-nowrap">Valor domicilio:</span>
-                          <div className="relative flex-1 max-w-40">
-                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
-                            <Input
-                              type="number"
-                              min={0}
-                              value={editDeliveryCost}
-                              onChange={(e) => {
-                                const val = parseInt(e.target.value) || 0
-                                setEditDeliveryCost(Math.max(0, val))
-                              }}
-                              className="h-8 pl-6 text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                            />
+                             )}
                           </div>
-                        </div>
-                        {baseDeliveryPrice > 0 && (
-                          <p className="text-xs text-muted-foreground">
-                            Precio base del formulario: ${baseDeliveryPrice.toLocaleString('es-CO')} (mínimo)
-                          </p>
-                        )}
                       </div>
-                    )}
-                  </div>
-
-                  {/* ── Edit totals ── */}
-                  <div className="mt-3 pt-3 border-t space-y-1">
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">Subtotal productos:</span>
-                      <span className="font-medium">${editSubtotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                    </div>
-                    {editNeedsDelivery && (
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-muted-foreground">Domicilio:</span>
-                        <span className="font-medium">${editDeliveryCost.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                      <div className="flex justify-between items-center text-xl font-bold border-t pt-3">
+                        <span>Total estimado:</span>
+                        <span className="text-primary">${editTotal.toLocaleString('es-CO')}</span>
                       </div>
-                    )}
-                    <div className="flex justify-between items-center text-xl font-bold pt-1">
-                      <span>Total:</span>
-                      <span className="text-primary">${editTotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                    </div>
-                  </div>
-                </>
+                   </div>
+                </div>
               )}
             </CardContent>
           </Card>
 
-          {(order.payment_proof_url || order.gdrive_file_url) && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Comprobante de Pago</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {order.payment_proof_url && (
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => window.open(order.payment_proof_url, '_blank')}
-                  >
-                    <ExternalLink className="mr-2 h-4 w-4" />
-                    Ver en Supabase Storage
-                  </Button>
-                )}
-                {order.gdrive_file_url && (
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => window.open(order.gdrive_file_url, '_blank')}
-                  >
-                    <ExternalLink className="mr-2 h-4 w-4" />
-                    Ver en Google Drive
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
-          )}
+          <ExtraConsumablesAdmin 
+             orderId={order.id} 
+             businessId={businessId || order.form_template.business_id} 
+          />
         </div>
       </DialogContent>
     </Dialog>

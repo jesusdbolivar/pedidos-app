@@ -9,8 +9,9 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import type { Product, CustomCardTemplate, CardElement, CardTheme } from '@/types/database'
-import { Package, Search, X, Maximize, Loader2 } from 'lucide-react'
+import { Package, Search, X, Maximize, Loader2, Plus, Minus } from 'lucide-react'
 import { useInfiniteProducts } from '@/hooks/useInfiniteProducts'
 import { LazyImage } from '../ui/LazyImage'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -57,6 +58,7 @@ export function ProductSelectionCustom({
   const [initialLoading, setInitialLoading] = useState(true)
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false)
   const [showOnlyImage, setShowOnlyImage] = useState(false)
+  const [variantSelectorProduct, setVariantSelectorProduct] = useState<Product | null>(null)
 
   const [localResults, setLocalResults] = useState<Product[] | null>(null)
   const productsRef = useRef<Product[] | null>(null)
@@ -199,28 +201,55 @@ export function ProductSelectionCustom({
     }
   }, [isPreviewOpen])
 
+  const getProductTotalQuantity = (productId: string) => {
+    return Object.entries(selectedProducts)
+      .filter(([key]) => key === productId || key.startsWith(`${productId}::`))
+      .reduce((acc, [_, qty]) => acc + qty, 0)
+  }
+
   // Quantity functions — same as ProductSelection
-  const handleQuantityChange = (productId: string, value: string) => {
+  const handleQuantityChange = (product: Product, value: string, variantId: string = 'base') => {
+    const hasVariants = ((product as any).variants?.length || 0) > 0
+    if (hasVariants && variantId === 'base') {
+      setVariantSelectorProduct(product)
+      return
+    }
+
     const quantity = parseInt(value) || 0
+    const key = hasVariants ? `${product.id}::${variantId}` : product.id
     setSelectedProducts({
       ...selectedProducts,
-      [productId]: Math.max(0, quantity),
+      [key]: Math.max(0, quantity),
     })
   }
 
-  const incrementQuantity = (productId: string) => {
-    const current = selectedProducts[productId] || 0
+  const incrementQuantity = (product: Product, variantId: string = 'base') => {
+    const hasVariants = ((product as any).variants?.length || 0) > 0
+    if (hasVariants && variantId === 'base') {
+      setVariantSelectorProduct(product)
+      return
+    }
+
+    const key = hasVariants ? `${product.id}::${variantId}` : product.id
+    const current = selectedProducts[key] || 0
     setSelectedProducts({
       ...selectedProducts,
-      [productId]: current + 1,
+      [key]: current + 1,
     })
   }
 
-  const decrementQuantity = (productId: string) => {
-    const current = selectedProducts[productId] || 0
+  const decrementQuantity = (product: Product, variantId: string = 'base') => {
+    const hasVariants = ((product as any).variants?.length || 0) > 0
+    if (hasVariants && variantId === 'base') {
+      setVariantSelectorProduct(product)
+      return
+    }
+
+    const key = hasVariants ? `${product.id}::${variantId}` : product.id
+    const current = selectedProducts[key] || 0
     setSelectedProducts({
       ...selectedProducts,
-      [productId]: Math.max(0, current - 1),
+      [key]: Math.max(0, current - 1),
     })
   }
 
@@ -465,21 +494,28 @@ export function ProductSelectionCustom({
 
         <div className="flex flex-wrap gap-3 justify-center lg:grid lg:grid-cols-3 lg:gap-5">
           <AnimatePresence mode="popLayout">
-            {displayedProducts.map((product) => (
-              <CustomProductCard
-                key={product.id}
-                product={product}
-                canvas={canvas}
-                elements={elements}
-                theme={theme}
-                formType={formType}
-                quantity={selectedProducts[product.id] || 0}
-                onIncrement={() => incrementQuantity(product.id)}
-                onDecrement={() => decrementQuantity(product.id)}
-                onQuantityChange={(v) => handleQuantityChange(product.id, v)}
-                onImageClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}
-              />
-            ))}
+            {displayedProducts.map((product) => {
+              const hasVariants = ((product as any).variants?.length || 0) > 0
+              const quantity = getProductTotalQuantity(product.id)
+
+              return (
+                <div key={product.id} className="space-y-2">
+                  <CustomProductCard
+                    product={product}
+                    canvas={canvas}
+                    elements={elements}
+                    theme={theme}
+                    formType={formType}
+                    quantity={quantity}
+                    onIncrement={() => incrementQuantity(product)}
+                    onDecrement={() => decrementQuantity(product)}
+                    onQuantityChange={(v) => handleQuantityChange(product, v)}
+                    onOpenVariants={() => setVariantSelectorProduct(product)}
+                    onImageClick={() => { setPreviewProduct(product); setIsPreviewOpen(true) }}
+                  />
+                </div>
+              )
+            })}
           </AnimatePresence>
         </div>
 
@@ -576,6 +612,61 @@ export function ProductSelectionCustom({
             </div>
           </DialogContent>
         </Dialog>
+
+        <Dialog open={!!variantSelectorProduct} onOpenChange={(open) => { if (!open) setVariantSelectorProduct(null) }}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Selecciona una variante</DialogTitle>
+              <DialogDescription>
+                Elige las opciones y cantidades para {variantSelectorProduct?.name}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto">
+              {(variantSelectorProduct as any)?.variants?.map((variant: any) => {
+                const key = `${variantSelectorProduct!.id}::${variant.id}`
+                const quantity = selectedProducts[key] || 0
+                const displayPrice = variant.price_override !== null
+                  ? variant.price_override
+                  : (formType === 'wholesale' ? variantSelectorProduct?.price_wholesale : variantSelectorProduct?.price_normal)
+
+                return (
+                  <div key={variant.id} className="flex items-center justify-between border-b pb-3">
+                    <div>
+                      <p className="font-semibold">{variant.name}</p>
+                      <p className="text-sm text-muted-foreground">{variant.description}</p>
+                      <p className="border text-xs px-2 py-0.5 rounded inline-block mt-1">
+                        +${displayPrice?.toLocaleString('es-CO')}
+                      </p>
+                    </div>
+                    <div className="min-w-[100px] flex justify-end">
+                      {quantity === 0 ? (
+                        <Button
+                          type="button" 
+                          variant="outline" 
+                          size="sm"
+                          className="h-8 w-full border-primary/20 text-primary hover:bg-primary/5 hover:text-primary"
+                          onClick={() => incrementQuantity(variantSelectorProduct!, variant.id)}
+                        >
+                          <Plus className="h-3 w-3 mr-1" /> Agregar
+                        </Button>
+                      ) : (
+                        <div className="flex items-center w-full justify-between bg-primary/5 p-0.5 rounded-md border border-primary/20">
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => decrementQuantity(variantSelectorProduct!, variant.id)}>
+                            <Minus className="h-3 w-3" />
+                          </Button>
+                          <span className="w-6 text-center text-sm font-semibold text-primary">{quantity}</span>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => incrementQuantity(variantSelectorProduct!, variant.id)}>
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   )
@@ -632,6 +723,7 @@ function CustomProductCard({
   onIncrement,
   onDecrement,
   onQuantityChange,
+  onOpenVariants,
   onImageClick,
 }: {
   product: Product
@@ -643,6 +735,7 @@ function CustomProductCard({
   onIncrement: () => void
   onDecrement: () => void
   onQuantityChange: (value: string) => void
+  onOpenVariants: () => void
   onImageClick: () => void
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -710,6 +803,7 @@ function CustomProductCard({
               onIncrement={onIncrement}
               onDecrement={onDecrement}
               onQuantityChange={onQuantityChange}
+              onOpenVariants={onOpenVariants}
               onImageClick={onImageClick}
             />
           ))}
@@ -732,6 +826,7 @@ function CardElementRenderer({
   onIncrement,
   onDecrement,
   onQuantityChange,
+  onOpenVariants,
   onImageClick,
 }: {
   element: CardElement
@@ -742,10 +837,12 @@ function CardElementRenderer({
   onIncrement: () => void
   onDecrement: () => void
   onQuantityChange: (value: string) => void
+  onOpenVariants: () => void
   onImageClick: () => void
 }) {
   const isCenterAligned = ['BTN_PLUS', 'BTN_MINUS', 'QUANTITY'].includes(element.type)
   const bgStyle = getBackgroundStyle(element as unknown as Record<string, unknown>)
+  const hasVariants = ((product as any).variants?.length || 0) > 0
 
   const baseStyle: React.CSSProperties = {
     position: 'absolute',
@@ -861,6 +958,10 @@ function CardElementRenderer({
             min="0"
             value={quantity || ''}
             onChange={(e) => onQuantityChange(e.target.value)}
+            onClick={() => {
+              if (hasVariants) onOpenVariants()
+            }}
+            readOnly={hasVariants}
             className="w-full h-full bg-transparent text-center outline-none m-0 p-0"
             style={{
               color: element.color || '#000',

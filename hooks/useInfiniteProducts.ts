@@ -1,3 +1,7 @@
+// PASO 6 — Carga robusta de productos con variantes
+// Depende de: app/api/products/route.ts
+// Es importado por: components/public-forms/ProductSelection.tsx
+
 import { useState, useRef, useCallback } from 'react'
 import type { Product } from '@/types/database'
 
@@ -109,12 +113,10 @@ export function useInfiniteProducts(options: {
 
         const fetchedProducts: Product[] = fetched as Product[]
         
-        // ALIMENTAR EL CACHÉ: agregar productos nuevos, pero nunca sobreescribir los existentes
-        // Esto preserva cualquier interacción del usuario con productos ya cargados
+        // ALIMENTAR EL CACHÉ: fusionar datos para mantener metadata fresca (ej. variants)
         fetchedProducts.forEach(product => {
-          if (!productCacheRef.current.has(product.id)) {
-            productCacheRef.current.set(product.id, product)
-          }
+          const existing = productCacheRef.current.get(product.id)
+          productCacheRef.current.set(product.id, existing ? { ...existing, ...product } : product)
         })
         
         if (replace) {

@@ -32,6 +32,14 @@ export function formatFechaColombia(fecha: string | Date | undefined | null): st
  */
 export function toBogotaDate(fecha: string | Date | undefined | null): Date {
   if (!fecha) return new Date('')
+  if (typeof fecha === 'string') {
+    // If input is a date-only string (YYYY-MM-DD), treat it as a local
+    // calendar day in Bogota to avoid shifting to the previous day.
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+      return new Date(`${fecha}T00:00:00-05:00`)
+    }
+  }
+
   const dateObj = typeof fecha === 'string' ? new Date(fecha) : fecha
   const bogotaStr = dateObj.toLocaleString('en-US', { timeZone: 'America/Bogota' })
   return new Date(bogotaStr)

@@ -1,5 +1,9 @@
 'use client'
 
+// PASO 2 — Fulfillment type en formulario público
+// Depende de: lib/validations/order.ts
+// Es importado por: components/public-forms/PublicOrderForm.tsx
+
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -31,6 +35,7 @@ interface ContactInfoSectionProps {
     whatsapp: string
     direccion: string
     requiere_domicilio: boolean
+    fulfillment_type: 'delivery' | 'pickup' | 'takeaway' | 'dine_in'
     delivery_date: string
     delivery_time_slot: string
   }) => void
@@ -40,6 +45,7 @@ interface ContactInfoSectionProps {
     whatsapp: string
     direccion: string
     requiere_domicilio: boolean
+    fulfillment_type?: 'delivery' | 'pickup' | 'takeaway' | 'dine_in'
     delivery_date: string
     delivery_time_slot: string
   }
@@ -79,6 +85,22 @@ export function ContactInfoSection({
   const [whatsapp, setWhatsapp] = useState(watchedData?.whatsapp || watchedData?.phone || initialData?.whatsapp || '')
   const [whatsappError, setWhatsappError] = useState<string | undefined>(undefined)
   const [direccion, setDireccion] = useState(watchedData?.contact_direccion || watchedData?.direccion || initialData?.direccion || '')
+  const [fulfillmentType, setFulfillmentType] = useState<'delivery' | 'pickup' | 'takeaway' | 'dine_in' | null>(() => {
+    const watchedFulfillment = watchedData?.fulfillment_type
+    if (watchedFulfillment && ['delivery', 'pickup', 'takeaway', 'dine_in'].includes(watchedFulfillment)) {
+      return watchedFulfillment as 'delivery' | 'pickup' | 'takeaway' | 'dine_in'
+    }
+    if (initialData?.fulfillment_type) {
+      return initialData.fulfillment_type
+    }
+    if (watchedData?.contact_requiere_domicilio !== undefined) {
+      return watchedData.contact_requiere_domicilio === 'Si' ? 'delivery' : 'takeaway'
+    }
+    if (typeof initialData?.requiere_domicilio === 'boolean') {
+      return initialData.requiere_domicilio ? 'delivery' : 'takeaway'
+    }
+    return null
+  })
   const [requiereDomicilio, setRequiereDomicilio] = useState<boolean | null>(() => {
     if (watchedData?.contact_requiere_domicilio !== undefined) {
       return watchedData.contact_requiere_domicilio === 'Si'
@@ -89,13 +111,6 @@ export function ContactInfoSection({
     return null
   })
 
-  // Clear address when user says no domicilio
-  useEffect(() => {
-    if (requiereDomicilio === false) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDireccion('')
-    }
-  }, [requiereDomicilio, setDireccion])
   const [deliveryDate, setDeliveryDate] = useState(watchedData?.delivery_date || initialData?.delivery_date || '')
   const [wantsEmail, setWantsEmail] = useState<string>(watchedData?.contact_enviar_correo || 'No')
   const [email, setEmail] = useState<string>(watchedData?.contact_email || '')
@@ -130,59 +145,70 @@ export function ContactInfoSection({
   const hasAnySlots = !!Object.values(form.delivery_time_by_day || {}).flat().length;
 
   // Sincronizar estados locales con los valores del formulario cuando cambien
-  const watchedCustomerData = watch ? watch('customer_data') : undefined
   useEffect(() => {
-    if (!watchedCustomerData) return
+    if (!watchedData) return
 
     // Actualizar todos los estados si hay datos en watch
-    if (watchedCustomerData.nombre && watchedCustomerData.nombre !== nombre) {
+    if (watchedData.nombre && watchedData.nombre !== nombre) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setNombre(watchedCustomerData.nombre)
+      setNombre(watchedData.nombre)
     }
     
-    const phoneValue = watchedCustomerData.whatsapp || watchedCustomerData.phone
-    if (phoneValue && phoneValue !== whatsapp) {
-      setWhatsapp(phoneValue)
+    // Simplificado WhatsApp para evitar loops
+    const phoneValue = watchedData.whatsapp || watchedData.phone
+    if (phoneValue && phoneValue !== whatsapp && !document.activeElement?.id?.includes('whatsapp')) {
+       setWhatsapp(phoneValue)
     }
     
-    const addressValue = watchedCustomerData.contact_direccion || watchedCustomerData.direccion
-    if (addressValue && addressValue !== direccion) {
+    // Simplificado Dirección
+    const addressValue = watchedData.contact_direccion || watchedData.direccion
+    if (addressValue !== undefined && addressValue !== direccion && !document.activeElement?.id?.includes('direccion')) {
       setDireccion(addressValue)
     }
 
-    if (watchedCustomerData.contact_requiere_domicilio !== undefined) {
-      const needsDelivery = watchedCustomerData.contact_requiere_domicilio === 'Si'
+    // Simplificado Requiere Domicilio
+    if (watchedData.contact_requiere_domicilio !== undefined) {
+      const needsDelivery = watchedData.contact_requiere_domicilio === 'Si'
       if (needsDelivery !== requiereDomicilio) {
         setRequiereDomicilio(needsDelivery)
       }
     }
 
-    if (watchedCustomerData.delivery_date && watchedCustomerData.delivery_date !== deliveryDate) {
-      setDeliveryDate(watchedCustomerData.delivery_date)
+    // Simplificado Fulfillment Type
+    if (watchedData.fulfillment_type && ['delivery', 'pickup', 'takeaway', 'dine_in'].includes(watchedData.fulfillment_type)) {
+      const watchedFulfillment = watchedData.fulfillment_type as 'delivery' | 'pickup' | 'takeaway' | 'dine_in'
+      if (watchedFulfillment !== fulfillmentType) {
+        setFulfillmentType(watchedFulfillment)
+      }
     }
 
-    if (watchedCustomerData.contact_enviar_correo && watchedCustomerData.contact_enviar_correo !== wantsEmail) {
-      setWantsEmail(watchedCustomerData.contact_enviar_correo)
+    // Fecha
+    if (watchedData.delivery_date && watchedData.delivery_date !== deliveryDate) {
+      setDeliveryDate(watchedData.delivery_date)
     }
 
-    if (watchedCustomerData.contact_email && watchedCustomerData.contact_email !== email) {
-      setEmail(watchedCustomerData.contact_email)
+    // Correo
+    if (watchedData.contact_enviar_correo && watchedData.contact_enviar_correo !== wantsEmail) {
+      setWantsEmail(watchedData.contact_enviar_correo)
+    }
+    if (watchedData.contact_email && watchedData.contact_email !== email) {
+      setEmail(watchedData.contact_email)
     }
 
-    if (watchedCustomerData.forma_de_pago && watchedCustomerData.forma_de_pago !== formaDePago) {
-      setFormaDePago(watchedCustomerData.forma_de_pago)
+    // Forma pago
+    if (watchedData.forma_de_pago && watchedData.forma_de_pago !== formaDePago) {
+      setFormaDePago(watchedData.forma_de_pago)
     }
 
-    const proofName = watchedCustomerData.contact_payment_proof_name || 
-                     watchedCustomerData.payment_proof_name || 
-                     watchedCustomerData.payment_proof_filename
+    const proofName = watchedData.contact_payment_proof_name || 
+                     watchedData.payment_proof_name || 
+                     watchedData.payment_proof_filename
     if (proofName && proofName !== selectedFileName) {
       setSelectedFileName(proofName)
       setShowAdditional(true)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [watchedCustomerData])
-
+  }, [watchedData])
 
   // Calcular fecha mínima y próxima fecha válida
   useEffect(() => {
@@ -382,6 +408,7 @@ export function ContactInfoSection({
       whatsapp,
       contact_direccion: direccion,
       contact_requiere_domicilio: requiereDomicilio !== null ? (requiereDomicilio ? 'Si' : 'No') : undefined,
+      fulfillment_type: fulfillmentType || undefined,
       delivery_date: deliveryDate,
       forma_de_pago: formaDePago,
       contact_enviar_correo: wantsEmail,
@@ -389,7 +416,7 @@ export function ContactInfoSection({
       // Incluir costo del domicilio actual (se manda con los datos del formulario)
       delivery_cost: requiereDomicilio ? deliveryPrice : 0,
     })
-  }, [nombre, whatsapp, direccion, requiereDomicilio, deliveryDate, wantsEmail, email, formaDePago, deliveryPrice, setValue, watch])
+  }, [nombre, whatsapp, direccion, requiereDomicilio, fulfillmentType, deliveryDate, wantsEmail, email, formaDePago, deliveryPrice, setValue, watch])
   
   // Validación WhatsApp
   function validateWhatsApp(value: string): string | undefined {
@@ -418,8 +445,8 @@ export function ContactInfoSection({
       return
     }
 
-    if (requiereDomicilio === null) {
-      toast.error('Por favor indica si requieres domicilio')
+    if (!fulfillmentType) {
+      toast.error('Selecciona el tipo de entrega')
       return
     }
 
@@ -451,11 +478,13 @@ export function ContactInfoSection({
     }
 
     // Los datos ya están en customer_data por el useEffect, solo llamar al callback
+    const requiresDelivery = fulfillmentType === 'delivery'
     onComplete({
       nombre,
       whatsapp,
-      direccion: requiereDomicilio ? direccion : '',
-      requiere_domicilio: requiereDomicilio,
+      direccion: requiresDelivery ? direccion : '',
+      requiere_domicilio: requiresDelivery,
+      fulfillment_type: fulfillmentType,
       delivery_date: deliveryDate,
       delivery_time_slot: '',
     })
@@ -634,10 +663,10 @@ export function ContactInfoSection({
               )}
             </div>
           </div>
-          {/* ¿Requiere domicilio? */}
+          {/* Tipo de entrega */}
           <div className="space-y-2">
-            <Label htmlFor="contact_requiere_domicilio" className="text-base font-semibold">
-              ¿Requiere Domicilio? <span className="text-red-500">*</span>
+            <Label htmlFor="fulfillment_type" className="text-base font-semibold">
+              Tipo de entrega <span className="text-red-500">*</span>
               {deliveryPrice > 0 && (
                 <span className="text-pink-600 ml-1">
                   (+${deliveryPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })})
@@ -645,27 +674,44 @@ export function ContactInfoSection({
               )}
             </Label>
             <Select
-              value={requiereDomicilio === null ? undefined : requiereDomicilio ? 'Si' : 'No'}
+              value={fulfillmentType || ""}
               onValueChange={(value) => {
-                const needsDelivery = value === 'Si'
+                const nextType = value as 'delivery' | 'pickup' | 'takeaway' | 'dine_in'
+                const needsDelivery = nextType === 'delivery'
+                setFulfillmentType(nextType)
                 setRequiereDomicilio(needsDelivery)
+
+                if (!needsDelivery) {
+                  setDireccion('')
+                  try {
+                    setValue?.('contact_direccion', '')
+                    setValue?.('direccion', '')
+                    setValue?.('customer_data.contact_direccion', '')
+                    setValue?.('customer_data.direccion', '')
+                  } catch (_e) { }
+                }
+
                 if (onDeliveryChange) {
                   onDeliveryChange(needsDelivery, needsDelivery ? deliveryPrice : 0)
                 }
                 // Guardar el costo del domicilio en los datos del formulario
                 try {
+                  setValue?.('fulfillment_type', nextType)
+                  setValue?.('customer_data.fulfillment_type', nextType)
                   setValue?.('customer_data.delivery_cost', needsDelivery ? deliveryPrice : 0)
                 } catch (_e) {
                   // ignore if nested setValue isn't supported
                 }
               }}
             >
-              <SelectTrigger id="contact_requiere_domicilio">
+              <SelectTrigger id="fulfillment_type">
                 <SelectValue placeholder="Seleccione una opción" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="No">No, lo recojo</SelectItem>
-                <SelectItem value="Si">Sí, por favor</SelectItem>
+                <SelectItem value="delivery">Domicilio</SelectItem>
+                <SelectItem value="pickup">Recoger</SelectItem>
+                <SelectItem value="takeaway">Para llevar</SelectItem>
+                <SelectItem value="dine_in">Comer en local</SelectItem>
               </SelectContent>
             </Select>
             <p className="text-xs text-pink-500 mt-1 italic">
@@ -692,7 +738,7 @@ export function ContactInfoSection({
             <Label htmlFor="forma_de_pago" className="text-base font-semibold">
               Forma de pago <span className="text-red-500">*</span>
             </Label>
-            <Select value={formaDePago} onValueChange={(val) => setFormaDePago(val)}>
+              <Select value={formaDePago || ""} onValueChange={(val) => setFormaDePago(val)}>
               <SelectTrigger id="forma_de_pago">
                 <SelectValue placeholder="Selecciona..." />
               </SelectTrigger>

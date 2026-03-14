@@ -9,8 +9,9 @@ import { getCurrentUser, isAdmin } from '@/lib/auth-server'
 
 interface ItemPayload {
   product_id: string
+  variant_id?: string | null
   quantity: number
-  unit_price: number
+  unit_price: number // UI sends the price, but DB trigger might override it. It's safer to let trigger handle price if variant is present, but for now we pass what UI sees.
 }
 
 export async function POST(req: Request) {
@@ -24,8 +25,8 @@ export async function POST(req: Request) {
 
     // Validate each item
     for (const item of items) {
-      if (!item.product_id || typeof item.quantity !== 'number' || item.quantity < 1 || typeof item.unit_price !== 'number') {
-        return NextResponse.json({ error: 'Cada item debe tener product_id, quantity >= 1 y unit_price válido' }, { status: 400 })
+      if (!item.product_id || typeof item.quantity !== 'number' || item.quantity < 1) {
+        return NextResponse.json({ error: 'Cada item debe tener product_id y quantity >= 1' }, { status: 400 })
       }
     }
 
@@ -83,6 +84,8 @@ export async function POST(req: Request) {
     const adminDb = createServiceClient()
 
     // ── Delete existing items ──
+    // Note: This is destructive. It removes previous items. 
+    // Ideally we should soft-delete or handle diffs, but for simple "save state" editing, this works.
     const { error: deleteError } = await adminDb
       .from('order_items')
       .delete()
@@ -96,7 +99,7 @@ export async function POST(req: Request) {
     const productIds = items.map(i => i.product_id)
     const { data: products, error: productsError } = await adminDb
       .from('products')
-      .select('id, name, price_normal')
+      .select('id, name')
       .in('id', productIds)
 
     if (productsError) {
@@ -106,15 +109,30 @@ export async function POST(req: Request) {
     const productsMap = new Map(products?.map(p => [p.id, p]) || [])
 
     // ── Insert new items with snapshot ──
+    // Note: The database trigger will recalculate unit_price and snapshot_product_price/name
+    // BUT we should pass the product_id and variants correctly.
+    // We pass unit_price as fallback or for reference, but the trigger is authoritative on pricing logic usually.
+    // However, the trigger I wrote uses unit_price if provided? No, it overrides it:
+    // "NEW.unit_price := v_final_price;"
+    // So the UI price is actually ignored by the DB trigger logic I wrote earlier?
+    // Let's checking the trigger logic again...
+    // "v_final_price := COALESCE(v_variant.price_override, v_base_price);"
+    // Yes, the trigger enforces the catalog price. This might be annoying if admin wants to give a discount manually.
+    // For now, let's assume strict catalog pricing is desired as per the trigger.
+
+    // If we want to allow manual price overrides, we'd need to modify the trigger to accept an override flag or similar.
+    // But for this task, the request is about fixing variants not appearing.
+
     const newItems = items.map((item) => {
       const product = productsMap.get(item.product_id)
       return {
         order_id: orderId,
         product_id: item.product_id,
+        variant_id: item.variant_id || null, // Pass variant_id!
         quantity: item.quantity,
-        unit_price: item.unit_price,
-        subtotal: item.unit_price * item.quantity,
-        // Snapshot: copiar nombre y precio al momento del pedido
+        unit_price: item.unit_price, // Will likely be overwritten by trigger
+        subtotal: item.unit_price * item.quantity, // Will be overwritten by trigger
+        // Snapshot
         snapshot_product_name: product?.name || '[Producto no encontrado]',
         snapshot_product_price: item.unit_price,
       }
@@ -128,8 +146,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Error al insertar nuevos items: ' + insertError.message }, { status: 500 })
     }
 
+    // ── Recalculate total from DB ──
+    // Since the trigger changes prices, we should fetch the inserted items to get the real subtotal.
+    const { data: insertedItems, error: fetchInsertedError } = await adminDb
+      .from('order_items')
+      .select('subtotal')
+      .eq('order_id', orderId)
+    
+    let itemsSubtotal = 0
+    if (!fetchInsertedError && insertedItems) {
+      itemsSubtotal = insertedItems.reduce((sum, i) => sum + (i.subtotal ?? 0), 0)
+    } else {
+       // Fallback to UI values if fetch fails (unlikely)
+       itemsSubtotal = newItems.reduce((sum, i) => sum + i.subtotal, 0)
+    }
+
     // ── Update total_amount and form_data.costs on the order ──
-    const itemsSubtotal = newItems.reduce((sum, i) => sum + i.subtotal, 0)
     const finalDeliveryCost = typeof delivery_cost === 'number' ? delivery_cost : 0
     const totalAmount = itemsSubtotal + finalDeliveryCost
 

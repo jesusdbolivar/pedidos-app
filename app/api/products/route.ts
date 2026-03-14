@@ -106,6 +106,31 @@ export async function GET(request: NextRequest) {
       }
     }
 
+
+    // Fetch variants for all returned products
+    if (productsWithCategories && productsWithCategories.length > 0) {
+      const productIds = productsWithCategories.map((p: any) => p.id)
+      const { data: variantsData, error: variantsErr } = await supabase
+        .from('product_variants')
+        .select('*')
+        .in('product_id', productIds)
+        .eq('is_active', true)
+        .order('display_order', { ascending: true })
+        
+      if (!variantsErr && variantsData) {
+        const variantMap: Record<string, any[]> = {}
+        variantsData.forEach((v: any) => {
+          if (!variantMap[v.product_id]) variantMap[v.product_id] = []
+          variantMap[v.product_id].push(v)
+        })
+        
+        productsWithCategories = productsWithCategories.map((p: any) => ({
+          ...p,
+          variants: variantMap[p.id] || []
+        }))
+      }
+    }
+
     // fetch positions for this business+form; we'll return them so the client
     // can perform a global sort when concatenating pages.
     const { data: positionsData, error: posError } = await supabase

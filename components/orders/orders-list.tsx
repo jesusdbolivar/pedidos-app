@@ -70,7 +70,14 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         .select(`
           *,
           form_template:form_templates(id, name, type, business_id, delivery_price, whatsapp_message_template),
-          items:order_items(*, snapshot_product_name, snapshot_product_price, product:products(name, image_urls, price_normal, price_wholesale))
+          items:order_items(
+            *,
+            snapshot_product_name,
+            snapshot_product_price,
+            variant_name_snapshot,
+            product:products(name, image_urls, price_normal, price_wholesale),
+            variant:product_variants(name)
+          )
         `)
         .eq('id', orderId)
         .single()
@@ -98,7 +105,14 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         .select(`
           *,
           form_template:form_templates(id, name, type, business_id, delivery_price, whatsapp_message_template),
-          items:order_items(*, snapshot_product_name, snapshot_product_price, product:products(name, image_urls, price_normal, price_wholesale))
+          items:order_items(
+            *,
+            snapshot_product_name,
+            snapshot_product_price,
+            variant_name_snapshot,
+            product:products(name, image_urls, price_normal, price_wholesale),
+            variant:product_variants(name)
+          )
         `, { count: 'exact' })
         .in('form_template_id', formIds)
         .order('created_at', { ascending: false })
@@ -254,11 +268,37 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
 
   const handleStatusChange = async (orderId: string, newStatus: string) => {
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({ status: newStatus as OrderStatus })
-        .eq('id', orderId)
-      if (error) throw error
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (process.env.NODE_ENV !== 'production') {
+        headers['x-debug'] = '1'
+      }
+
+      let res = await fetch('/api/orders/update-status', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ orderId, status: newStatus, forceNegative: false }),
+      })
+
+      let body = await res.json()
+
+      if (res.status === 409 && body?.error === 'INSUFFICIENT_STOCK') {
+        const preview = Array.isArray(body?.shortages)
+          ? body.shortages.slice(0, 3).map((s: any) => `${s.itemName} (${s.required}${s.unit} vs ${s.available}${s.unit})`).join(', ')
+          : 'Insumos insuficientes'
+        const proceed = confirm(`Hay faltantes: ${preview}. ¿Deseas proceder quedando en negativo?`)
+        if (!proceed) return
+
+        res = await fetch('/api/orders/update-status', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ orderId, status: newStatus, forceNegative: true }),
+        })
+        body = await res.json()
+      }
+
+      if (!res.ok) {
+        throw new Error(body?.error || 'Error al actualizar estado')
+      }
 
       // update current page if necessary
       setOrderPage((prev) => prev.map((o) => o.id === orderId ? { ...o, status: newStatus } : o))
@@ -389,6 +429,22 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
           const requiresDelivery = data.requiere_domicilio || data.contact_requiere_domicilio === 'Si'
           const whatsapp = data.whatsapp || data.contact_whatsapp || data.telefono
           
+          // Helper to get address/neighborhood similar to dialog
+          const cData = data.customer_data || {}
+          const customerAddress = cData.contact_direccion || cData.direccion || data.direccion || ''
+          const customerNeighborhood = cData.neighborhood || cData.barrio || data.neighborhood || ''
+          const customerNotes = cData.observaciones || data.observaciones || ''
+          const deliveryMode = cData.fulfillment_type || data.fulfillment_type || ''
+          const deliveryDateRaw = typeof order.delivery_date === 'string' ? order.delivery_date : ''
+          const deliveryDateForDisplay =
+            order.delivery_date_type === 'date' && deliveryDateRaw
+              ? deliveryDateRaw.slice(0, 10)
+              : order.delivery_date
+          const deliveryTimeForDisplay =
+            order.delivery_date_type !== 'date' && deliveryDateRaw.includes('T')
+              ? deliveryDateRaw.slice(11, 16)
+              : null
+
           // Mensaje de WhatsApp usando template personalizado o el predeterminado
           const messageTemplate = order.form_template?.whatsapp_message_template || 
             'Hola {customer_name}, \n\nTe contactamos sobre tu pedido #{order_number} programado para el {delivery_date}.\n\nPuedes ver el estado de tu pedido aquí: {tracking_link}\n\n¿Tienes alguna pregunta?'
@@ -399,7 +455,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
             messageTemplate
               .replace('{customer_name}', customerName)
               .replace('{order_number}', order.order_number)
-              .replace('{delivery_date}', format(new Date(order.delivery_date), "d 'de' MMMM", { locale: es }))
+              .replace('{delivery_date}', format(toBogotaDate(order.delivery_date), "d 'de' MMMM", { locale: es }))
               .replace('{tracking_link}', trackingLink)
           )
 
@@ -462,6 +518,14 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                         {paymentMethod && (
                           <Badge className={`${paymentBadgeClass} text-xs sm:text-sm`}>{paymentMethod}</Badge>
                         )}
+                        {deliveryMode && (
+                          <Badge variant="secondary" className="text-xs sm:text-sm capitalize">
+                            {deliveryMode === 'delivery' ? 'Domicilio' : 
+                             deliveryMode === 'pickup' ? 'Recogida' : 
+                             deliveryMode === 'takeaway' ? 'Para llevar' :
+                             deliveryMode === 'dine_in' ? 'Mesa' : deliveryMode}
+                          </Badge>
+                        )}
                         <Badge className={ORDER_STATUS_COLORS[status] || 'bg-gray-100 text-gray-800'}>
                           {ORDER_STATUS_LABELS[status] || status}
                         </Badge>
@@ -475,20 +539,12 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                     <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 text-xs sm:text-sm">
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Calendar className="h-4 w-4 flex-shrink-0" />
-                        <FormattedDate date={order.delivery_date} formatStr="d MMM" />
+                        <FormattedDate date={deliveryDateForDisplay} formatStr="d MMM" />
                       </div>
                       {order.delivery_date_type !== 'date' && (
                         <div className="flex items-center gap-2 text-muted-foreground">
                           <Clock className="h-4 w-4 flex-shrink-0" />
-                          
-                          {(() => {
-                            const date = new Date(order.delivery_date)
-                            const hours = date.getUTCHours()
-                            const minutes = date.getUTCMinutes()
-                            const period = hours >= 12 ? 'p. m.' : 'a. m.'
-                            const displayHours = hours % 12 || 12
-                            return `${displayHours}:${minutes.toString().padStart(2, '0')} ${period}`
-                          })()}
+                          <span>{deliveryTimeForDisplay || '--:--'}</span>
                         </div>
                       )}
                       <div className="flex items-center gap-2 text-muted-foreground">
@@ -505,14 +561,30 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                     <div className="pt-1.5 sm:pt-2 border-t flex flex-row flex-wrap gap-2 sm:gap-3 items-center justify-between">
                       {/* Información del Cliente */}
                       <div className="text-xs sm:text-sm min-w-0 flex-1">
-                        <p className="font-medium truncate">{customerName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          Pedido realizado el: <FormattedDate date={order.created_at} formatStr="d MMM, yyyy" />
+                        <p className="font-semibold truncate text-sm sm:text-base">
+                          {customerName}
+                          <span className="text-muted-foreground font-normal ml-2 text-xs">
+                           (<FormattedDate date={order.created_at} formatStr="d MMM, yyyy" />)
+                          </span>
                         </p>
+                        <div className="text-xs text-muted-foreground space-y-0.5 mt-1">
+                          {customerAddress && (
+                            <div className="flex items-center gap-1">
+                                <Motorbike className="h-3 w-3 inline" /> 
+                                <span className="font-medium">{customerAddress}</span> 
+                                {customerNeighborhood && <span className="opacity-75">- {customerNeighborhood}</span>}
+                            </div>
+                          )}
+                          {customerNotes && (
+                            <div className="mt-1 p-1 bg-yellow-50 text-yellow-800 rounded border border-yellow-100 italic">
+                                "{customerNotes}"
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       {/* Botones de acción e Select de estado */}
-                      <div className="flex flex-row gap-1.5 sm:gap-2 items-center flex-shrink-0">
+                      <div className="flex flex-row gap-1.5 sm:gap-2 items-center flex-shrink-0 self-start sm:self-center mt-2 sm:mt-0">
                         {/* Botones de acción */}
                         <div className="flex gap-1">
                           {paymentMethod && (

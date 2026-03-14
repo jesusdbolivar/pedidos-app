@@ -1,3 +1,7 @@
+// PASO 3 — Exponer módulos de inventario y variantes en UI
+// Depende de: app/(dashboard)/dashboard/businesses/[businessId]/inventory/page.tsx
+// Es importado por: navegación de dashboard de negocio
+
 import { createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,6 +15,7 @@ import {
   Mail,
   Phone,
   Settings,
+  Boxes,
   Youtube,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -57,7 +62,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
   const currentImagesInBucket = await countUserBusinessImages(user.id)
 
   // Obtener estadísticas
-  const [productsCount, formsCount, ordersResult] = await Promise.all([
+  const [productsCount, formsCount, ordersResult, ingredientsCount, consumablesCount] = await Promise.all([
     supabase
       .from('products')
       .select('id', { count: 'exact', head: true })
@@ -81,6 +86,14 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
         ).data?.map(f => f.id) || []
       )
       .is('deleted_at', null),
+    supabase
+      .from('ingredients')
+      .select('id', { count: 'exact', head: true })
+      .eq('business_id', businessId),
+    supabase
+      .from('consumables')
+      .select('id', { count: 'exact', head: true })
+      .eq('business_id', businessId),
   ])
 
   // Derivar clientes únicos de orders.form_data (agrupados por teléfono)
@@ -129,6 +142,14 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
       href: `/dashboard/businesses/${businessId}/customers`,
       color: 'text-orange-600',
       bgColor: 'bg-orange-50',
+    },
+    {
+      title: 'Inventario',
+      value: (ingredientsCount.count || 0) + (consumablesCount.count || 0),
+      icon: Boxes,
+      href: `/dashboard/businesses/${businessId}/inventory`,
+      color: 'text-rose-600',
+      bgColor: 'bg-rose-50',
     },
   ]
 
@@ -264,6 +285,13 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
                 <Users className="mr-2 h-4 w-4" />
                 <span className="hidden sm:inline">Ver Clientes</span>
                 <span className="sm:hidden">Clientes</span>
+              </Button>
+            </Link>
+            <Link href={`/dashboard/businesses/${businessId}/inventory`}>
+              <Button variant="outline" className="w-full justify-start text-sm md:text-base mt-2 border-rose-200 text-rose-700 hover:bg-rose-50">
+                <Boxes className="mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">Centro de Inventario</span>
+                <span className="sm:hidden">Inventario</span>
               </Button>
             </Link>
           </CardContent>

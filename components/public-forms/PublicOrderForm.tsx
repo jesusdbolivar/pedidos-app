@@ -1,5 +1,9 @@
 'use client'
 
+// PASO 2 — Fulfillment type en flujo de pedido público
+// Depende de: components/public-forms/ContactInfoSection.tsx
+// Es importado por: app/(public)/f/[businessSlug]/[formSlug]/page.tsx
+
 import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
@@ -60,6 +64,7 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
     whatsapp: string
     direccion: string
     requiere_domicilio: boolean
+    fulfillment_type: 'delivery' | 'pickup' | 'takeaway' | 'dine_in'
     delivery_date: string
     delivery_time_slot: string
   } | null>(null)
@@ -82,12 +87,19 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
     let totalQuantity = 0
     let subtotal = 0
 
-    Object.entries(selectedProducts).forEach(([productId, quantity]) => {
+    Object.entries(selectedProducts).forEach(([key, quantity]) => {
       if (quantity > 0) {
+        const [productId, variantId] = key.split('::')
         const product = allProducts.find(p => p.id === productId)
         if (product) {
           totalQuantity += quantity
-          const price = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
+          let price = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
+          if (variantId && variantId !== 'base') {
+            const variant = (product as any).variants?.find((v: any) => v.id === variantId)
+            if (variant && variant.price_override !== null) {
+              price = variant.price_override
+            }
+          }
           subtotal += (price || 0) * quantity
         }
       }
@@ -102,13 +114,23 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
   const OrderSummary = () => {
     const items = Object.entries(selectedProducts)
       .filter(([_, qty]) => qty > 0)
-      .map(([productId, qty]) => {
+      .map(([key, qty]) => {
+        const [productId, variantId] = key.split('::')
         const product = allProducts.find(p => p.id === productId)
         if (!product) return null
-        const unitPrice = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
+        let unitPrice = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
+        let name = product.name || 'Producto'
+        if (variantId && variantId !== 'base') {
+          const variant = (product as any).variants?.find((v: any) => v.id === variantId)
+          if (variant) {
+            name = `${name} (${variant.name})`
+            if (variant.price_override !== null) unitPrice = variant.price_override
+          }
+        }
+        
         return {
-          id: productId,
-          name: (product.name || 'Producto'),
+          id: key,
+          name,
           quantity: qty,
           unitPrice: unitPrice || 0,
           lineTotal: (unitPrice || 0) * qty,
@@ -188,6 +210,10 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
       }
     }
 
+    if (!validateVariantSelections()) {
+      return
+    }
+
     // Validar fecha de entrega
     const deliveryDateTime = new Date(data.delivery_date)
     if (form.delivery_date_type === 'date') {
@@ -219,17 +245,24 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
       const currentDay = dayNames[deliveryDateTime.getDay()]
       const slots = form.delivery_time_by_day?.[currentDay] || []
 
-      const isInSlot = slots.some(slot => {
-        const [startHour, startMin] = slot.start.split(':').map(Number)
-        const [endHour, endMin] = slot.end.split(':').map(Number)
-        const startMinutes = startHour * 60 + startMin
-        const endMinutes = endHour * 60 + endMin === 0 ? 1440 : endHour * 60 + endMin
-        return selectedTime >= startMinutes && selectedTime <= endMinutes
-      })
+      // If no schedule exists for that day, do not block submission by slot validation.
+      // In this case, minimum anticipation (validated above) is the only rule.
+      if (slots.length === 0) {
+        // continue without slot validation
+      } else {
 
-      if (!isInSlot) {
-        toast.error('La hora seleccionada no está dentro de los horarios de entrega disponibles')
-        return
+        const isInSlot = slots.some(slot => {
+          const [startHour, startMin] = slot.start.split(':').map(Number)
+          const [endHour, endMin] = slot.end.split(':').map(Number)
+          const startMinutes = startHour * 60 + startMin
+          const endMinutes = endHour * 60 + endMin === 0 ? 1440 : endHour * 60 + endMin
+          return selectedTime >= startMinutes && selectedTime <= endMinutes
+        })
+
+        if (!isInSlot) {
+          toast.error('La hora seleccionada no está dentro de los horarios de entrega disponibles')
+          return
+        }
       }
     }
 
@@ -324,6 +357,7 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
           id: orderId,
           form_template_id: form.id,
           order_type: form.type,
+          fulfillment_type: data.customer_data.fulfillment_type || data.fulfillment_type || contactInfo?.fulfillment_type || (needsDelivery ? 'delivery' : 'takeaway'),
           delivery_date: data.delivery_date,
           delivery_date_type: form.delivery_date_type,
           total_amount: totalPrice,
@@ -347,16 +381,32 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
       // Crear los items del pedido
       const orderItems = Object.entries(selectedProducts)
         .filter(([_, quantity]) => quantity > 0)
-        .map(([productId, quantity]) => {
+        .map(([key, quantity]) => {
+          const [productId, variantId] = key.split('::')
           const product = allProducts.find(p => p.id === productId)!
-          const price = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
+          let price = form.type === 'wholesale' ? product.price_wholesale : product.price_normal
+          
+          let variantName = null;
+          let activeVariantId = null;
+          
+          if (variantId && variantId !== 'base') {
+            activeVariantId = variantId;
+            const variant = (product as any).variants?.find((v: any) => v.id === variantId)
+            if (variant) {
+              variantName = variant.name;
+              if (variant.price_override !== null) price = variant.price_override;
+            }
+          }
+
           return {
             order_id: orderId,
             product_id: productId,
+            variant_id: activeVariantId,
+            variant_name_snapshot: variantName,
+            unit_price_snapshot: price || 0,
             quantity,
             unit_price: price || 0,
             subtotal: (price || 0) * quantity,
-            // Snapshot: copiar nombre y precio al momento del pedido
             snapshot_product_name: product.name,
             snapshot_product_price: price || 0,
           }
@@ -442,6 +492,32 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
 
   const { totalQuantity, subtotal, totalPrice } = calculateTotals()
 
+  const validateVariantSelections = () => {
+    const missingVariantProducts = new Set<string>()
+
+    Object.entries(selectedProducts)
+      .filter(([_, quantity]) => quantity > 0)
+      .forEach(([key]) => {
+        const [productId, variantId] = key.split('::')
+        const product = allProducts.find(p => p.id === productId)
+        if (!product) return
+
+        const variants = ((product as any).variants || []).filter((v: any) => v?.is_active !== false)
+        if (variants.length > 0 && (!variantId || variantId === 'base')) {
+          missingVariantProducts.add(product.name)
+        }
+      })
+
+    if (missingVariantProducts.size > 0) {
+      const productList = Array.from(missingVariantProducts).slice(0, 2).join(', ')
+      const suffix = missingVariantProducts.size > 2 ? '...' : ''
+      toast.error(`Debes seleccionar una variante para: ${productList}${suffix}`)
+      return false
+    }
+
+    return true
+  }
+
   const handleContinueToContact = () => {
     if (isFormBlocked) {
       toast.error('El formulario no está aceptando pedidos en este momento')
@@ -458,6 +534,10 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
         return
       }
     }
+
+    if (!validateVariantSelections()) {
+      return
+    }
     
     setCurrentStep('contact')
   }
@@ -467,17 +547,20 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
     whatsapp: string
     direccion: string
     requiere_domicilio: boolean
+    fulfillment_type: 'delivery' | 'pickup' | 'takeaway' | 'dine_in'
     delivery_date: string
     delivery_time_slot: string
   }) => {
     setContactInfo(info)
-    setNeedsDelivery(info.requiere_domicilio)
-    if (info.requiere_domicilio) {
+    const needsDelivery = info.fulfillment_type === 'delivery'
+    setNeedsDelivery(needsDelivery)
+    if (needsDelivery) {
       setDeliveryCost(form.delivery_price || 0)
     } else {
       setDeliveryCost(0)
     }
     // Setear los valores en react-hook-form para que estén disponibles en onSubmit
+    setValue('fulfillment_type', info.fulfillment_type)
     setValue('delivery_date', info.delivery_date)
     setValue('delivery_time_slot', info.delivery_time_slot)
     

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 export const orderSchema = z.object({
+  fulfillment_type: z.enum(['delivery', 'pickup', 'takeaway', 'dine_in']).optional(),
   delivery_date: z.string().min(1, 'Selecciona una fecha y hora de entrega'),
   delivery_time_slot: z.string().optional(),
   observaciones: z.string().optional(),

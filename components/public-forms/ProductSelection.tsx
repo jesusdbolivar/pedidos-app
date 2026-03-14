@@ -1,5 +1,9 @@
 'use client'
 
+// PASO 6 — UX robusta de variantes en grid/list
+// Depende de: hooks/useInfiniteProducts.ts
+// Es importado por: components/public-forms/PublicOrderForm.tsx
+
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
@@ -44,6 +48,7 @@ export function ProductSelection({
   const [initialLoading, setInitialLoading] = useState(true)
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false)
   const [showOnlyImage, setShowOnlyImage] = useState(false)
+  const [variantSelectorProduct, setVariantSelectorProduct] = useState<Product | null>(null)
 
   const [localResults, setLocalResults] = useState<Product[] | null>(null)
   const productsRef = useRef<Product[] | null>(null)
@@ -356,27 +361,64 @@ export function ProductSelection({
     }
   }, [isPreviewOpen])
 
-  const handleQuantityChange = (productId: string, value: string) => {
+  const getProductById = (productId: string) => {
+    return productsRef?.current?.find(p => p.id === productId) || localResults?.find(p => p.id === productId)
+  }
+
+  const hasProductVariants = (productId: string) => {
+    const product = getProductById(productId)
+    return ((product as any)?.variants?.length || 0) > 0
+  }
+
+  const getProductTotalQuantity = (productId: string) => {
+    return Object.entries(selectedProducts)
+      .filter(([key]) => key === productId || key.startsWith(productId + '::'))
+      .reduce((acc, [_, q]) => acc + q, 0)
+  }
+
+  const handleQuantityChange = (productId: string, value: string, variantId: string = 'base') => {
+    const product = getProductById(productId)
+    if (product && (product as any).variants?.length > 0 && variantId === 'base') {
+      setVariantSelectorProduct(product)
+      return
+    }
+
     const quantity = parseInt(value) || 0
     setSelectedProducts({
       ...selectedProducts,
-      [productId]: Math.max(0, quantity),
+      [`${productId}::${variantId}`]: Math.max(0, quantity),
     })
   }
 
-  const incrementQuantity = (productId: string) => {
-    const current = selectedProducts[productId] || 0
+  const incrementQuantity = (productId: string, variantId: string = 'base') => {
+    const product = getProductById(productId)
+    // If product has variants, open modal and don't increment direct
+    if (product && (product as any).variants?.length > 0 && variantId === 'base') {
+      setVariantSelectorProduct(product)
+      return
+    }
+    
+    const key = `${productId}::${variantId}`
+    const current = selectedProducts[key] || 0
     setSelectedProducts({
       ...selectedProducts,
-      [productId]: current + 1,
+      [key]: current + 1,
     })
   }
 
-  const decrementQuantity = (productId: string) => {
-    const current = selectedProducts[productId] || 0
+  const decrementQuantity = (productId: string, variantId: string = 'base') => {
+    const product = getProductById(productId)
+    
+    if (product && (product as any).variants?.length > 0 && variantId === 'base') {
+      setVariantSelectorProduct(product)
+      return
+    }
+
+    const key = `${productId}::${variantId}`
+    const current = selectedProducts[key] || 0
     setSelectedProducts({
       ...selectedProducts,
-      [productId]: Math.max(0, current - 1),
+      [key]: Math.max(0, current - 1),
     })
   }
 
@@ -516,7 +558,8 @@ export function ProductSelection({
             <AnimatePresence mode="popLayout">
               {displayedProducts.map((product) => {
                 const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
-                const quantity = selectedProducts[product.id] || 0
+                const quantity = getProductTotalQuantity(product.id)
+                const hasVariants = hasProductVariants(product.id)
 
                 return (
                   <motion.div
@@ -564,45 +607,51 @@ export function ProductSelection({
                           </p>
                         </div>
 
-                        <div className="flex items-center">
-                          <div className="hidden sm:inline-flex items-center border border-border rounded-lg overflow-hidden">
-                            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-none border-0" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
-                              <Minus className="h-4 w-4" />
+                        <div className="flex items-center w-full sm:w-auto mt-2 sm:mt-0">
+                          {hasVariants ? (
+                            <Button
+                              type="button" 
+                              variant={quantity > 0 ? "default" : "outline"} 
+                              className={`w-full sm:w-auto h-9 ${quantity > 0 ? 'bg-primary/90' : ''}`}
+                              onClick={() => setVariantSelectorProduct(product)}
+                            >
+                              Seleccionar variante {quantity > 0 && `(${quantity})`}
                             </Button>
-                            <Input
-                              type="number"
-                              min="0"
-                              placeholder="0"
-                              value={quantity || ''}
-                              onChange={(e) => handleQuantityChange(product.id, e.target.value)}
-                              className="w-12 h-9 text-center border-0 border-x border-border bg-transparent rounded-none focus:outline-none focus:ring-0"
-                              aria-label={`Cantidad de ${product.name}`}
-                            />
-                            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-none border-0" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
-                              <Plus className="h-4 w-4" />
-                            </Button>
-                          </div>
-
-                          <div className="flex flex-col items-center sm:hidden gap-2 w-full">
-                            <div className="inline-flex items-center border border-border rounded-lg overflow-hidden">
-                              <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-none border-0" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir cantidad de ${product.name}`}>
-                                <Minus className="h-4 w-4" />
-                              </Button>
-                              <Input
-                                type="number"
-                                min="0"
-                                placeholder="0"
-                                value={quantity || ''}
-                                onChange={(e) => handleQuantityChange(product.id, e.target.value)}
-                                className="w-12 h-9 text-center border-0 border-x border-border bg-transparent rounded-none focus:outline-none focus:ring-0"
-                                aria-label={`Cantidad de ${product.name}`}
-                              />
-                              <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-none border-0" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar cantidad de ${product.name}`}>
-                                <Plus className="h-4 w-4" />
-                              </Button>
+                          ) : (
+                            <div className="w-full sm:w-[110px]">
+                              {quantity === 0 ? (
+                                <Button 
+                                  type="button" 
+                                  variant="outline" 
+                                  className="w-full h-9 border-primary/20 text-primary hover:bg-primary/10"
+                                  onClick={() => incrementQuantity(product.id)}
+                                >
+                                  <Plus className="h-4 w-4 mr-1" /> Agregar
+                                </Button>
+                              ) : (
+                                <div className="flex items-center justify-between bg-primary/5 border border-primary/20 rounded-md h-9 px-1">
+                                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => decrementQuantity(product.id)} aria-label={`Disminuir ${product.name}`}>
+                                    <Minus className="h-4 w-4" />
+                                  </Button>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    value={quantity || ''}
+                                    onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                                    className="w-10 h-7 text-center border-0 bg-transparent rounded-none focus:outline-none focus:ring-0 px-0 font-medium text-primary shadow-none"
+                                    aria-label={`Cantidad`}
+                                  />
+                                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => incrementQuantity(product.id)} aria-label={`Aumentar ${product.name}`}>
+                                    <Plus className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              )}
                             </div>
-                          </div>
+                          )}
                         </div>
+                        {hasVariants && (
+                          <p className="text-xs text-muted-foreground mt-2 text-center">Este producto requiere seleccionar variante</p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -616,7 +665,8 @@ export function ProductSelection({
             <AnimatePresence mode="popLayout">
               {displayedProducts.map((product) => {
               const price = formType === 'wholesale' ? product.price_wholesale : product.price_normal
-              const quantity = selectedProducts[product.id] || 0
+              const quantity = getProductTotalQuantity(product.id)
+              const hasVariants = hasProductVariants(product.id)
 
               return (
                 <motion.div
@@ -654,36 +704,54 @@ export function ProductSelection({
                           </div>
 
                           <div className="flex-shrink-0 flex flex-col items-end gap-1" onClick={(e) => e.stopPropagation()}>
-                            <div className="inline-flex items-center gap-0.5 bg-black/30 rounded-md p-1">
+                            {hasVariants ? (
                               <button
                                 type="button"
-                                onClick={(e) => { e.stopPropagation(); decrementQuantity(product.id) }}
-                                aria-label={`Disminuir cantidad de ${product.name}`}
-                                className="p-1 bg-transparent border border-white/30 rounded-md text-white flex items-center justify-center"
+                                onClick={(e) => { e.stopPropagation(); setVariantSelectorProduct(product) }}
+                                className={`px-2 py-1 text-xs border rounded-md transition-colors ${quantity > 0 ? 'bg-primary text-primary-foreground border-primary' : 'bg-black/40 border-white/30 text-white'}`}
                               >
-                                <Minus className="h-3 w-3" />
+                                Seleccionar variante
                               </button>
-
-                              <input
-                                type="number"
-                                min="0"
-                                value={quantity || ''}
-                                onChange={(e) => handleQuantityChange(product.id, e.target.value)}
-                                onClick={(e) => e.stopPropagation()}
-                                className="w-8 text-center bg-transparent text-white text-sm border-0 outline-none"
-                                aria-label={`Cantidad de ${product.name}`}
-                              />
-
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); incrementQuantity(product.id) }}
-                                aria-label={`Aumentar cantidad de ${product.name}`}
-                                className="p-1 bg-transparent border border-white/30 rounded-md text-white flex items-center justify-center"
-                              >
-                                <Plus className="h-3 w-3" />
-                              </button>
-                            </div>
+                            ) : (
+                              <div className="min-w-[80px]">
+                                {quantity === 0 ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); incrementQuantity(product.id) }}
+                                    className="w-full px-2 py-1 text-xs bg-black/40 border border-white/30 rounded-md text-white flex items-center justify-center gap-1 hover:bg-black/60"
+                                  >
+                                    <Plus className="h-3 w-3" /> Agregar
+                                  </button>
+                                ) : (
+                                  <div className="inline-flex items-center w-full justify-between gap-0.5 bg-black/50 border border-white/20 rounded-md p-1 backdrop-blur-sm">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); decrementQuantity(product.id) }}
+                                      className="p-1 bg-transparent rounded-sm text-white flex items-center justify-center hover:bg-white/20"
+                                    >
+                                      <Minus className="h-3 w-3" />
+                                    </button>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      value={quantity || ''}
+                                      onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="w-6 text-center bg-transparent text-white text-sm border-0 outline-none p-0 font-medium"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); incrementQuantity(product.id) }}
+                                      className="p-1 bg-transparent rounded-sm text-white flex items-center justify-center hover:bg-white/20"
+                                    >
+                                      <Plus className="h-3 w-3" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                             <div className="text-xl md:text-2xl font-semibold">${price?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}</div>
+                            {hasVariants && <div className="text-xs text-white/80">Cantidad: {quantity}</div>}
                           </div>
                         </div>
                       </div>
@@ -703,6 +771,45 @@ export function ProductSelection({
                       <h3 className="font-semibold">{product.name}</h3>
                       {product.description && <p className="text-sm text-muted-foreground">{product.description}</p>}
                       <div className="mt-2 text-xl font-bold">${price?.toLocaleString('es-CO') || '0'}</div>
+                      {hasVariants ? (
+                        <Button
+                          type="button" 
+                          variant={quantity > 0 ? "default" : "outline"} 
+                          className="w-full mt-3 h-9"
+                          onClick={() => setVariantSelectorProduct(product)}
+                        >
+                          Seleccionar variante {quantity > 0 && `(${quantity})`}
+                        </Button>
+                      ) : (
+                        <div className="mt-3">
+                          {quantity === 0 ? (
+                            <Button 
+                              type="button" 
+                              variant="outline" 
+                              className="w-full h-9 border-primary/20 text-primary hover:bg-primary/10"
+                              onClick={() => incrementQuantity(product.id)}
+                            >
+                              <Plus className="h-4 w-4 mr-1" /> Agregar
+                            </Button>
+                          ) : (
+                            <div className="flex items-center justify-between w-full bg-primary/5 border border-primary/20 rounded-md h-9 px-1">
+                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => decrementQuantity(product.id)}>
+                                <Minus className="h-4 w-4" />
+                              </Button>
+                              <Input
+                                type="number"
+                                min="0"
+                                value={quantity || ''}
+                                onChange={(e) => handleQuantityChange(product.id, e.target.value)}
+                                className="w-12 h-7 text-center border-0 bg-transparent rounded-none focus:outline-none focus:ring-0 px-0 font-medium text-primary shadow-none"
+                              />
+                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => incrementQuantity(product.id)}>
+                                <Plus className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </motion.div>
@@ -818,6 +925,57 @@ export function ProductSelection({
           </DialogContent>
         </Dialog>
       </div>
+    
+      <Dialog open={!!variantSelectorProduct} onOpenChange={(o) => { if(!o) setVariantSelectorProduct(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Selecciona una variante</DialogTitle>
+            <DialogDescription>
+              Elige las opciones y cantidades para {variantSelectorProduct?.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto">
+            {(variantSelectorProduct as any)?.variants?.map((v: any) => {
+              const key = `${variantSelectorProduct!.id}::${v.id}`
+              const q = selectedProducts[key] || 0
+              const displayPrice = v.price_override !== null ? v.price_override : (formType === 'wholesale' ? variantSelectorProduct?.price_wholesale : variantSelectorProduct?.price_normal)
+              
+              return (
+                <div key={v.id} className="flex items-center justify-between border-b pb-3">
+                  <div>
+                    <p className="font-semibold">{v.name}</p>
+                    <p className="text-sm text-muted-foreground">{v.description}</p>
+                    <p className="border text-xs px-2 py-0.5 rounded inline-block mt-1">+${displayPrice?.toLocaleString('es-CO')}</p>
+                  </div>
+                  <div className="min-w-[100px] flex justify-end">
+                    {q === 0 ? (
+                      <Button
+                        type="button" 
+                        variant="outline" 
+                        size="sm"
+                        className="h-8 w-full border-primary/20 text-primary hover:bg-primary/5 hover:text-primary"
+                        onClick={() => incrementQuantity(variantSelectorProduct!.id, v.id)}
+                      >
+                        <Plus className="h-3 w-3 mr-1" /> Agregar
+                      </Button>
+                    ) : (
+                      <div className="flex items-center w-full justify-between bg-primary/5 p-0.5 rounded-md border border-primary/20">
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => decrementQuantity(variantSelectorProduct!.id, v.id)}>
+                          <Minus className="h-3 w-3" />
+                        </Button>
+                        <span className="w-6 text-center text-sm font-semibold text-primary">{q}</span>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-sm hover:bg-background hover:text-primary" onClick={() => incrementQuantity(variantSelectorProduct!.id, v.id)}>
+                          <Plus className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
