@@ -1,4 +1,4 @@
-// PASO 3 — Exponer módulos de inventario y variantes en UI
+// PASO 4 — Restaurar detalle general del negocio sin dashboard de inventario embebido
 // Depende de: app/(dashboard)/dashboard/businesses/[businessId]/inventory/page.tsx
 // Es importado por: navegación de dashboard de negocio
 
@@ -6,10 +6,10 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { 
-  Package, 
-  FileText, 
-  ShoppingCart, 
+import {
+  Package,
+  FileText,
+  ShoppingCart,
   Users,
   Calendar,
   Mail,
@@ -36,10 +36,8 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
     redirect('/login')
   }
 
-  // Await params
   const { businessId } = await params
 
-  // Obtener datos del negocio
   const { data: business, error } = await supabase
     .from('businesses')
     .select('*')
@@ -51,18 +49,15 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
     notFound()
   }
 
-  // Obtener feature flags para max_business_images
   const { data: features } = await supabase
     .from('feature_flags')
     .select('max_business_images')
     .eq('tenant_id', user.id)
     .single()
 
-  // Obtener count de imágenes en el bucket
   const currentImagesInBucket = await countUserBusinessImages(user.id)
 
-  // Obtener estadísticas
-  const [productsCount, formsCount, ordersResult, ingredientsCount, consumablesCount] = await Promise.all([
+  const [productsCount, formsCount, ordersResult] = await Promise.all([
     supabase
       .from('products')
       .select('id', { count: 'exact', head: true })
@@ -83,31 +78,28 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
             .from('form_templates')
             .select('id')
             .eq('business_id', businessId)
-        ).data?.map(f => f.id) || []
+        ).data?.map((f) => f.id) || []
       )
       .is('deleted_at', null),
-    supabase
-      .from('ingredients')
-      .select('id', { count: 'exact', head: true })
-      .eq('business_id', businessId),
-    supabase
-      .from('consumables')
-      .select('id', { count: 'exact', head: true })
-      .eq('business_id', businessId),
   ])
 
-  // Derivar clientes únicos de orders.form_data (agrupados por teléfono)
   const ordersData = ordersResult.data || []
   const uniqueCustomers = new Set<string>()
-  ordersData.forEach((order: any) => {
+  ordersData.forEach((order: { form_data: Record<string, unknown> | null }) => {
     const fd = order.form_data
-    const phone = fd?.contact_whatsapp || fd?.phone || fd?.telefono
-    const email = fd?.contact_email || fd?.email || fd?.correo
+    const phone =
+      (typeof fd?.contact_whatsapp === 'string' && fd.contact_whatsapp) ||
+      (typeof fd?.phone === 'string' && fd.phone) ||
+      (typeof fd?.telefono === 'string' && fd.telefono)
+    const email =
+      (typeof fd?.contact_email === 'string' && fd.contact_email) ||
+      (typeof fd?.email === 'string' && fd.email) ||
+      (typeof fd?.correo === 'string' && fd.correo)
+
     if (phone) uniqueCustomers.add(phone)
     else if (email) uniqueCustomers.add(email.toLowerCase())
   })
 
-  // Variables para EditBusinessButton
   const maxBusinessImages = features?.max_business_images ?? 3
 
   const stats = [
@@ -147,24 +139,23 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
 
   return (
     <div className="container mx-auto py-4 md:py-8 px-4 md:px-0">
-      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6 md:mb-8">
         <div className="flex flex-col md:flex-row md:items-center gap-4">
-          <BusinessAvatar 
-            logoPath={business.images?.logo} 
-            updatedAt={business.updated_at}
+          <BusinessAvatar
+            logoPath={business.images?.logo}
+            updatedAt={business.updated_at ?? undefined}
             name={business.name}
             size="lg"
           />
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl md:text-3xl font-bold break-words">{business.name}</h1>
+            <h1 className="text-2xl md:text-3xl font-bold wrap-break-word">{business.name}</h1>
             <p className="text-sm md:text-base text-muted-foreground mt-1 line-clamp-2">
               {business.description || 'Sin descripción'}
             </p>
           </div>
         </div>
         <div className="w-full md:w-auto">
-          <EditBusinessButton 
+          <EditBusinessButton
             business={business}
             maxBusinessImages={maxBusinessImages}
             currentBusinessImagesCount={currentImagesInBucket}
@@ -172,7 +163,6 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
         </div>
       </div>
 
-      {/* Stats Grid */}
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-6 md:mb-8">
         {stats.map((stat) => {
           const Icon = stat.icon
@@ -183,15 +173,13 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
                   <CardTitle className="text-xs md:text-sm font-medium text-muted-foreground truncate">
                     {stat.title}
                   </CardTitle>
-                  <div className={`h-10 w-10 rounded-lg ${stat.bgColor} flex items-center justify-center flex-shrink-0`}>
+                  <div className={`h-10 w-10 rounded-lg ${stat.bgColor} flex items-center justify-center shrink-0`}>
                     <Icon className={`h-5 w-5 ${stat.color}`} />
                   </div>
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl md:text-3xl font-bold">{stat.value}</div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Ver todos →
-                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">Ver todos →</p>
                 </CardContent>
               </Card>
             </Link>
@@ -199,7 +187,6 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
         })}
       </div>
 
-      {/* Information */}
       <Card className="mb-6 md:mb-8">
         <CardHeader>
           <CardTitle className="text-lg md:text-xl">Información del Negocio</CardTitle>
@@ -208,7 +195,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
         <CardContent>
           <div className="space-y-4">
             <div className="flex items-start gap-3">
-              <Calendar className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+              <Calendar className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
               <div className="min-w-0">
                 <div className="font-medium text-sm md:text-base">Fecha de Creación</div>
                 <div className="text-xs md:text-sm text-muted-foreground">
@@ -219,7 +206,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
 
             {business.contact_email && (
               <div className="flex items-start gap-3">
-                <Mail className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+                <Mail className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="font-medium text-sm md:text-base">Email de Contacto</div>
                   <div className="text-xs md:text-sm text-muted-foreground truncate">
@@ -231,7 +218,7 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
 
             {business.contact_phone && (
               <div className="flex items-start gap-3">
-                <Phone className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+                <Phone className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
                 <div className="min-w-0">
                   <div className="font-medium text-sm md:text-base">Teléfono de Contacto</div>
                   <div className="text-xs md:text-sm text-muted-foreground">
@@ -244,7 +231,6 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
         </CardContent>
       </Card>
 
-      {/* Quick Actions */}
       <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
         <Card>
           <CardHeader>

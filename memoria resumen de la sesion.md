@@ -3,8 +3,8 @@
 // Es importado por: N/A
 
 ## Estado actual
-- Panel lateral de variantes ya implementado en la lista de productos sin navegación.
-- Siguiente paso exacto: ocultar sección Receta e inventario cuando inventario esté inactivo y ajustar botón Guardar Cambios (negro + deshabilitado sin cambios).
+- Tabs de inventario relocalizadas exitosamente dentro de la ruta `/inventory`.
+- Siguiente paso exacto: validación manual en UI del comportamiento de `?tab=dashboard|configuracion` en la página de inventario.
 
 ## Archivos creados/modificados
 - /workspaces/devcontainers/pedidos-app/memoria resumen de la sesion.md: memoria persistente de progreso para retomar sin pérdida de contexto.
@@ -34,30 +34,30 @@
 - /workspaces/devcontainers/pedidos-app/components/products/product-recipe-manager.tsx: UI de receta por alcance (base o variante) para consumos automáticos.
 - /workspaces/devcontainers/pedidos-app/components/products/product-recipe-manager.tsx: ahora muestra reglas heredadas de base al ver una variante y marca esas reglas como solo lectura (badge “Heredado base”).
 - /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/products/[productId]/variants/page.tsx: integra el gestor de receta junto al CRUD de variantes.
+- /workspaces/devcontainers/pedidos-app/types/inventory-dashboard.ts: tipos compartidos para inventario, dashboard y props de tabs.
+- /workspaces/devcontainers/pedidos-app/lib/inventory/fetch-inventory-data.ts: helper reutilizable que centraliza queries y mapeo de inventario.
+- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-charts.tsx: 5 gráficos de inteligencia de inventario con skeleton/empty states.
+- /workspaces/devcontainers/pedidos-app/components/businesses/business-detail-tabs.tsx: tabs Dashboard/Configuración con persistencia en URL por searchParams.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/page.tsx: server component simplificado; fetch paralelo y render de tabs con Suspense.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/inventory/page.tsx: mantiene ruta directa de inventario usando helper central.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/page.tsx: restaurado como detalle general del negocio sin dashboard de inventario embebido.
+- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-tabs.tsx: nuevo client component con tabs Dashboard/Configuración específicas de inventario.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/inventory/page.tsx: ahora renderiza tabs de inventario con Suspense y searchParams.
 
 ## Decisiones tomadas
 - Priorizar seguridad e aislamiento (RLS por business_id) antes de UX, para cumplir requisito multi-tenant del prompt.
 - Mantener enfoque aditivo con nuevas migraciones en lugar de reescribir migraciones previas.
 - Endurecer validación de variante/precio en la DB con trigger para no confiar en payload cliente.
 - Mantener herencia por diseño sin duplicar filas en DB: mostrarla explícita en UI evita doble deducción de inventario y permite agregar solo diferenciales en variantes.
+- Reutilizar la librería de gráficos existente (Recharts vía `components/ui/chart.tsx`) para mantener consistencia visual y técnica.
+- Unificar el fetch de inventario en helper para evitar divergencia entre la ruta directa `/inventory` y la pestaña Configuración.
+- Forzar únicamente tema moderno en gráficos nuevos (sin toggle clásico/moderno) para cumplir requerimiento de producto.
 
 ## Pendientes bloqueantes
-- Pendiente validar que no haya errores TS y decidir comando de tests.
-- Pendiente ejecutar migracion y validar log de reversión manual en UI.
-- Pendiente crear PackagingResolutionService y tests unitarios.
-- Pendiente refactor de app/actions/inventory.ts para aplicar plan de consumibles en transaccion atomica.
-- Falta ejecutar prueba funcional manual del caso de faltantes (confirmar 409, abrir modal, proceder en negativo y revisar ledger).
-- Falta prueba funcional manual de deducción automática con reglas de receta por variante.
-- Falta validar en navegador que el flujo de selección de variantes sea evidente y funcional en grid/list/custom en móvil y desktop.
-- Falta validar UX del editor de receta para confirmar que la herencia base→variante quede explícita y no confunda con duplicación manual.
-- Falta validar UX y lógica de exclusión de heredados por variante (caso: reemplazar pan base por pan premium en variante).
-- Falta validar transición de estados no lineal (pending -> completed/delivered) para deducción de inventario y reversión.
-- Falta validar transición cancelado -> deducible para confirmar re-deducción cuando la deducción previa fue revertida.
-- Falta validar en logs los escenarios clave de transición (pending->completed, completed->cancelled, cancelled->confirmed).
-- Falta validar visualmente en dashboard que el historial muestre movimientos por orden con fecha, tipo, item y notas.
+- Falta validación funcional manual en navegador para confirmar tabs de inventario y persistencia de URL.
 
 ## Punto de continuación exacto
-- Implementar en `app/(dashboard)/dashboard/businesses/[businessId]/inventory/page.tsx` y `components/inventory/inventory-dashboard-client.tsx` una tabla de historial de movimientos de inventario.
+- Probar visualmente `app/(dashboard)/dashboard/businesses/[businessId]/inventory/page.tsx` cambiando entre tabs y refrescando la página con query `tab`.
 
 
 ## Tipos/interfaces clave
