@@ -376,7 +376,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto overflow-x-hidden scrollbar-hide">
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle>Pedido #{order.order_number}</DialogTitle>
@@ -454,7 +454,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                 <CardContent className="text-sm space-y-1">
                   <div className="font-medium">{deliveryData.name}</div>
                   <div className="text-muted-foreground">{deliveryData.phone}</div>
-                  <div className="text-sm break-words whitespace-pre-wrap">{deliveryData.address}</div>
+                  <div className="text-sm wrap-break-word whitespace-pre-wrap">{deliveryData.address}</div>
                   {deliveryData.neighborhood && (
                       <div className="text-xs text-muted-foreground pt-1 flex items-center gap-1">
                           <span className="font-semibold">Barrio:</span> {deliveryData.neighborhood}
@@ -471,7 +471,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                           {extraCustomerFields.map(({ key, value }) => (
                               <div key={key} className="flex flex-col text-xs">
                                   <span className="font-semibold capitalize text-muted-foreground">{key.replace(/_/g, ' ')}:</span>
-                                  <span className="break-words">{String(value)}</span>
+                                  <span className="wrap-break-word">{String(value)}</span>
                               </div>
                           ))}
                       </div>
@@ -577,7 +577,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                            
                            {/* Dropdown Results */}
                            {showProductSearch && (
-                               <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-60 overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95">
+                               <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-60 overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95 scrollbar-hide">
                                    {isLoadingProducts ? (
                                        <div className="flex items-center justify-center p-4">
                                            <Loader2 className="h-4 w-4 animate-spin mr-2" /> Cargando...
@@ -647,7 +647,7 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                        </div>
                    </div>
 
-                   <div className="space-y-4 max-h-[300px] overflow-y-auto pr-1">
+                   <div className="space-y-4 max-h-75 overflow-y-auto pr-1 scrollbar-hide">
                       {editItems.length === 0 && <div className="text-center py-8 text-muted-foreground text-sm">El pedido está vacío. Agrega productos arriba.</div>}
                       {editItems.map((item) => (
                           <div key={item.id} className="flex items-center justify-between border-b pb-2 last:border-0 gap-3">

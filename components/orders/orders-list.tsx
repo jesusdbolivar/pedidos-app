@@ -34,6 +34,7 @@ import { OrderStatus } from '@/types/database'
 import { Pagination } from '@/components/ui/pagination'
 import { FormattedDate } from '@/components/ui/formatted-date'
 import Link from 'next/link'
+import { QuickOrderDialog } from './quick-order-dialog'
 
 interface OrdersListProps {
   forms: { id: string; name: string }[]
@@ -64,6 +65,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
   const [orderPage, setOrderPage] = useState<any[]>([])
   const [totalCount, setTotalCount] = useState(0)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [quickOrderOpen, setQuickOrderOpen] = useState(false)
   const supabase = createClient()
 
   const retryTimersRef = useRef<number[]>([])
@@ -433,7 +435,10 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
         <>
           <div className="flex items-center justify-between mb-3">
             <div />
-            <div>
+            <div className="flex items-center gap-2">
+              <Button onClick={() => setQuickOrderOpen(true)} size="sm" variant="outline">
+                Nueva orden rápida
+              </Button>
               <Button onClick={() => fetchOrders()} size="sm" className="mr-2">
                 <RefreshCw className="mr-2 h-4 w-4" />
                 {isRefreshing ? 'Actualizando...' : 'Actualizar listado'}
@@ -736,6 +741,14 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
             if (full) setSelectedOrder(full)
           }
         }}
+      />
+
+      <QuickOrderDialog
+        open={quickOrderOpen}
+        onOpenChange={setQuickOrderOpen}
+        businessId={businessId}
+        forms={forms}
+        onOrderCreated={() => fetchOrders(currentPageRef.current, pageSizeRef.current)}
       />
     </>
   )

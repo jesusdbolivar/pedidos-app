@@ -58,6 +58,7 @@ interface ContactInfoSectionProps {
   setValue: (name: string, value: any) => void
   watch?: (name: string) => any
   onDeliveryChange?: (needsDelivery: boolean, cost: number) => void
+  requiredMode?: 'full' | 'name-only'
 }
 
 export function ContactInfoSection({ 
@@ -75,7 +76,9 @@ export function ContactInfoSection({
   setValue,
   watch,
   onDeliveryChange,
+  requiredMode = 'full',
 }: ContactInfoSectionProps) {
+  const isNameOnlyRequired = requiredMode === 'name-only'
   
   // CAMBIO CLAVE: Inicializar estados desde watch() primero, luego desde initialData
   const watchedData = watch ? watch('customer_data') : undefined
@@ -416,8 +419,8 @@ export function ContactInfoSection({
   }, [nombre, whatsapp, direccion, requiereDomicilio, fulfillmentType, deliveryDate, wantsEmail, email, formaDePago, deliveryPrice, setValue, watch])
   
   // Validación WhatsApp
-  function validateWhatsApp(value: string): string | undefined {
-    if (!value) return 'El número de WhatsApp es requerido'
+  function validateWhatsApp(value: string, isRequired = true): string | undefined {
+    if (!value) return isRequired ? 'El número de WhatsApp es requerido' : undefined
     
     const cleanValue = value.replace(/\D/g, '')
     const phoneRegex = /^[0-9]{10}$/
@@ -436,53 +439,62 @@ export function ContactInfoSection({
       return
     }
 
-    const whatsappError = validateWhatsApp(whatsapp)
+    const whatsappError = validateWhatsApp(whatsapp, !isNameOnlyRequired)
     if (whatsappError) {
       toast.error(whatsappError)
       return
     }
 
-    if (!fulfillmentType) {
-      toast.error('Selecciona el tipo de entrega')
-      return
-    }
+    if (!isNameOnlyRequired) {
+      if (!fulfillmentType) {
+        toast.error('Selecciona el tipo de entrega')
+        return
+      }
 
-    if (requiereDomicilio && !direccion.trim()) {
-      toast.error('La dirección es requerida cuando solicitas domicilio')
-      return
-    }
+      if (requiereDomicilio && !direccion.trim()) {
+        toast.error('La dirección es requerida cuando solicitas domicilio')
+        return
+      }
 
-    if (!deliveryDate) {
-      toast.error('La fecha y hora de entrega es requerida')
-      return
-    }
+      if (!deliveryDate) {
+        toast.error('La fecha y hora de entrega es requerida')
+        return
+      }
 
-    if (!formaDePago || formaDePago.trim() === '') {
-      toast.error('Selecciona la forma de pago')
-      return
+      if (!formaDePago || formaDePago.trim() === '') {
+        toast.error('Selecciona la forma de pago')
+        return
+      }
     }
 
     if (wantsEmail === 'Si') {
-      if (!email.trim()) {
+      if (!email.trim() && !isNameOnlyRequired) {
         toast.error('El correo electrónico es requerido si deseas recibir resumen')
         return
       }
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      if (!emailRegex.test(email)) {
-        toast.error('El correo electrónico no es válido')
-        return
+      if (email.trim()) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+        if (!emailRegex.test(email)) {
+          toast.error('El correo electrónico no es válido')
+          return
+        }
       }
     }
 
     // Los datos ya están en customer_data por el useEffect, solo llamar al callback
-    const requiresDelivery = fulfillmentType === 'delivery'
+    const effectiveFulfillment = fulfillmentType || 'takeaway'
+    const fallbackDeliveryDate = dateType === 'date'
+      ? format(new Date(), 'yyyy-MM-dd')
+      : format(new Date(), "yyyy-MM-dd'T'HH:mm")
+    const effectiveDeliveryDate = deliveryDate || fallbackDeliveryDate
+    const requiresDelivery = effectiveFulfillment === 'delivery'
     onComplete({
       nombre,
       whatsapp,
       direccion: requiresDelivery ? direccion : '',
       requiere_domicilio: requiresDelivery,
-      fulfillment_type: fulfillmentType,
-      delivery_date: deliveryDate,
+      fulfillment_type: effectiveFulfillment,
+      delivery_date: effectiveDeliveryDate,
       delivery_time_slot: '',
     })
     
@@ -527,7 +539,7 @@ export function ContactInfoSection({
           {/* WhatsApp */}
           <div className="space-y-2">
             <Label htmlFor="contact_whatsapp" className="text-base font-semibold">
-              Número de WhatsApp <span className="text-red-500">*</span>
+              Número de WhatsApp {!isNameOnlyRequired && <span className="text-red-500">*</span>}
             </Label>
             <Input
               id="contact_whatsapp"
@@ -538,7 +550,7 @@ export function ContactInfoSection({
               onChange={(e) => {
                 const value = e.target.value.replace(/\D/g, '')
                 setWhatsapp(value)
-                const err = validateWhatsApp(value)
+                const err = validateWhatsApp(value, !isNameOnlyRequired)
                 setWhatsappError(err)
                 try {
                   setValue?.('customer_data.whatsapp', value)
@@ -559,7 +571,7 @@ export function ContactInfoSection({
           <div className="">
             <div className="space-y-2">
               <Label htmlFor="delivery_date" className="text-base font-semibold">
-                {dateType === 'date' ? 'Fecha de Entrega' : 'Fecha y Hora de Entrega'} <span className="text-red-500">*</span>
+                {dateType === 'date' ? 'Fecha de Entrega' : 'Fecha y Hora de Entrega'} {!isNameOnlyRequired && <span className="text-red-500">*</span>}
               </Label>
               <div className="flex items-center gap-2">
                 <Input
@@ -663,7 +675,7 @@ export function ContactInfoSection({
           {/* Tipo de entrega */}
           <div className="space-y-2">
             <Label htmlFor="fulfillment_type" className="text-base font-semibold">
-              Tipo de entrega <span className="text-red-500">*</span>
+              Tipo de entrega {!isNameOnlyRequired && <span className="text-red-500">*</span>}
               {deliveryPrice > 0 && (
                 <span className="text-pink-600 ml-1">
                   (+${deliveryPrice.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })})
@@ -719,7 +731,7 @@ export function ContactInfoSection({
           {requiereDomicilio && (
             <div className="space-y-2">
               <Label htmlFor="contact_direccion" className="text-base font-semibold">
-                Dirección de Entrega <span className="text-red-500">*</span>
+                Dirección de Entrega {!isNameOnlyRequired && <span className="text-red-500">*</span>}
               </Label>
               <Input
                 id="contact_direccion"
@@ -733,7 +745,7 @@ export function ContactInfoSection({
           {/* Forma de pago */}
           <div className="space-y-2">
             <Label htmlFor="forma_de_pago" className="text-base font-semibold">
-              Forma de pago <span className="text-red-500">*</span>
+              Forma de pago {!isNameOnlyRequired && <span className="text-red-500">*</span>}
             </Label>
               <Select value={formaDePago || ""} onValueChange={(val) => setFormaDePago(val)}>
               <SelectTrigger id="forma_de_pago">
