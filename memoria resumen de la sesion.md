@@ -1,22 +1,23 @@
 ## Estado actual
-- Paso terminado: lint en verde tras corregir errores/warnings en acciones, inventario, órdenes, variantes y formularios.
-- Siguiente paso exacto: rediseñar gráfico de "Top ítems más consumidos" para usar una métrica homogénea y comparable.
+- Paso terminado: edición de ingredientes ahora permite cambiar nombre y tipo de unidad (g/ml/und); compilación TS validada.
+- Siguiente paso exacto: validar en UI con datos reales y revisar si se desea evitar recarga completa tras guardar.
 
 ## Archivos creados/modificados
-- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: tipado de handlers async ajustado a `Promise<void>` para compatibilidad con props de diálogos.
-- /workspaces/devcontainers/pedidos-app/components/products/variants-client-manager.tsx: eliminación de recarga completa y actualización asíncrona vía callback `onUpdate`.
-- /workspaces/devcontainers/pedidos-app/components/products/product-variants-sidepanel.tsx: refresco asíncrono por `refreshKey` y recarga silenciosa del panel sin recargar página.
-- /workspaces/devcontainers/pedidos-app/supabase/migrations/20260314100000_fix_variant_delete_cascade.sql: trigger actualizado para permitir borrado de variantes con `ON DELETE SET NULL` sin romper snapshots históricos.
-- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-charts.tsx: pendiente cambiar gráfico de consumo por métrica homogénea basada en frecuencia.
+- /workspaces/devcontainers/pedidos-app/app/actions/inventory-catalog.ts: se ampliará con update/delete para ingredientes y consumibles.
+- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: se ampliará UI con diálogos de edición y confirmación de eliminación.
+- /workspaces/devcontainers/pedidos-app/app/actions/inventory-catalog.ts: agregadas `updateIngredient`, `deleteIngredient`, `updateConsumable`, `deleteConsumable` con `revalidatePath`.
+- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: agregados `EditNameDialog` y `DeleteConfirmDialog`, estados/handlers y opciones en menú para editar/eliminar en ingredientes e insumos.
+- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: `EditNameDialog` extendido con selector opcional de tipo de unidad para ingredientes y guardado por `unitTypeId` seleccionado.
 
 ## Decisiones tomadas
-- Mantener cambios de lint mínimos y localizados para evitar regresiones funcionales.
-- Priorizar corrección de errores (`error`) y después warnings de hooks/estilo en la misma pasada.
-- Para el ranking de inventario, evitar agregación por cantidad cuando mezcla unidades heterogéneas; preferir frecuencia de deducciones por ítem.
+- Reutilizar server actions en `app/actions/inventory-catalog.ts` para mantener permisos y revalidación centralizada.
+- Mantener recarga por `window.location.reload()` en éxito para no introducir estado local complejo en este paso.
 
 ## Pendientes bloqueantes
-- Ninguno; aplicar cambio de visualización y validar compilación/lint.
+- Ninguno; ajuste puntual de UI/estado para edición de tipo de unidad.
 
 ## Tipos/interfaces clave
-- components/inventory/inventory-dashboard-client.tsx: props `onCreate` y `onSave` de diálogos esperan `() => Promise<void>`.
-- components/products/product-variants-sidepanel.tsx: `PanelData` modela variantes, receta base y reglas de ingredientes/consumibles.
+- app/actions/inventory-catalog.ts: nuevos inputs `updateIngredient`, `deleteIngredient`, `updateConsumable`, `deleteConsumable`.
+- components/inventory/inventory-dashboard-client.tsx: nuevos estados de edición/borrado para ingredientes y consumibles.
+- components/inventory/inventory-dashboard-client.tsx: `EditNameDialogProps` y `DeleteConfirmDialogProps` para flujos de edición/eliminación.
+- components/inventory/inventory-dashboard-client.tsx: `EditNameDialogProps` ahora acepta `unitTypes`, `selectedUnitTypeId`, `onUnitTypeChange` para edición de unidad en ingredientes.

@@ -1,6 +1,6 @@
 'use client';
 
-// PASO 4 — Rediseño visual avanzado (Bolder UI & UX)
+// PASO 5 — Edición y eliminación de ingredientes/consumibles
 // Depende de: app/actions/inventory-settings.ts
 // Es importado por: app/(dashboard)/dashboard/businesses/[businessId]/inventory/page.tsx
 
@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { updateInventorySettings } from '@/app/actions/inventory-settings';
 import { ManualAdjustDialog } from '@/components/inventory/manual-adjust-dialog';
-import { createConsumable, createIngredient, updateIngredientAlert } from '@/app/actions/inventory-catalog';
+import { createConsumable, createIngredient, deleteConsumable, deleteIngredient, updateConsumable, updateIngredient, updateIngredientAlert } from '@/app/actions/inventory-catalog';
 import { FormattedDate } from '@/components/ui/formatted-date';
 
 type IngredientItem = { id: string; name: string; stock: number; minStock: number; unit: 'g' | 'ml' | 'unit'; };
@@ -34,7 +34,7 @@ function AddIngredientDialog({ open, onOpenChange, unitTypes, ingredientName, se
   const unitTypeLabel = (u: UnitTypeItem) => u.name === 'weight' ? 'Peso (g)' : u.name === 'volume' ? 'Volumen (ml)' : 'Conteo (und)';
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md border-border/60 shadow-lg !rounded-xl">
+      <DialogContent className="sm:max-w-md border-border/60 shadow-lg rounded-xl!">
         <DialogHeader className="pb-4 border-b border-border/40">
           <DialogTitle className="text-xl font-semibold tracking-tight">Agregar ingrediente</DialogTitle>
         </DialogHeader>
@@ -56,7 +56,7 @@ interface EditAlertDialogProps { open: boolean; onOpenChange: (open: boolean) =>
 function EditAlertDialog({ open, onOpenChange, ingredient, value, onValueChange, onSave }: EditAlertDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm border-border/60 shadow-lg !rounded-xl">
+      <DialogContent className="sm:max-w-sm border-border/60 shadow-lg rounded-xl!">
         <DialogHeader><DialogTitle className="text-lg font-medium">Límite de Stock</DialogTitle></DialogHeader>
         <div className="space-y-4 py-2">
           <p className="text-sm text-balance text-muted-foreground">{ingredient ? `Establece el punto de reorden para ${ingredient.name}` : ''}</p>
@@ -72,13 +72,90 @@ interface AddConsumableDialogProps { open: boolean; onOpenChange: (open: boolean
 function AddConsumableDialog({ open, onOpenChange, consumableName, setConsumableName, consumableInitialStock, setConsumableInitialStock, creatingConsumable, onCreate }: AddConsumableDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm border-border/60 shadow-lg !rounded-xl">
+      <DialogContent className="sm:max-w-sm border-border/60 shadow-lg rounded-xl!">
         <DialogHeader><DialogTitle className="text-xl font-semibold tracking-tight">Agregar Consumible</DialogTitle></DialogHeader>
         <div className="space-y-4 py-3">
           <div className="space-y-1.5"><Label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Nombre</Label><Input value={consumableName} onChange={(e) => setConsumableName(e.target.value)} placeholder="Ej: Empaques XL" className="shadow-none bg-muted/20" /></div>
           <div className="space-y-1.5"><Label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Stock inicial (und)</Label><Input type="number" value={consumableInitialStock} onChange={(e) => setConsumableInitialStock(e.target.value)} className="shadow-none bg-muted/20" /></div>
         </div>
         <DialogFooter><Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button><Button disabled={creatingConsumable} onClick={onCreate} className="bg-zinc-900 text-zinc-50 hover:bg-zinc-800">{creatingConsumable ? 'Creando...' : 'Guardar'}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+interface EditNameDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  unitTypes?: UnitTypeItem[];
+  selectedUnitTypeId?: string;
+  onUnitTypeChange?: (value: string) => void;
+  loading: boolean;
+  onSave: () => Promise<void>;
+}
+function EditNameDialog({ open, onOpenChange, title, description, value, onValueChange, unitTypes, selectedUnitTypeId, onUnitTypeChange, loading, onSave }: EditNameDialogProps) {
+  const unitTypeLabel = (u: UnitTypeItem) => u.name === 'weight' ? 'Peso (g)' : u.name === 'volume' ? 'Volumen (ml)' : 'Conteo (und)';
+  const showUnitType = Boolean(unitTypes && onUnitTypeChange);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-sm border-border/60 shadow-lg rounded-xl!">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold tracking-tight">{title}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 py-2">
+          <p className="text-sm text-muted-foreground">{description}</p>
+          <div className="space-y-1.5">
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Nombre</Label>
+            <Input value={value} onChange={(e) => onValueChange(e.target.value)} className="shadow-none bg-muted/20" />
+          </div>
+          {showUnitType && (
+            <div className="space-y-1.5">
+              <Label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Tipo de unidad</Label>
+              <Select value={selectedUnitTypeId} onValueChange={onUnitTypeChange}>
+                <SelectTrigger className="shadow-none bg-muted/20"><SelectValue placeholder="Selecciona tipo" /></SelectTrigger>
+                <SelectContent>
+                  {unitTypes?.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>{unitTypeLabel(u)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>Cancelar</Button>
+          <Button onClick={onSave} disabled={loading || (showUnitType && !selectedUnitTypeId)} className="bg-zinc-900 text-zinc-50 hover:bg-zinc-800">{loading ? 'Guardando...' : 'Guardar cambios'}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+interface DeleteConfirmDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  loading: boolean;
+  onConfirm: () => Promise<void>;
+}
+function DeleteConfirmDialog({ open, onOpenChange, title, description, loading, onConfirm }: DeleteConfirmDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-sm border-border/60 shadow-lg rounded-xl!">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold tracking-tight text-red-700">{title}</DialogTitle>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground py-2">{description}</p>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>Cancelar</Button>
+          <Button onClick={onConfirm} disabled={loading} className="bg-red-600 text-white hover:bg-red-700">{loading ? 'Eliminando...' : 'Eliminar'}</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -103,6 +180,12 @@ export function InventoryDashboardClient({ businessId, initialIsEnabled, initial
   const [addIngredientOpen, setAddIngredientOpen] = useState(false);
   const [addConsumableOpen, setAddConsumableOpen] = useState(false);
   const [editAlertTarget, setEditAlertTarget] = useState<IngredientItem | null>(null);
+  const [editTarget, setEditTarget] = useState<{ id: string; name: string; type: 'ingredient' | 'consumable' } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string; type: 'ingredient' | 'consumable' } | null>(null);
+  const [editNameDraft, setEditNameDraft] = useState('');
+  const [editUnitTypeId, setEditUnitTypeId] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingItem, setDeletingItem] = useState(false);
   
   // States para paginación de Ingredientes y Consumibles (Client-side simulating async with loading)
   const [ingPage, setIngPage] = useState(1);
@@ -198,6 +281,68 @@ export function InventoryDashboardClient({ businessId, initialIsEnabled, initial
     toast.success('Alerta actualizada'); setEditAlertTarget(null); window.location.reload();
   };
 
+  const handleSaveEdit = async (): Promise<void> => {
+    if (!editTarget) return;
+    if (!editNameDraft.trim()) {
+      toast.error('El nombre es obligatorio');
+      return;
+    }
+
+    setSavingEdit(true);
+    if (editTarget.type === 'ingredient') {
+      if (!editUnitTypeId) {
+        toast.error('Tipo de unidad no disponible');
+        setSavingEdit(false);
+        return;
+      }
+      const result = await updateIngredient({ businessId, ingredientId: editTarget.id, name: editNameDraft, unitTypeId: editUnitTypeId });
+      if (!result.success) {
+        toast.error(result.error);
+        setSavingEdit(false);
+        return;
+      }
+      toast.success('Ingrediente actualizado');
+    } else {
+      const result = await updateConsumable({ businessId, consumableId: editTarget.id, name: editNameDraft });
+      if (!result.success) {
+        toast.error(result.error);
+        setSavingEdit(false);
+        return;
+      }
+      toast.success('Insumo actualizado');
+    }
+    setSavingEdit(false);
+    setEditTarget(null);
+    window.location.reload();
+  };
+
+  const handleDeleteItem = async (): Promise<void> => {
+    if (!deleteTarget) return;
+    setDeletingItem(true);
+
+    if (deleteTarget.type === 'ingredient') {
+      const result = await deleteIngredient({ businessId, ingredientId: deleteTarget.id });
+      if (!result.success) {
+        toast.error(result.error);
+        setDeletingItem(false);
+        return;
+      }
+      toast.success('Ingrediente eliminado');
+    } else {
+      const result = await deleteConsumable({ businessId, consumableId: deleteTarget.id });
+      if (!result.success) {
+        toast.error(result.error);
+        setDeletingItem(false);
+        return;
+      }
+      toast.success('Insumo eliminado');
+    }
+
+    setDeletingItem(false);
+    setDeleteTarget(null);
+    window.location.reload();
+  };
+
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-700 ease-out fill-mode-both pb-12">
       
@@ -285,9 +430,17 @@ export function InventoryDashboardClient({ businessId, initialIsEnabled, initial
                       <td className="py-3.5 px-5 text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 text-muted-foreground transition-opacity"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-48 shadow-lg !rounded-xl">
+                          <DropdownMenuContent align="end" className="w-48 shadow-lg rounded-xl!">
                             <DropdownMenuItem className="cursor-pointer" onClick={() => setAdjustTarget({ id: item.id, name: item.name, type: 'ingredient', currentStock: item.stock })}>Ajustar inventario</DropdownMenuItem>
+                            <DropdownMenuItem className="cursor-pointer" onClick={() => {
+                              const selectedUnitType = unitTypes.find((u) => u.baseUnit === item.unit)
+                                ?? unitTypes.find((u) => (item.unit === 'g' && u.name === 'weight') || (item.unit === 'ml' && u.name === 'volume') || (item.unit === 'unit' && u.name === 'count'));
+                              setEditNameDraft(item.name);
+                              setEditUnitTypeId(selectedUnitType?.id ?? '');
+                              setEditTarget({ id: item.id, name: item.name, type: 'ingredient' });
+                            }}>Editar ingrediente</DropdownMenuItem>
                             <DropdownMenuItem className="cursor-pointer" onClick={() => { setAlertDraft(p => ({ ...p, [item.id]: String(item.minStock) })); setEditAlertTarget(item); }}>Editar umbral de alerta</DropdownMenuItem>
+                            <DropdownMenuItem className="cursor-pointer text-red-600 focus:text-red-700" onClick={() => setDeleteTarget({ id: item.id, name: item.name, type: 'ingredient' })}>Eliminar ingrediente</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </td>
@@ -337,8 +490,10 @@ export function InventoryDashboardClient({ businessId, initialIsEnabled, initial
                       <td className="py-3.5 px-5 text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 text-muted-foreground transition-opacity"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-48 shadow-lg !rounded-xl">
+                          <DropdownMenuContent align="end" className="w-48 shadow-lg rounded-xl!">
                             <DropdownMenuItem className="cursor-pointer" onClick={() => setAdjustTarget({ id: item.id, name: item.name, type: 'consumable', currentStock: item.stock })}>Ajustar unidades</DropdownMenuItem>
+                            <DropdownMenuItem className="cursor-pointer" onClick={() => { setEditNameDraft(item.name); setEditUnitTypeId(''); setEditTarget({ id: item.id, name: item.name, type: 'consumable' }); }}>Editar insumo</DropdownMenuItem>
+                            <DropdownMenuItem className="cursor-pointer text-red-600 focus:text-red-700" onClick={() => setDeleteTarget({ id: item.id, name: item.name, type: 'consumable' })}>Eliminar insumo</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </td>
@@ -412,6 +567,27 @@ export function InventoryDashboardClient({ businessId, initialIsEnabled, initial
       <AddIngredientDialog open={addIngredientOpen} onOpenChange={setAddIngredientOpen} unitTypes={unitTypes} ingredientName={ingredientName} setIngredientName={setIngredientName} ingredientUnitTypeId={ingredientUnitTypeId} setIngredientUnitTypeId={setIngredientUnitTypeId} ingredientInitialStock={ingredientInitialStock} setIngredientInitialStock={setIngredientInitialStock} ingredientMinAlert={ingredientMinAlert} setIngredientMinAlert={setIngredientMinAlert} creatingIngredient={creatingIngredient} onCreate={handleCreateIngredient} />
       <EditAlertDialog open={Boolean(editAlertTarget)} onOpenChange={(o) => { if (!o) setEditAlertTarget(null); }} ingredient={editAlertTarget} value={editAlertTarget ? (alertDraft[editAlertTarget.id] ?? String(editAlertTarget.minStock)) : '0'} onValueChange={(v) => { if (editAlertTarget) setAlertDraft(p => ({ ...p, [editAlertTarget.id]: v })); }} onSave={handleSaveAlert} />
       <AddConsumableDialog open={addConsumableOpen} onOpenChange={setAddConsumableOpen} consumableName={consumableName} setConsumableName={setConsumableName} consumableInitialStock={consumableInitialStock} setConsumableInitialStock={setConsumableInitialStock} creatingConsumable={creatingConsumable} onCreate={handleCreateConsumable} />
+      <EditNameDialog
+        open={Boolean(editTarget)}
+        onOpenChange={(open) => { if (!open) setEditTarget(null); }}
+        title={editTarget?.type === 'ingredient' ? 'Editar ingrediente' : 'Editar insumo'}
+        description={editTarget ? `Actualiza el nombre de ${editTarget.name}.` : ''}
+        value={editNameDraft}
+        onValueChange={setEditNameDraft}
+        unitTypes={editTarget?.type === 'ingredient' ? unitTypes : undefined}
+        selectedUnitTypeId={editTarget?.type === 'ingredient' ? editUnitTypeId : undefined}
+        onUnitTypeChange={editTarget?.type === 'ingredient' ? setEditUnitTypeId : undefined}
+        loading={savingEdit}
+        onSave={handleSaveEdit}
+      />
+      <DeleteConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+        title={deleteTarget?.type === 'ingredient' ? 'Eliminar ingrediente' : 'Eliminar insumo'}
+        description={deleteTarget ? `Esta acción eliminará ${deleteTarget.name}. Si está asociado a recetas o historial, se bloqueará.` : ''}
+        loading={deletingItem}
+        onConfirm={handleDeleteItem}
+      />
 
       {adjustTarget && (
         <ManualAdjustDialog open={!!adjustTarget} onOpenChange={(o) => { if (!o) setAdjustTarget(null); }} businessId={businessId} itemId={adjustTarget.id} itemName={adjustTarget.name} itemType={adjustTarget.type} currentStock={adjustTarget.currentStock} onSuccess={() => window.location.reload()} />

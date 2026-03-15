@@ -1,6 +1,6 @@
 'use server';
 
-// PASO 4 — Alta de ingredientes/consumibles y alertas visibles
+// PASO 5 — Edición y eliminación de ingredientes/consumibles
 // Depende de: components/inventory/inventory-dashboard-client.tsx
 // Es importado por: components/inventory/inventory-dashboard-client.tsx
 
@@ -81,6 +81,132 @@ export async function updateIngredientAlert(input: {
       .eq('business_id', businessId);
 
     if (error) return { success: false, error: error.message };
+
+    revalidatePath(`/dashboard/businesses/${businessId}/inventory`);
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || 'Error inesperado' };
+  }
+}
+
+export async function updateIngredient(input: {
+  businessId: string;
+  ingredientId: string;
+  name: string;
+  unitTypeId: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { businessId, ingredientId, name, unitTypeId } = input;
+    if (!businessId || !ingredientId || !unitTypeId) {
+      return { success: false, error: 'Datos incompletos' };
+    }
+    if (!name.trim()) return { success: false, error: 'El nombre es obligatorio' };
+
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from('ingredients')
+      .update({
+        name: name.trim(),
+        unit_type_id: unitTypeId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', ingredientId)
+      .eq('business_id', businessId);
+
+    if (error) return { success: false, error: error.message };
+
+    revalidatePath(`/dashboard/businesses/${businessId}/inventory`);
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || 'Error inesperado' };
+  }
+}
+
+export async function deleteIngredient(input: {
+  businessId: string;
+  ingredientId: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { businessId, ingredientId } = input;
+    if (!businessId || !ingredientId) return { success: false, error: 'Datos incompletos' };
+
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from('ingredients')
+      .delete()
+      .eq('id', ingredientId)
+      .eq('business_id', businessId);
+
+    if (error) {
+      if (error.message.toLowerCase().includes('foreign key')) {
+        return {
+          success: false,
+          error: 'No se puede eliminar: este ingrediente está en uso por una receta o historial.',
+        };
+      }
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath(`/dashboard/businesses/${businessId}/inventory`);
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || 'Error inesperado' };
+  }
+}
+
+export async function updateConsumable(input: {
+  businessId: string;
+  consumableId: string;
+  name: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { businessId, consumableId, name } = input;
+    if (!businessId || !consumableId) return { success: false, error: 'Datos incompletos' };
+    if (!name.trim()) return { success: false, error: 'El nombre es obligatorio' };
+
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from('consumables')
+      .update({
+        name: name.trim(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', consumableId)
+      .eq('business_id', businessId);
+
+    if (error) return { success: false, error: error.message };
+
+    revalidatePath(`/dashboard/businesses/${businessId}/inventory`);
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || 'Error inesperado' };
+  }
+}
+
+export async function deleteConsumable(input: {
+  businessId: string;
+  consumableId: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { businessId, consumableId } = input;
+    if (!businessId || !consumableId) return { success: false, error: 'Datos incompletos' };
+
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from('consumables')
+      .delete()
+      .eq('id', consumableId)
+      .eq('business_id', businessId);
+
+    if (error) {
+      if (error.message.toLowerCase().includes('foreign key')) {
+        return {
+          success: false,
+          error: 'No se puede eliminar: este insumo está en uso por una receta o historial.',
+        };
+      }
+      return { success: false, error: error.message };
+    }
 
     revalidatePath(`/dashboard/businesses/${businessId}/inventory`);
     return { success: true };
