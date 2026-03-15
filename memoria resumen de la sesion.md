@@ -1,6 +1,6 @@
 ## Estado actual
-- Paso terminado: barras de scroll ocultas en modal de edición de órdenes (vertical y horizontal) manteniendo el scroll funcional.
-- Siguiente paso exacto: validación visual manual en pantalla de pedidos para confirmar que el modal se desplaza sin mostrar barras.
+- Paso terminado: edición de cliente independiente funcional.
+- Siguiente paso exacto: al activar edición de cliente, ocultar card "Información" para maximizar espacio del formulario.
 
 ## Archivos creados/modificados
 - /workspaces/devcontainers/pedidos-app/app/actions/inventory-catalog.ts: se ampliará con update/delete para ingredientes y consumibles.
@@ -21,6 +21,11 @@
 - /workspaces/devcontainers/pedidos-app/app/api/orders/create-quick/route.ts: agregada validación previa en servidor para bloquear productos con variantes activas sin `variant_id`.
 - /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: se ajustará overflow para no mostrar scrollbars durante edición.
 - /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: aplicado `scrollbar-hide` y `overflow-x-hidden` en contenedores del modal de detalle/edición.
+- /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: se modificará para agregar modo `Editar cliente` independiente al modo `Editar productos`.
+- /workspaces/devcontainers/pedidos-app/app/api/orders/update-customer/route.ts: se creará endpoint para persistir datos de cliente sin tocar items.
+- /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: agregado estado y UI de edición independiente de cliente con botón propio, campos equivalentes a `ContactInfoSection` y guardado a `/api/orders/update-customer`.
+- /workspaces/devcontainers/pedidos-app/app/api/orders/update-customer/route.ts: creado endpoint con auth/permiso por negocio que actualiza `form_data.customer_data`, `form_data.contact`, `fulfillment_type` y `delivery_date`.
+- /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: se ajustará layout para ocultar card "Información" durante edición de cliente.
 
 ## Decisiones tomadas
 - Reutilizar server actions en `app/actions/inventory-catalog.ts` para mantener permisos y revalidación centralizada.
@@ -29,9 +34,10 @@
 - Reutilizar `ProductSelection` y `ContactInfoSection` para evitar duplicar UX y asegurar consistencia de captura de datos.
 - Mover la creación real al backend (`/api/orders/create-quick`) para mantener validaciones y cálculo de totales del lado servidor.
 - Mantener `ContactInfoSection` en modo `full` por defecto para no alterar el flujo público existente; usar `name-only` solo en orden rápida interna.
+- Evitar acoplar cliente y productos: API separada (`update-customer`) para guardar cliente sin recalcular items.
 
 ## Pendientes bloqueantes
-- Ninguno de compilación; pendiente revisar comportamiento visual del modal de edición tras ocultar scrollbars.
+- Ninguno de compilación; queda validación manual funcional en UI.
 
 ## Tipos/interfaces clave
 - app/actions/inventory-catalog.ts: nuevos inputs `updateIngredient`, `deleteIngredient`, `updateConsumable`, `deleteConsumable`.
@@ -42,3 +48,5 @@
 - app/api/orders/create-quick/route.ts: payload con `formId`, `businessId`, `selectedProducts` y `customerData`.
 - components/public-forms/ContactInfoSection.tsx: nuevo modo opcional para relajar validaciones y dejar solo `nombre` como requerido.
 - components/orders/quick-order-dialog.tsx: `QuickOrderDialogProps` y `FormValues` para coordinar steps y envío.
+- components/orders/order-details-dialog.tsx: `CustomerEditDraft` modela los mismos campos principales de `ContactInfoSection` para edición en admin.
+- app/api/orders/update-customer/route.ts: `CustomerDataPayload` admite actualización granular de datos de cliente.

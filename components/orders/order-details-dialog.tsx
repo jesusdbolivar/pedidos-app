@@ -1,5 +1,9 @@
 'use client'
 
+// PASO 6 — Edición independiente de datos del cliente en pedido
+// Depende de: app/api/orders/update-customer/route.ts
+// Es importado por: components/orders/orders-list.tsx
+
 import Image from 'next/image'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -8,6 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Calendar, User, Pencil, Plus, Minus, Trash2, Search, X, Loader2, Save, Motorbike, ChevronDown, ChevronUp } from 'lucide-react'
 import { FormattedDate } from '@/components/ui/formatted-date'
 import { ORDER_STATUS_LABELS } from '@/lib/constants'
@@ -66,6 +72,18 @@ interface EditItem {
   unit_price: number
 }
 
+interface CustomerEditDraft {
+  nombre: string
+  whatsapp: string
+  direccion: string
+  fulfillment_type: 'delivery' | 'pickup' | 'takeaway' | 'dine_in'
+  delivery_date: string
+  forma_de_pago: string
+  contact_enviar_correo: 'Si' | 'No'
+  contact_email: string
+  observaciones: string
+}
+
 let editItemCounter = 0
 function nextEditItemId() {
   return `edit-${++editItemCounter}`
@@ -99,6 +117,19 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
   const [isEditing, setIsEditing] = useState(false)
   const [editItems, setEditItems] = useState<EditItem[]>([])
   const [isSaving, setIsSaving] = useState(false)
+  const [isEditingCustomer, setIsEditingCustomer] = useState(false)
+  const [isSavingCustomer, setIsSavingCustomer] = useState(false)
+  const [customerEdit, setCustomerEdit] = useState<CustomerEditDraft>({
+    nombre: '',
+    whatsapp: '',
+    direccion: '',
+    fulfillment_type: 'takeaway',
+    delivery_date: '',
+    forma_de_pago: '',
+    contact_enviar_correo: 'No',
+    contact_email: '',
+    observaciones: '',
+  })
 
   // Delivery cost state
   const [editNeedsDelivery, setEditNeedsDelivery] = useState(false)
@@ -127,6 +158,19 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
       setEditNeedsDelivery(false)
       setEditDeliveryCost(0)
       setExpandedProductId(null)
+      setIsEditingCustomer(false)
+      setIsSavingCustomer(false)
+      setCustomerEdit({
+        nombre: '',
+        whatsapp: '',
+        direccion: '',
+        fulfillment_type: 'takeaway',
+        delivery_date: '',
+        forma_de_pago: '',
+        contact_enviar_correo: 'No',
+        contact_email: '',
+        observaciones: '',
+      })
     }
   }, [open])
 
@@ -199,6 +243,91 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
     setEditNeedsDelivery(false)
     setEditDeliveryCost(0)
     setExpandedProductId(null)
+  }
+
+  const toDateInputValue = (value: string | null | undefined, dateType: 'date' | 'datetime') => {
+    if (!value) return ''
+    if (dateType === 'date') return value.slice(0, 10)
+    if (value.includes('T')) return value.slice(0, 16)
+    return ''
+  }
+
+  const startCustomerEditing = () => {
+    if (!order) return
+    const data = order.form_data || {}
+    const cData = data.customer_data || {}
+    const dateType = (order.delivery_date_type as 'date' | 'datetime') || 'datetime'
+
+    setCustomerEdit({
+      nombre: String(cData.nombre || cData.name || data.nombre || ''),
+      whatsapp: String(cData.whatsapp || cData.phone || data.whatsapp || ''),
+      direccion: String(cData.contact_direccion || cData.direccion || data.direccion || ''),
+      fulfillment_type: (cData.fulfillment_type || data.fulfillment_type || 'takeaway') as CustomerEditDraft['fulfillment_type'],
+      delivery_date: toDateInputValue(String(cData.delivery_date || order.delivery_date || ''), dateType),
+      forma_de_pago: String(cData.forma_de_pago || cData.payment_method || data.forma_de_pago || data.payment_method || ''),
+      contact_enviar_correo: String(cData.contact_enviar_correo || 'No') === 'Si' ? 'Si' : 'No',
+      contact_email: String(cData.contact_email || ''),
+      observaciones: String(cData.observaciones || data.observaciones || ''),
+    })
+    setIsEditingCustomer(true)
+  }
+
+  const cancelCustomerEditing = () => {
+    setIsEditingCustomer(false)
+  }
+
+  const saveCustomerChanges = async () => {
+    if (!order) return
+    if (!customerEdit.nombre.trim()) {
+      toast.error('El nombre del cliente es obligatorio')
+      return
+    }
+
+    if (customerEdit.contact_enviar_correo === 'Si' && customerEdit.contact_email.trim()) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!emailRegex.test(customerEdit.contact_email.trim())) {
+        toast.error('El correo electrónico no es válido')
+        return
+      }
+    }
+
+    setIsSavingCustomer(true)
+    try {
+      const response = await fetch('/api/orders/update-customer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: order.id,
+          customerData: {
+            nombre: customerEdit.nombre,
+            name: customerEdit.nombre,
+            whatsapp: customerEdit.whatsapp,
+            phone: customerEdit.whatsapp,
+            contact_direccion: customerEdit.fulfillment_type === 'delivery' ? customerEdit.direccion : '',
+            direccion: customerEdit.fulfillment_type === 'delivery' ? customerEdit.direccion : '',
+            contact_requiere_domicilio: customerEdit.fulfillment_type === 'delivery' ? 'Si' : 'No',
+            fulfillment_type: customerEdit.fulfillment_type,
+            delivery_date: customerEdit.delivery_date,
+            forma_de_pago: customerEdit.forma_de_pago,
+            payment_method: customerEdit.forma_de_pago,
+            contact_enviar_correo: customerEdit.contact_enviar_correo,
+            contact_email: customerEdit.contact_enviar_correo === 'Si' ? customerEdit.contact_email : '',
+            observaciones: customerEdit.observaciones,
+          },
+        }),
+      })
+
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.error || 'No se pudo actualizar el cliente')
+
+      toast.success('Datos del cliente actualizados')
+      setIsEditingCustomer(false)
+      onOrderUpdated?.()
+    } catch (error: any) {
+      toast.error(error?.message || 'Error al actualizar cliente')
+    } finally {
+      setIsSavingCustomer(false)
+    }
   }
 
   const updateQuantity = (itemId: string, delta: number) => {
@@ -385,7 +514,8 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
         </DialogHeader>
 
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className={`grid grid-cols-1 gap-4 ${isEditingCustomer ? '' : 'md:grid-cols-2'}`}>
+              {!isEditingCustomer && (
               <Card>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium flex items-center gap-2">
@@ -444,37 +574,142 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                   )}
                 </CardContent>
               </Card>
+              )}
 
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium flex items-center gap-2">
-                    <User className="h-4 w-4" /> Cliente
-                  </CardTitle>
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-sm font-medium flex items-center gap-2">
+                      <User className="h-4 w-4" /> Cliente
+                    </CardTitle>
+                    {!isEditingCustomer ? (
+                      <Button variant="outline" size="sm" onClick={startCustomerEditing}>
+                        <Pencil className="h-4 w-4 mr-1" />
+                        Editar
+                      </Button>
+                    ) : (
+                      <div className="flex gap-2">
+                        <Button variant="ghost" size="sm" onClick={cancelCustomerEditing} disabled={isSavingCustomer}>
+                          <X className="h-4 w-4 mr-1" />
+                          Cancelar
+                        </Button>
+                        <Button size="sm" onClick={saveCustomerChanges} disabled={isSavingCustomer} className="bg-green-600 hover:bg-green-700">
+                          {isSavingCustomer ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
+                          Guardar
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </CardHeader>
                 <CardContent className="text-sm space-y-1">
-                  <div className="font-medium">{deliveryData.name}</div>
-                  <div className="text-muted-foreground">{deliveryData.phone}</div>
-                  <div className="text-sm wrap-break-word whitespace-pre-wrap">{deliveryData.address}</div>
-                  {deliveryData.neighborhood && (
-                      <div className="text-xs text-muted-foreground pt-1 flex items-center gap-1">
-                          <span className="font-semibold">Barrio:</span> {deliveryData.neighborhood}
+                  {!isEditingCustomer ? (
+                    <>
+                      <div className="font-medium">{deliveryData.name}</div>
+                      <div className="text-muted-foreground">{deliveryData.phone}</div>
+                      <div className="text-sm wrap-break-word whitespace-pre-wrap">{deliveryData.address}</div>
+                      {deliveryData.neighborhood && (
+                          <div className="text-xs text-muted-foreground pt-1 flex items-center gap-1">
+                              <span className="font-semibold">Barrio:</span> {deliveryData.neighborhood}
+                          </div>
+                      )}
+                      {deliveryData.address_ref && (
+                          <div className="text-xs text-muted-foreground italic pt-1">
+                              Ref: {deliveryData.address_ref}
+                          </div>
+                      )}
+                      {extraCustomerFields.length > 0 && (
+                          <div className="pt-2 border-t mt-2 space-y-1">
+                              {extraCustomerFields.map(({ key, value }) => (
+                                  <div key={key} className="flex flex-col text-xs">
+                                      <span className="font-semibold capitalize text-muted-foreground">{key.replace(/_/g, ' ')}:</span>
+                                      <span className="wrap-break-word">{String(value)}</span>
+                                  </div>
+                              ))}
+                          </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-muted-foreground">Nombre completo</label>
+                        <Input value={customerEdit.nombre} onChange={(e) => setCustomerEdit((p) => ({ ...p, nombre: e.target.value }))} />
                       </div>
-                  )}
-                  {deliveryData.address_ref && (
-                      <div className="text-xs text-muted-foreground italic pt-1">
-                          Ref: {deliveryData.address_ref}
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-muted-foreground">Número de WhatsApp</label>
+                        <Input value={customerEdit.whatsapp} onChange={(e) => setCustomerEdit((p) => ({ ...p, whatsapp: e.target.value.replace(/\D/g, '') }))} maxLength={10} />
                       </div>
-                  )}
-                  {/* Extra custom fields */}
-                  {extraCustomerFields.length > 0 && (
-                      <div className="pt-2 border-t mt-2 space-y-1">
-                          {extraCustomerFields.map(({ key, value }) => (
-                              <div key={key} className="flex flex-col text-xs">
-                                  <span className="font-semibold capitalize text-muted-foreground">{key.replace(/_/g, ' ')}:</span>
-                                  <span className="wrap-break-word">{String(value)}</span>
-                              </div>
-                          ))}
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-muted-foreground">Fecha y hora de entrega</label>
+                        <Input
+                          type={order.delivery_date_type === 'date' ? 'date' : 'datetime-local'}
+                          value={customerEdit.delivery_date}
+                          onChange={(e) => setCustomerEdit((p) => ({ ...p, delivery_date: e.target.value }))}
+                        />
                       </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-muted-foreground">Tipo de entrega</label>
+                        <Select
+                          value={customerEdit.fulfillment_type}
+                          onValueChange={(value) => setCustomerEdit((p) => ({
+                            ...p,
+                            fulfillment_type: value as CustomerEditDraft['fulfillment_type'],
+                            direccion: value === 'delivery' ? p.direccion : '',
+                          }))}
+                        >
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="delivery">Domicilio</SelectItem>
+                            <SelectItem value="pickup">Recoger</SelectItem>
+                            <SelectItem value="takeaway">Para llevar</SelectItem>
+                            <SelectItem value="dine_in">Comer en local</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {customerEdit.fulfillment_type === 'delivery' && (
+                        <div className="space-y-1.5">
+                          <label className="text-xs text-muted-foreground">Dirección de entrega</label>
+                          <Input value={customerEdit.direccion} onChange={(e) => setCustomerEdit((p) => ({ ...p, direccion: e.target.value }))} />
+                        </div>
+                      )}
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-muted-foreground">Forma de pago</label>
+                        <Select value={customerEdit.forma_de_pago} onValueChange={(value) => setCustomerEdit((p) => ({ ...p, forma_de_pago: value }))}>
+                          <SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Efectivo">Efectivo</SelectItem>
+                            <SelectItem value="Transferencia">Transferencia</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-muted-foreground">¿Desea recibir resumen por correo?</label>
+                        <Select value={customerEdit.contact_enviar_correo} onValueChange={(value) => setCustomerEdit((p) => ({ ...p, contact_enviar_correo: value as 'Si' | 'No', contact_email: value === 'No' ? '' : p.contact_email }))}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="No">No, gracias</SelectItem>
+                            <SelectItem value="Si">Sí, por favor</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {customerEdit.contact_enviar_correo === 'Si' && (
+                        <div className="space-y-1.5">
+                          <label className="text-xs text-muted-foreground">Correo electrónico</label>
+                          <Input type="email" value={customerEdit.contact_email} onChange={(e) => setCustomerEdit((p) => ({ ...p, contact_email: e.target.value }))} />
+                        </div>
+                      )}
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-muted-foreground">Observaciones</label>
+                        <Textarea rows={3} value={customerEdit.observaciones} onChange={(e) => setCustomerEdit((p) => ({ ...p, observaciones: e.target.value }))} />
+                      </div>
+                    </div>
                   )}
                 </CardContent>
               </Card>
