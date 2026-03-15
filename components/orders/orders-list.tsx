@@ -1,9 +1,14 @@
 'use client'
 
+// PASO 6 — Búsqueda en módulo de órdenes
+// Depende de: types/database.ts
+// Es importado por: app/(dashboard)/dashboard/businesses/[businessId]/orders/page.tsx
+
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -41,11 +46,14 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null)
   const [filterForm, setFilterForm] = useState<string>(initialForm || 'all')
   const [filterStatus, setFilterStatus] = useState<string>(initialStatus || 'all')
+  const [searchTerm, setSearchTerm] = useState('')
   const filterFormRef = useRef(filterForm)
   const filterStatusRef = useRef(filterStatus)
+  const searchTermRef = useRef(searchTerm)
 
   useEffect(() => { filterFormRef.current = filterForm }, [filterForm])
   useEffect(() => { filterStatusRef.current = filterStatus }, [filterStatus])
+  useEffect(() => { searchTermRef.current = searchTerm }, [searchTerm])
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const currentPageRef = useRef(currentPage)
@@ -120,11 +128,39 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
 
       const appliedForm = filterFormRef.current
       const appliedStatus = filterStatusRef.current
+      const appliedSearch = searchTermRef.current.trim()
       if (appliedForm !== 'all') {
         query = query.eq('form_template_id', appliedForm)
       }
       if (appliedStatus !== 'all') {
         query = query.eq('status', appliedStatus)
+      }
+      if (appliedSearch) {
+        const safeSearch = appliedSearch.replace(/,/g, ' ').replace(/%/g, '').replace(/\*/g, '').trim()
+        const phoneDigits = safeSearch.replace(/\D/g, '')
+        const orFilters = [
+          `order_number.ilike.%${safeSearch}%`,
+          `form_data->>nombre_completo.ilike.%${safeSearch}%`,
+          `form_data->>nombre.ilike.%${safeSearch}%`,
+          `form_data->>name.ilike.%${safeSearch}%`,
+          `form_data->>whatsapp.ilike.%${safeSearch}%`,
+          `form_data->>contact_whatsapp.ilike.%${safeSearch}%`,
+          `form_data->>telefono.ilike.%${safeSearch}%`,
+          `form_data->customer_data->>contact_whatsapp.ilike.%${safeSearch}%`,
+          `form_data->customer_data->>telefono.ilike.%${safeSearch}%`,
+        ]
+
+        if (phoneDigits) {
+          orFilters.push(
+            `form_data->>whatsapp.ilike.%${phoneDigits}%`,
+            `form_data->>contact_whatsapp.ilike.%${phoneDigits}%`,
+            `form_data->>telefono.ilike.%${phoneDigits}%`,
+            `form_data->customer_data->>contact_whatsapp.ilike.%${phoneDigits}%`,
+            `form_data->customer_data->>telefono.ilike.%${phoneDigits}%`
+          )
+        }
+
+        query = query.or(orFilters.join(','))
       }
 
       const { data, error, count } = await query
@@ -343,7 +379,7 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
   useEffect(() => {
     setCurrentPage(1)
     fetchOrders(1, pageSize)
-  }, [filterForm, filterStatus, pageSize, fetchOrders])
+  }, [filterForm, filterStatus, searchTerm, pageSize, fetchOrders])
 
   // refetch when page changes
   useEffect(() => {
@@ -353,6 +389,12 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
   return (
     <>
       <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mb-4 sm:mb-6">
+        <Input
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Buscar por # orden, nombre o celular"
+          className="w-full sm:w-[320px]"
+        />
         <Select value={filterForm} onValueChange={setFilterForm}>
           <SelectTrigger className="w-full sm:w-[200px]">
             <SelectValue placeholder="Todos los formularios" />
