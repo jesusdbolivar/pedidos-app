@@ -1,3 +1,7 @@
+// PASO 3 — Auth cliente con soporte de login de empleados
+// Depende de: /workspaces/devcontainers/pedidos-app/app/api/auth/employee-login/route.ts
+// Es importado por: /workspaces/devcontainers/pedidos-app/app/(auth)/login/page.tsx
+
 import { createClient as createBrowserClient } from '@/lib/supabase/client'
 
 // ============================================
@@ -85,6 +89,23 @@ export async function signIn(email: string, password: string) {
     }
   }
   return { user: data.user }
+}
+
+export async function signInEmployee(slug: string, username: string, password: string) {
+  const response = await fetch('/api/auth/employee-login', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ slug, username, password }),
+  })
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as { error?: string }
+    throw new Error(payload.error ?? 'No fue posible iniciar sesión como empleado')
+  }
+
+  return response.json()
 }
 
 export async function signOut() {

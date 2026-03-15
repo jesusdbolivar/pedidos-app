@@ -17,6 +17,7 @@ import {
   Settings,
   Boxes,
   Youtube,
+  ShieldCheck,
 } from 'lucide-react'
 import Link from 'next/link'
 import { FormattedDate } from '@/components/ui/formatted-date'
@@ -263,6 +264,20 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
                 <Users className="mr-2 h-4 w-4" />
                 <span className="hidden sm:inline">Ver Clientes</span>
                 <span className="sm:hidden">Clientes</span>
+              </Button>
+            </Link>
+            <Link href={`/dashboard/businesses/${businessId}/employees`}>
+              <Button variant="outline" className="w-full justify-start text-sm md:text-base mt-2">
+                <Users className="mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">Gestionar Empleados</span>
+                <span className="sm:hidden">Empleados</span>
+              </Button>
+            </Link>
+            <Link href={`/dashboard/businesses/${businessId}/roles`}>
+              <Button variant="outline" className="w-full justify-start text-sm md:text-base mt-2">
+                <ShieldCheck className="mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">Gestionar Roles</span>
+                <span className="sm:hidden">Roles</span>
               </Button>
             </Link>
             <Link href={`/dashboard/businesses/${businessId}/inventory`}>

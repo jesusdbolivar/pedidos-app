@@ -5,7 +5,9 @@ import { NextResponse } from 'next/server'
 // Es importado por: components/orders/quick-order-dialog.tsx
 
 import { createClient } from '@/lib/supabase/server'
-import { getCurrentUser, isAdmin } from '@/lib/auth-server'
+import { createServiceClient } from '@/lib/supabase/admin'
+import { requirePermission } from '@/lib/rbac/require-permission'
+import { getBusinessActorContext } from '@/lib/rbac/context'
 
 type FulfillmentType = 'delivery' | 'pickup' | 'takeaway' | 'dine_in'
 
@@ -13,6 +15,7 @@ type QuickOrderPayload = {
   businessId: string
   formId: string
   selectedProducts: Record<string, number>
+  paymentProofUrl?: string | null
   customerData: {
     nombre?: string
     whatsapp?: string
@@ -30,6 +33,12 @@ type QuickOrderPayload = {
     [key: string]: unknown
   }
 }
+
+const ACTOR_TYPE_LABELS = {
+  employee: 'Empleado',
+  owner: 'Owner',
+  super_admin: 'Super Admin',
+} as const
 
 function nowInputDate(): string {
   const d = new Date()
@@ -51,13 +60,17 @@ function nowInputDateTime(): string {
 
 export async function POST(request: Request) {
   try {
-    const { user } = await getCurrentUser()
+    const authClient = await createClient()
+    const {
+      data: { user },
+    } = await authClient.auth.getUser()
+
     if (!user) {
       return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
     }
 
     const payload = (await request.json()) as QuickOrderPayload
-    const { businessId, formId, selectedProducts, customerData } = payload
+    const { businessId, formId, selectedProducts, customerData, paymentProofUrl } = payload
 
     if (!businessId || !formId) {
       return NextResponse.json({ error: 'Datos incompletos' }, { status: 400 })
@@ -73,21 +86,57 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Selecciona al menos un producto' }, { status: 400 })
     }
 
-    const supabase = await createClient()
-    const isCurrentUserAdmin = await isAdmin(user.id)
+    const canCreateOrders = await requirePermission({
+      userId: user.id,
+      businessId,
+      codename: 'orders.crear',
+    })
 
-    let businessQuery = supabase
+    if (!canCreateOrders.authorized) {
+      return NextResponse.json({ error: 'No autorizado para crear pedidos en este negocio' }, { status: 403 })
+    }
+
+    const actorContext = await getBusinessActorContext(user.id, businessId)
+    if (!actorContext) {
+      return NextResponse.json({ error: 'No se pudo resolver el actor de la orden' }, { status: 403 })
+    }
+
+    const supabase = createServiceClient()
+
+    const { data: business, error: businessError } = await supabase
       .from('businesses')
       .select('id, tenant_id')
       .eq('id', businessId)
+      .maybeSingle()
 
-    if (!isCurrentUserAdmin) {
-      businessQuery = businessQuery.eq('tenant_id', user.id)
+    if (businessError || !business) {
+      return NextResponse.json({ error: 'Negocio no encontrado' }, { status: 404 })
     }
 
-    const { data: business, error: businessError } = await businessQuery.single()
-    if (businessError || !business) {
-      return NextResponse.json({ error: 'No autorizado para este negocio' }, { status: 403 })
+    const actorTypeLabel = ACTOR_TYPE_LABELS[actorContext.actorType]
+    let actorLabel = user.email || user.id
+    if (actorContext.actorType === 'employee') {
+      const { data: beRow } = await supabase
+        .from('business_employees')
+        .select('employee:employees!inner(username)')
+        .eq('id', actorContext.businessEmployeeId)
+        .maybeSingle()
+
+      const employee = Array.isArray((beRow as any)?.employee)
+        ? (beRow as any).employee[0]
+        : (beRow as any)?.employee
+
+      actorLabel = employee?.username || user.email || user.id
+    } else if (actorContext.actorType === 'owner') {
+      const { data: tenantRow } = await supabase
+        .from('tenants')
+        .select('name, email')
+        .eq('id', business.tenant_id)
+        .maybeSingle()
+
+      actorLabel = tenantRow?.name || tenantRow?.email || user.email || user.id
+    } else if (actorContext.actorType === 'super_admin') {
+      actorLabel = user.email || `super-admin:${user.id}`
     }
 
     const { data: formTemplate, error: formError } = await supabase
@@ -229,6 +278,15 @@ export async function POST(request: Request) {
         total_amount: total,
         form_data: {
           ...customerData,
+          audit: {
+            created_via: 'quick_order',
+            actor_type: actorContext.actorType,
+            actor_type_label: actorTypeLabel,
+            actor_user_id: user.id,
+            actor_business_employee_id: actorContext.businessEmployeeId,
+            actor_label: actorLabel,
+            created_at: new Date().toISOString(),
+          },
           contact: {
             nombre: customerName,
             whatsapp: customerData.whatsapp || customerData.phone || '',
@@ -244,6 +302,7 @@ export async function POST(request: Request) {
             total,
           },
         },
+        payment_proof_url: paymentProofUrl || null,
         status: 'pending',
       })
       .select('id, order_number')

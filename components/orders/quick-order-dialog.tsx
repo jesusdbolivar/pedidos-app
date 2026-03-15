@@ -21,6 +21,7 @@ type QuickOrderDialogProps = {
   onOpenChange: (open: boolean) => void
   businessId: string
   forms: { id: string; name: string }[]
+  prefetchedForms?: FormTemplate[]
   onOrderCreated: () => void
 }
 
@@ -37,6 +38,10 @@ type ContactCompletePayload = {
 type FormValues = {
   customer_data: Record<string, any>
   observaciones?: string
+}
+
+type UploadResult = {
+  publicUrl: string
 }
 
 function nowInputDate(): string {
@@ -57,7 +62,7 @@ function nowInputDateTime(): string {
   return `${year}-${month}-${day}T${hour}:${minute}`
 }
 
-export function QuickOrderDialog({ open, onOpenChange, businessId, forms, onOrderCreated }: QuickOrderDialogProps) {
+export function QuickOrderDialog({ open, onOpenChange, businessId, forms, prefetchedForms, onOrderCreated }: QuickOrderDialogProps) {
   const supabase = createClient()
 
   const [step, setStep] = useState<'products' | 'contact'>('products')
@@ -65,6 +70,7 @@ export function QuickOrderDialog({ open, onOpenChange, businessId, forms, onOrde
   const [selectedForm, setSelectedForm] = useState<FormTemplate | null>(null)
   const [loadingForm, setLoadingForm] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [paymentProofFile, setPaymentProofFile] = useState<File | null>(null)
 
   const [selectedProducts, setSelectedProducts] = useState<Record<string, number>>({})
   const [allProducts, setAllProducts] = useState<Product[]>([])
@@ -86,6 +92,13 @@ export function QuickOrderDialog({ open, onOpenChange, businessId, forms, onOrde
 
   useEffect(() => {
     if (!open || !selectedFormId) return
+
+    if (prefetchedForms && prefetchedForms.length > 0) {
+      const form = prefetchedForms.find((item) => item.id === selectedFormId && item.business_id === businessId) ?? null
+      setSelectedForm(form)
+      setLoadingForm(false)
+      return
+    }
 
     let active = true
     const loadForm = async () => {
@@ -109,7 +122,7 @@ export function QuickOrderDialog({ open, onOpenChange, businessId, forms, onOrde
 
     loadForm()
     return () => { active = false }
-  }, [open, selectedFormId, businessId, supabase])
+  }, [open, selectedFormId, businessId, supabase, prefetchedForms])
 
   const totals = useMemo(() => {
     let subtotal = 0
@@ -172,9 +185,30 @@ export function QuickOrderDialog({ open, onOpenChange, businessId, forms, onOrde
       setStep('products')
       setSelectedProducts({})
       setAllProducts([])
+      setPaymentProofFile(null)
       reset({ customer_data: {}, observaciones: '' })
     }
     onOpenChange(next)
+  }
+
+  const uploadPaymentProof = async (file: File): Promise<UploadResult> => {
+    const fileExt = file.name.split('.').pop() || 'bin'
+    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`
+    const filePath = `payment-proofs/${businessId}/${fileName}`
+
+    const { error: uploadError } = await supabase.storage
+      .from('payment-proofs')
+      .upload(filePath, file)
+
+    if (uploadError) {
+      throw uploadError
+    }
+
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from('payment-proofs').getPublicUrl(filePath)
+
+    return { publicUrl }
   }
 
   const handleContactComplete = (info: ContactCompletePayload) => {
@@ -223,6 +257,12 @@ export function QuickOrderDialog({ open, onOpenChange, businessId, forms, onOrde
 
     setCreating(true)
     try {
+      let paymentProofUrl: string | null = null
+      if (paymentProofFile) {
+        const uploadResult = await uploadPaymentProof(paymentProofFile)
+        paymentProofUrl = uploadResult.publicUrl
+      }
+
       const response = await fetch('/api/orders/create-quick', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -230,6 +270,7 @@ export function QuickOrderDialog({ open, onOpenChange, businessId, forms, onOrde
           businessId,
           formId: selectedForm.id,
           selectedProducts,
+          paymentProofUrl,
           customerData: {
             ...currentData,
             delivery_date: deliveryDate,
@@ -322,8 +363,8 @@ export function QuickOrderDialog({ open, onOpenChange, businessId, forms, onOrde
               hasCustomFields={false}
               isSubmitting={creating}
               onSubmitDirect={handleCreateOrder}
-              showPaymentProof={false}
-              setPaymentProofFile={() => {}}
+              showPaymentProof={Boolean(selectedForm.show_payment_proof)}
+              setPaymentProofFile={setPaymentProofFile}
               register={register}
               setValue={setValue as any}
               watch={watch as any}

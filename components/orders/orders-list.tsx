@@ -43,6 +43,12 @@ interface OrdersListProps {
   initialStatus?: string
 }
 
+const ACTOR_TYPE_BADGES: Record<string, { label: string; className: string }> = {
+  employee: { label: 'Empleado', className: 'bg-sky-100 text-sky-800' },
+  owner: { label: 'Owner', className: 'bg-amber-100 text-amber-800' },
+  super_admin: { label: 'Super Admin', className: 'bg-fuchsia-100 text-fuchsia-800' },
+}
+
 export function OrdersList({ forms, businessId, initialForm, initialStatus }: OrdersListProps) {
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null)
   const [filterForm, setFilterForm] = useState<string>(initialForm || 'all')
@@ -614,6 +620,23 @@ export function OrdersList({ forms, businessId, initialForm, initialStatus }: Or
                            (<FormattedDate date={order.created_at} formatStr="d MMM, yyyy" />)
                           </span>
                         </p>
+                        {data?.audit?.actor_label ? (
+                          <div className="mt-1 flex items-center gap-2 flex-wrap">
+                            <p className="text-xs text-muted-foreground">
+                              Creada por: <span className="font-medium">{String(data.audit.actor_label)}</span>
+                            </p>
+                            {(() => {
+                              const actorType = String(data?.audit?.actor_type || '')
+                              const actorMeta = ACTOR_TYPE_BADGES[actorType]
+                              if (!actorMeta) return null
+                              return (
+                                <Badge className={`text-[10px] ${actorMeta.className}`}>
+                                  {actorMeta.label}
+                                </Badge>
+                              )
+                            })()}
+                          </div>
+                        ) : null}
                         <div className="text-xs text-muted-foreground space-y-0.5 mt-1">
                           {customerAddress && (
                             <div className="flex items-center gap-1">

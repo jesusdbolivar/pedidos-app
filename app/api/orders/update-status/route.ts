@@ -1,10 +1,20 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { getCurrentUser, isAdmin } from '@/lib/auth-server'
+import { createServiceClient } from '@/lib/supabase/admin'
+import { requirePermission } from '@/lib/rbac/require-permission'
 import { handleStatusChange } from '@/app/actions/inventory'
 
 const STATUS_FLOW = ['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'completed'] as const
-const NEGATIVE_STATUSES = new Set(['cancelled', 'rejected'])
+const NEGATIVE_STATUSES = new Set(['cancelled'])
+const ALLOWED_STATUSES = new Set([
+  'pending',
+  'confirmed',
+  'preparing',
+  'ready',
+  'delivered',
+  'completed',
+  'cancelled',
+])
 
 function statusRank(status: string | undefined | null): number {
   if (!status) return -1
@@ -187,7 +197,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing parameters' }, { status: 400 })
     }
 
-    const supabase = await createClient()
+    if (!ALLOWED_STATUSES.has(status)) {
+      return NextResponse.json({ error: 'Estado de pedido no valido' }, { status: 400 })
+    }
+
+    const authClient = await createClient()
+    const {
+      data: { user },
+    } = await authClient.auth.getUser()
+
+    if (!user) {
+      return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+    }
+
+    const supabase = createServiceClient()
 
     // Load order with nested form_template -> business (tenant_id)
     // Also include form_template_id to allow fallback queries if nested relation is missing
@@ -231,30 +254,18 @@ export async function POST(req: Request) {
       }
     }
 
-    const { user, tenant } = await getCurrentUser()
-    if (!tenant || !user) {
-      return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+    if (!business) {
+      return NextResponse.json({ error: 'Pedido sin negocio asociado' }, { status: 400 })
     }
 
-    // Allow superadmins to update any order
-    const superAdmin = await isAdmin(user.id)
-    if (!business || (!superAdmin && tenant.id !== business.tenant_id)) {
-      const wantsDebug = req.headers.get('x-debug') === '1'
-      if (wantsDebug || process.env.NODE_ENV !== 'production') {
-        return NextResponse.json(
-          {
-            error: 'Forbidden',
-            debug: {
-              userId: user.id,
-              tenantId: tenant.id,
-              businessTenantId: business?.tenant_id ?? null,
-            },
-          },
-          { status: 403 }
-        )
-      }
+    const canEditStatus = await requirePermission({
+      userId: user.id,
+      businessId: business.id,
+      codename: 'orders.editar_estado',
+    })
 
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    if (!canEditStatus.authorized) {
+      return NextResponse.json({ error: 'No autorizado para actualizar estado de pedidos' }, { status: 403 })
     }
 
     // Pre-chequeo de faltantes para bloqueo no obstructivo antes de deducir inventario.

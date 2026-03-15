@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -354,6 +355,9 @@ export function AdminTenantsList({ tenants, authUsersMap = {}, adminUserIds = []
                 </div>
               </div>
               <div className="flex gap-2 items-center shrink-0">
+                <Button asChild variant="secondary" size="sm">
+                  <Link href={`/dashboard/admin/tenants/${tenant.id}/account`}>Ver detalle</Link>
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"

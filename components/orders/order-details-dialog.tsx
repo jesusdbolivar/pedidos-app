@@ -842,9 +842,9 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                                                               )}
                                                               <div className="text-sm">
                                                                   <p className="font-medium">{product.name}</p>
-                                                                  {!hasVariants && (
-                                                                      <p className="text-xs text-muted-foreground">${getProductPrice(product).toLocaleString('es-CO')}</p>
-                                                                  )}
+                                                                  <p className="text-xs text-muted-foreground">
+                                                                  Base: ${getProductPrice(product).toLocaleString('es-CO')}
+                                                                  </p>
                                                               </div>
                                                           </div>
                                                           {hasVariants ? (
@@ -859,6 +859,19 @@ export function OrderDetailsDialog({ order, open, onOpenChange, businessId, onOr
                                                       {/* Variants list */}
                                                       {hasVariants && isExpanded && (
                                                           <div className="bg-muted/30 px-3 py-1 space-y-1">
+                                                            <div
+                                                              className="flex items-center justify-between pl-10 pr-2 py-1.5 hover:bg-muted/50 rounded text-sm group cursor-pointer"
+                                                              onClick={() => addProductToOrder(product, null)}
+                                                            >
+                                                              <div className="flex items-center gap-2">
+                                                                <span>{product.name}</span>
+                                                                <Badge variant="outline" className="text-[10px] h-4 px-1.5">Base</Badge>
+                                                              </div>
+                                                              <div className="flex items-center gap-2">
+                                                               <span className="text-xs text-muted-foreground">${getProductPrice(product).toLocaleString('es-CO')}</span>
+                                                               <Plus className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                                              </div>
+                                                            </div>
                                                               {product.variants!.map(variant => (
                                                                   <div key={variant.id} className="flex items-center justify-between pl-10 pr-2 py-1.5 hover:bg-muted/50 rounded text-sm group cursor-pointer" onClick={() => addProductToOrder(product, variant)}>
                                                                       <span>{variant.name}</span>

@@ -48,7 +48,7 @@ interface InsufficientStockDetail {
 }
 
 const STATUS_FLOW = ['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'completed'] as const;
-const NEGATIVE_STATUSES = new Set(['cancelled', 'rejected']);
+const NEGATIVE_STATUSES = new Set(['cancelled']);
 
 // Resolve ingredient rows, respecting variant overrides.
 function resolveIngredientRows(rows: ProductIngredientRow[], variantId: string | null): ProductIngredientRow[] {

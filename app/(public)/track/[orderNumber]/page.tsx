@@ -99,8 +99,53 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
   }
 
   const formData = order.form_data as any
+  const customerData = formData?.customer_data || {}
+  const contactData = formData?.contact || {}
   const business = order.form_template?.business
   const deliveryDate = new Date(order.delivery_date)
+
+  const resolvedAddress =
+    customerData?.contact_direccion ||
+    customerData?.direccion ||
+    contactData?.direccion ||
+    formData?.contact_direccion ||
+    formData?.direccion ||
+    ''
+
+  const resolvedName =
+    customerData?.nombre ||
+    customerData?.name ||
+    contactData?.nombre ||
+    formData?.nombre ||
+    formData?.nombre_completo ||
+    ''
+
+  const resolvedWhatsapp =
+    customerData?.whatsapp ||
+    customerData?.phone ||
+    contactData?.whatsapp ||
+    formData?.whatsapp ||
+    formData?.contact_whatsapp ||
+    ''
+
+  const resolvedEmail =
+    customerData?.contact_email ||
+    formData?.email ||
+    formData?.contact_email ||
+    ''
+
+  const resolvedPaymentMethod =
+    customerData?.forma_de_pago ||
+    customerData?.payment_method ||
+    formData?.forma_de_pago ||
+    formData?.payment_method ||
+    formData?.contact_forma_de_pago ||
+    ''
+
+  const resolvedNotes =
+    customerData?.observaciones ||
+    formData?.observaciones ||
+    ''
 
   // Check ownership: only the tenant who owns the business can manage status
   const { tenant } = await getCurrentUser()
@@ -255,14 +300,14 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
                   </p>
                 )}
               </div>
-              {(formData?.direccion || formData?.contact_direccion) && (
+              {resolvedAddress && (
                 <div>
                   <p className="text-sm text-gray-500 uppercase tracking-wide mb-1 flex items-center gap-1">
                     <MapPin className="w-3 h-3" />
                     Dirección
                   </p>
                   <p className="font-medium text-gray-900">
-                    {formData.direccion || formData.contact_direccion}
+                    {resolvedAddress}
                   </p>
                 </div>
               )}
@@ -277,46 +322,46 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {(formData?.nombre || formData?.nombre_completo) && (
+              {resolvedName && (
                 <div>
                   <p className="text-sm text-gray-500 uppercase tracking-wide mb-1">
                     Nombre
                   </p>
                   <p className="font-medium text-gray-900">
-                    {formData.nombre || formData.nombre_completo}
+                    {resolvedName}
                   </p>
                 </div>
               )}
-              {(formData?.whatsapp || formData?.contact_whatsapp) && (
+              {resolvedWhatsapp && (
                 <div>
                   <p className="text-sm text-gray-500 uppercase tracking-wide mb-1 flex items-center gap-1">
                     <Phone className="w-3 h-3" />
                     WhatsApp
                   </p>
                   <p className="font-medium text-gray-900">
-                    {formData.whatsapp || formData.contact_whatsapp}
+                    {resolvedWhatsapp}
                   </p>
                 </div>
               )}
-              {(formData?.email || formData?.contact_email) && (
+              {resolvedEmail && (
                 <div>
                   <p className="text-sm text-gray-500 uppercase tracking-wide mb-1 flex items-center gap-1">
                     <Mail className="w-3 h-3" />
                     Email
                   </p>
                   <p className="font-medium text-gray-900">
-                    {formData.email || formData.contact_email}
+                    {resolvedEmail}
                   </p>
                 </div>
               )}
-              {(formData?.forma_de_pago || formData?.customer_data?.forma_de_pago || formData?.contact_forma_de_pago) && (
+              {resolvedPaymentMethod && (
                 <div>
                   <p className="text-sm text-gray-500 uppercase tracking-wide mb-1 flex items-center gap-1">
                     <CreditCard className="w-3 h-3" />
                     Forma de pago
                   </p>
                   <p className="font-medium text-gray-900">
-                    {formData.forma_de_pago || formData.customer_data?.forma_de_pago || formData.contact_forma_de_pago}
+                    {resolvedPaymentMethod}
                   </p>
                 </div>
               )}
@@ -324,7 +369,7 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
           </Card>
         </div>
 
-        {formData?.observaciones && (
+        {resolvedNotes && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -335,7 +380,7 @@ export default async function TrackOrderDetailsPage({ params }: PageProps) {
             <CardContent>
               <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded max-h-48 overflow-auto">
                 <p className="text-yellow-800 whitespace-pre-line break-words">
-                  {formData.observaciones}
+                  {resolvedNotes}
                 </p>
               </div>
             </CardContent>

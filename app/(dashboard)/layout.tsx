@@ -1,5 +1,10 @@
+// PASO 2 — Layout tenant redirige empleados al flujo dedicado
+// Depende de: /workspaces/devcontainers/pedidos-app/lib/supabase/server.ts
+// Es importado por: /workspaces/devcontainers/pedidos-app/app/(dashboard)/**
+
 import { redirect } from 'next/navigation'
 import { getUser } from '@/lib/auth-server'
+import { createClient } from '@/lib/supabase/server'
 import { DashboardNav } from '@/components/layout/dashboard-nav'
 import { DonationBanner } from '@/components/layout/donation-banner'
 import { Footer } from '@/components/layout/footer'
@@ -13,6 +18,27 @@ export default async function DashboardLayout({
 
   if (!user) {
     redirect('/login')
+  }
+
+  const supabase = await createClient()
+  const { data: employeeUser } = await supabase
+    .from('employees')
+    .select('id')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  if (employeeUser) {
+    redirect('/employee')
+  }
+
+  const { data: tenant } = await supabase
+    .from('tenants')
+    .select('id')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  if (!tenant) {
+    redirect('/employee')
   }
 
   return (

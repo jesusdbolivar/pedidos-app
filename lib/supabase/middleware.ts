@@ -1,12 +1,18 @@
-// PASO 0.3 — Middleware de sesión con protección de rutas
+// PASO 3 — Middleware de sesión para owner/employee con negocio activo
 // Depende de: @supabase/ssr
-// Es importado por: middleware.ts (raíz)
+// Es importado por: /workspaces/devcontainers/pedidos-app/middleware.ts
 
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 // Rutas de autenticación (solo para usuarios NO logueados)
 const AUTH_ROUTES = ['/login', '/register', '/forgot-password']
+const ACTIVE_BUSINESS_COOKIE = 'active_business_id'
+
+function extractBusinessIdFromPath(pathname: string): string | null {
+  const match = pathname.match(/^\/dashboard\/businesses\/([^/]+)/)
+  return match?.[1] ?? null
+}
 
 export async function updateSession(request: NextRequest) {
   const supabaseResponse = NextResponse.next({
@@ -53,12 +59,26 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse
   }
 
+  const { data: employeeUser } = await supabase
+    .from('employees')
+    .select('id, status')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  const isActiveEmployee = Boolean(employeeUser && employeeUser.status === 'active')
+
   // --- Usuarios autenticados ---
 
   // Redirigir fuera de rutas de auth (ya están logueados)
   if (AUTH_ROUTES.some(route => pathname === route || pathname.startsWith(route + '/'))) {
     const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
+    url.pathname = isActiveEmployee ? '/employee' : '/dashboard'
+    return NextResponse.redirect(url)
+  }
+
+  if (pathname.startsWith('/dashboard') && isActiveEmployee) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/employee'
     return NextResponse.redirect(url)
   }
 
@@ -83,13 +103,66 @@ export async function updateSession(request: NextRequest) {
       .from('tenants')
       .select('status')
       .eq('id', user.id)
-      .single()
+      .maybeSingle()
 
     if (tenant && tenant.status !== 'active') {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
       url.searchParams.set('error', 'suspended')
       return NextResponse.redirect(url)
+    }
+
+    if (!tenant && !isActiveEmployee) {
+      if (!employeeUser || employeeUser.status !== 'active') {
+        const url = request.nextUrl.clone()
+        url.pathname = '/login'
+        url.searchParams.set('error', 'forbidden')
+        return NextResponse.redirect(url)
+      }
+    }
+
+    const pathBusinessId = extractBusinessIdFromPath(pathname)
+    const cookieBusinessId = request.cookies.get(ACTIVE_BUSINESS_COOKIE)?.value ?? null
+    const candidateBusinessId = pathBusinessId ?? cookieBusinessId
+
+    if (candidateBusinessId) {
+      const { data: business } = await supabase
+        .from('businesses')
+        .select('id, tenant_id')
+        .eq('id', candidateBusinessId)
+        .maybeSingle()
+
+      if (business) {
+        const isOwner = business.tenant_id === user.id
+
+        if (isOwner) {
+          supabaseResponse.cookies.set(ACTIVE_BUSINESS_COOKIE, business.id, {
+            httpOnly: true,
+            sameSite: 'lax',
+            secure: process.env.NODE_ENV === 'production',
+            path: '/',
+            maxAge: 60 * 60 * 24 * 30,
+          })
+        } else {
+          const { data: employeeLink } = await supabase
+            .from('business_employees')
+            .select('id')
+            .eq('business_id', business.id)
+            .eq('employee_id', user.id)
+            .eq('status', 'active')
+            .maybeSingle()
+
+          if (employeeLink) {
+            supabaseResponse.cookies.set(ACTIVE_BUSINESS_COOKIE, business.id, {
+              httpOnly: true,
+              sameSite: 'lax',
+              secure: process.env.NODE_ENV === 'production',
+              path: '/',
+              maxAge: 60 * 60 * 24 * 30,
+            })
+          }
+        }
+      }
     }
   }
 

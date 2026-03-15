@@ -1,52 +1,163 @@
+<!-- PASO 5 — Cierre implementación RBAC/empleados
+Depende de: /workspaces/devcontainers/pedidos-app/supabase/migrations/20260315090000_employees_rbac_multi_tenant.sql
+Es importado por: /workspaces/devcontainers/pedidos-app (continuidad de sesión)
+-->
+
 ## Estado actual
-- Paso terminado: edición de cliente independiente funcional.
-- Siguiente paso exacto: al activar edición de cliente, ocultar card "Información" para maximizar espacio del formulario.
+- Paso terminado: la vista de pedidos de empleado ya muestra tarjeta rica equivalente a la vista principal (link de tracking, badges de pago/entrega/estado/formulario, conteo de productos, total, datos de cliente, WhatsApp, comprobante y selector de estado por permiso).
+- Siguiente paso exacto: aplicar la nueva migración en la base de datos activa y validar guardado de edición de pedido con producto base + variantes.
 
 ## Archivos creados/modificados
-- /workspaces/devcontainers/pedidos-app/app/actions/inventory-catalog.ts: se ampliará con update/delete para ingredientes y consumibles.
-- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: se ampliará UI con diálogos de edición y confirmación de eliminación.
-- /workspaces/devcontainers/pedidos-app/app/actions/inventory-catalog.ts: agregadas `updateIngredient`, `deleteIngredient`, `updateConsumable`, `deleteConsumable` con `revalidatePath`.
-- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: agregados `EditNameDialog` y `DeleteConfirmDialog`, estados/handlers y opciones en menú para editar/eliminar en ingredientes e insumos.
-- /workspaces/devcontainers/pedidos-app/components/inventory/inventory-dashboard-client.tsx: `EditNameDialog` extendido con selector opcional de tipo de unidad para ingredientes y guardado por `unitTypeId` seleccionado.
-- /workspaces/devcontainers/pedidos-app/components/orders/orders-list.tsx: agregado campo de búsqueda y filtros en consulta Supabase por `order_number` y claves de `form_data` para nombre/celular.
-- /workspaces/devcontainers/pedidos-app/components/orders/orders-list.tsx: se extenderá con botón y flujo de creación rápida.
-- /workspaces/devcontainers/pedidos-app/components/orders/quick-order-dialog.tsx: se creará diálogo de orden rápida reutilizando selección de productos y datos de contacto.
-- /workspaces/devcontainers/pedidos-app/app/api/orders/create-quick/route.ts: se creará endpoint seguro para persistir orden rápida (orders + order_items).
-- /workspaces/devcontainers/pedidos-app/components/public-forms/ContactInfoSection.tsx: se ajustará para modo de validación "solo nombre requerido" sin romper flujo público.
-- /workspaces/devcontainers/pedidos-app/components/orders/quick-order-dialog.tsx: creado diálogo con pasos productos/contacto, integración de `ProductSelection` y `ContactInfoSection`, y submit a API interna.
-- /workspaces/devcontainers/pedidos-app/app/api/orders/create-quick/route.ts: creado endpoint con auth, validación de pertenencia del negocio, cálculo de precios y creación transaccional defensiva (`orders` + `order_items`).
-- /workspaces/devcontainers/pedidos-app/components/orders/orders-list.tsx: agregado botón "Nueva orden rápida" e integración del diálogo.
-- /workspaces/devcontainers/pedidos-app/components/public-forms/ContactInfoSection.tsx: agregado prop `requiredMode` (`full` | `name-only`) para relajar validaciones y dejar obligatorio solo nombre en flujo interno.
-- /workspaces/devcontainers/pedidos-app/components/orders/quick-order-dialog.tsx: agregada validación `validateVariantSelections` antes de avanzar y antes de crear pedido.
-- /workspaces/devcontainers/pedidos-app/app/api/orders/create-quick/route.ts: agregada validación previa en servidor para bloquear productos con variantes activas sin `variant_id`.
-- /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: se ajustará overflow para no mostrar scrollbars durante edición.
-- /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: aplicado `scrollbar-hide` y `overflow-x-hidden` en contenedores del modal de detalle/edición.
-- /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: se modificará para agregar modo `Editar cliente` independiente al modo `Editar productos`.
-- /workspaces/devcontainers/pedidos-app/app/api/orders/update-customer/route.ts: se creará endpoint para persistir datos de cliente sin tocar items.
-- /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: agregado estado y UI de edición independiente de cliente con botón propio, campos equivalentes a `ContactInfoSection` y guardado a `/api/orders/update-customer`.
-- /workspaces/devcontainers/pedidos-app/app/api/orders/update-customer/route.ts: creado endpoint con auth/permiso por negocio que actualiza `form_data.customer_data`, `form_data.contact`, `fulfillment_type` y `delivery_date`.
-- /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: se ajustará layout para ocultar card "Información" durante edición de cliente.
+- /workspaces/devcontainers/pedidos-app/memoria resumen de la sesion.md: reiniciado para reflejar el plan actual de empleados + RBAC.
+- /workspaces/devcontainers/pedidos-app/supabase/migrations/20260315090000_employees_rbac_multi_tenant.sql: crea tablas de empleados/RBAC, funciones SQL de permisos/login, trigger de invalidación por suspensión y políticas RLS completas.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/types.ts: define `PermissionContext`, `PermissionResult` y tipos de actor RBAC.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/context.ts: resuelve contexto owner/employee por negocio y cookie `active_business_id`.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/permissions.ts: implementación memoizada `getEmployeePermissions()` vía RPC SQL.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/require-permission.ts: guard central `requirePermission()` para APIs/Server Actions.
+- /workspaces/devcontainers/pedidos-app/app/api/auth/employee-login/route.ts: endpoint backend para login de empleado por `slug + username + password` con email determinista.
+- /workspaces/devcontainers/pedidos-app/lib/validations/auth.ts: nuevo esquema `employeeLoginSchema` para formulario de empleado.
+- /workspaces/devcontainers/pedidos-app/lib/auth.ts: nuevo método `signInEmployee()` que consume API de login de empleado.
+- /workspaces/devcontainers/pedidos-app/app/(auth)/login/page.tsx: UI dual para login de cuenta principal o empleado.
+- /workspaces/devcontainers/pedidos-app/lib/supabase/middleware.ts: detección owner/employee y persistencia de `active_business_id` en cookie HttpOnly.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/api.ts: helper para obtener usuario de sesión y verificar permiso por negocio.
+- /workspaces/devcontainers/pedidos-app/app/api/auth/my-permissions/route.ts: endpoint para devolver permisos efectivos por negocio activo.
+- /workspaces/devcontainers/pedidos-app/app/api/employees/route.ts: listar y crear empleados con usuario auth interno y email determinista.
+- /workspaces/devcontainers/pedidos-app/app/api/employees/[employeeId]/route.ts: editar empleado, desvincular de negocio y borrado global condicional.
+- /workspaces/devcontainers/pedidos-app/app/api/employees/assign-business/route.ts: heredar empleado a otro negocio del mismo tenant.
+- /workspaces/devcontainers/pedidos-app/app/api/roles/route.ts: listar y crear roles con permisos.
+- /workspaces/devcontainers/pedidos-app/app/api/roles/[roleId]/route.ts: editar/eliminar roles.
+- /workspaces/devcontainers/pedidos-app/app/api/roles/assign/route.ts: asignar roles al empleado por negocio.
+- /workspaces/devcontainers/pedidos-app/app/api/permissions/route.ts: endpoint para catálogo de permisos agrupable por módulo.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/context.ts: se modificará para resolver actor `super_admin | owner | employee` en una sola ruta memoizada.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/require-permission.ts: se modificará para bypass inmediato de `super_admin` y `owner`.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/permissions.ts: se ajustará para alinearse con nueva resolución de actor.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/types.ts: se ajustará `ActorType` para incluir `super_admin`.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/types.ts: `ActorType` actualizado a `super_admin | owner | employee`.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/context.ts: agrega detección de `admin_users.is_super_admin` antes de owner/employee en función memoizada por request.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/permissions.ts: agrega `getAllPermissionCodenames()` memoizado para catálogo global de permisos.
+- /workspaces/devcontainers/pedidos-app/lib/rbac/require-permission.ts: bypass inmediato para `super_admin` y `owner`; evaluación RBAC solo para `employee`.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/layout.tsx: se creará layout base para rutas de empleado autenticado.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/page.tsx: se creará selector/redirect de negocios activos para empleado.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/layout.tsx: se creará layout operativo por negocio para empleado.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/page.tsx: se creará vista principal con estado "Sin acceso" cuando no haya permisos.
+- /workspaces/devcontainers/pedidos-app/components/employee/employee-business-selector.tsx: se creará selector client para cambiar negocio activo.
+- /workspaces/devcontainers/pedidos-app/components/employee/employee-dashboard-nav.tsx: se creará menú dinámico consultando `/api/auth/my-permissions`.
+- /workspaces/devcontainers/pedidos-app/app/api/auth/set-active-business/route.ts: se creará endpoint para fijar cookie HttpOnly de negocio activo validando acceso.
+- /workspaces/devcontainers/pedidos-app/app/(auth)/login/page.tsx: se ajustará redirect de login empleado hacia `/employee`.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/layout.tsx: se ajustará para redirigir empleados al flujo `/employee`.
+- /workspaces/devcontainers/pedidos-app/app/api/auth/set-active-business/route.ts: endpoint para fijar `active_business_id` validando acceso con contexto RBAC.
+- /workspaces/devcontainers/pedidos-app/components/employee/employee-business-selector.tsx: selector client de negocio que fija cookie y redirige a dashboard operativo empleado.
+- /workspaces/devcontainers/pedidos-app/components/employee/employee-dashboard-nav.tsx: navegación dinámica que consume `/api/auth/my-permissions` y muestra solo módulos `.ver`.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/layout.tsx: layout base de rutas para usuario empleado autenticado.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/page.tsx: entrada empleado con listado de negocios activos y redirección automática si solo tiene uno.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/layout.tsx: layout operativo por negocio con validación de actor empleado y redirección owner/super_admin a `/dashboard`.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/page.tsx: pantalla principal con mensaje "Sin acceso" si no existen permisos efectivos.
+- /workspaces/devcontainers/pedidos-app/app/(auth)/login/page.tsx: login empleado ahora redirige a `/employee`.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/layout.tsx: redirección automática de usuarios no-tenant hacia flujo `/employee`.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/orders/page.tsx: se creará vista operativa mínima con gate por permiso.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/products/page.tsx: se creará vista operativa mínima con gate por permiso.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/inventory/page.tsx: se creará vista operativa mínima con gate por permiso.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/customers/page.tsx: se creará vista operativa mínima con gate por permiso.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/employees/page.tsx: se creará vista operativa mínima con gate por permiso explícito.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/roles/page.tsx: se creará vista operativa mínima con gate por permiso explícito.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/orders/page.tsx: vista operativa mínima de pedidos con gate `business.ver`.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/products/page.tsx: vista operativa mínima de productos con gate `inventory.ver`.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/inventory/page.tsx: vista operativa mínima de inventario con gate `inventory.ver`.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/customers/page.tsx: vista operativa mínima de clientes con gate `business.ver`.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/employees/page.tsx: vista operativa mínima de empleados con gate `employees.ver`.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/roles/page.tsx: vista operativa mínima de roles con gate `roles.ver`.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/employees/actions.ts: Server Actions con Zod y `requirePermission` como primer paso para crear/heredar/editar/asignar roles/overrides/desvincular/eliminar.
+- /workspaces/devcontainers/pedidos-app/components/employees/business-employees-manager.tsx: interfaz de listado y modales para creación, herencia y panel de roles/permisos por empleado.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/employees/page.tsx: página tenant de gestión de empleados por negocio con datos agregados (roles y overrides).
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/page.tsx: agregado acceso rápido a sección de empleados del negocio.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/admin/tenants/[tenantId]/layout.tsx: se creará layout de detalle de tenant con tabs de navegación.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/admin/tenants/[tenantId]/page.tsx: se creará redirect interno hacia tab `account`.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/admin/tenants/[tenantId]/account/page.tsx: se creará tab "Cuenta y Permisos" del tenant.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/admin/tenants/[tenantId]/employees/page.tsx: se creará tab "Empleados por Negocio" con selector/acordeón de negocios.
+- /workspaces/devcontainers/pedidos-app/components/admin/tenant-account-summary.tsx: se creará resumen de cuenta y permisos del tenant.
+- /workspaces/devcontainers/pedidos-app/components/admin/tenant-employees-by-business.tsx: se creará gestor de empleados por negocio en contexto super admin (sin creación de empleados).
+- /workspaces/devcontainers/pedidos-app/components/admin/admin-tenants-list.tsx: se modificará para agregar acceso al detalle de tenant.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/roles/actions.ts: nuevas Server Actions para crear/editar/eliminar roles con validación Zod y `requirePermission` (`roles.crear|editar|eliminar`).
+- /workspaces/devcontainers/pedidos-app/components/roles/business-roles-manager.tsx: nueva UI de gestión de roles con formularios de alcance (tenant/negocio), selección de permisos y diálogos de edición/eliminación.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/roles/page.tsx: nueva página tenant de roles por negocio con carga de roles + catálogo de permisos.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/page.tsx: agregado acceso rápido "Gestionar Roles" al detalle del negocio.
+- /workspaces/devcontainers/pedidos-app/components/admin/tenant-roles-by-business.tsx: nuevo contenedor super admin con selector de negocio que reutiliza `BusinessRolesManager`.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/admin/tenants/[tenantId]/roles/page.tsx: nueva pestaña de roles por negocio para super admin.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/admin/tenants/[tenantId]/layout.tsx: agregado tab de navegación `Roles por Negocio`.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/roles/actions.ts: se corrigió para autorizar antes del parse completo y bloquear eliminación cuando existen empleados activos asignados al rol.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/roles/page.tsx: se agregó agregación de uso activo por rol (conteo y negocios).
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/admin/tenants/[tenantId]/roles/page.tsx: se agregó agregación de uso activo por rol para contexto super admin.
+- /workspaces/devcontainers/pedidos-app/components/roles/business-roles-manager.tsx: se agregaron indicadores de asignación activa, aviso de impacto en edición y bloqueo visual de eliminación con mensaje descriptivo.
+- /workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/roles/page.tsx: nuevo índice de roles desde navegación principal del tenant.
+- /workspaces/devcontainers/pedidos-app/components/layout/dashboard-nav.tsx: nuevo acceso principal `Roles` hacia `/dashboard/roles`.
+- /workspaces/devcontainers/pedidos-app/app/api/auth/my-permissions/route.ts: bypass explícito para `super_admin` y `owner` devolviendo catálogo completo de permisos.
+- /workspaces/devcontainers/pedidos-app/docs/qa/rbac-roles-fase5-checklist.md: checklist QA funcional de FASE 5 con pasos tenant/super admin y criterios de aceptación.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/orders/page.tsx: ampliado select server-side de pedidos para incluir `delivery_date`, `delivery_date_type`, comprobantes, `form_data`, `order_items(quantity)` y template WhatsApp.
+- /workspaces/devcontainers/pedidos-app/components/orders/employee-orders-list.tsx: convertido de lista simple a tarjeta rica de pedidos con links, badges, métricas, bloque de cliente/dirección/observaciones, acciones rápidas (pago, delivery, WhatsApp, comprobante) y edición de estado condicionada por permiso.
+- /workspaces/devcontainers/pedidos-app/components/orders/employee-orders-list.tsx: se ajustará para agregar acción explícita de recarga de listado de pedidos con estado de carga.
+- /workspaces/devcontainers/pedidos-app/components/orders/employee-orders-list.tsx: agregado botón `Actualizar listado` (en estado vacío y con datos) usando `router.refresh()` y estado visual `Actualizando...`.
+- /workspaces/devcontainers/pedidos-app/app/api/employee/orders/route.ts: se creará endpoint GET paginado/filtrable para pedidos de empleado con control RBAC `orders.ver`.
+- /workspaces/devcontainers/pedidos-app/components/orders/employee-orders-list.tsx: se migrará de lista estática a carga asíncrona por página con búsqueda, filtros y paginación reutilizando `Pagination`.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/orders/page.tsx: se ajustará para delegar la consulta paginada al componente cliente, enviando formularios y permisos.
+- /workspaces/devcontainers/pedidos-app/app/api/employee/orders/route.ts: creado endpoint GET con búsqueda por orden/nombre/celular, filtros por formulario/estado, paginación asíncrona (`page`, `pageSize`) y autorización RBAC `orders.ver`.
+- /workspaces/devcontainers/pedidos-app/components/orders/employee-orders-list.tsx: actualizado a consumo asíncrono del endpoint con caja de búsqueda, filtros, botón de recarga, paginación por página y actualización local de estado tras cambios.
+- /workspaces/devcontainers/pedidos-app/components/orders/employee-orders-list.tsx: se ajustará para usar debounce en el término de búsqueda antes de consultar `/api/employee/orders`.
+- /workspaces/devcontainers/pedidos-app/components/orders/employee-orders-list.tsx: debounce implementado (300ms) sobre el término de búsqueda antes de consultar `/api/employee/orders`, evitando consultas por cada tecla.
+- /workspaces/devcontainers/pedidos-app/app/api/orders/create-quick/route.ts: se ajustará para guardar metadata del creador (`actor_type`, `user_id`, `business_employee_id`, identificador legible) dentro de `form_data.audit`.
+- /workspaces/devcontainers/pedidos-app/components/orders/employee-orders-list.tsx: se ajustará para mostrar en tarjeta el autor de la orden cuando exista metadata de auditoría.
+- /workspaces/devcontainers/pedidos-app/app/api/orders/create-quick/route.ts: guarda metadata de auditoría en `form_data.audit` para órdenes rápidas (`created_via`, `actor_type`, `actor_user_id`, `actor_business_employee_id`, `actor_label`, `created_at`) resolviendo actor RBAC.
+- /workspaces/devcontainers/pedidos-app/components/orders/employee-orders-list.tsx: muestra `Creada por: <actor_label>` en tarjeta cuando existe metadata de auditoría.
+- /workspaces/devcontainers/pedidos-app/components/orders/employee-orders-list.tsx: se ajustará para mostrar badge de tipo de actor junto a `Creada por`.
+- /workspaces/devcontainers/pedidos-app/components/orders/orders-list.tsx: se ajustará para mostrar `Creada por` + badge de actor también en la vista principal de pedidos.
+- /workspaces/devcontainers/pedidos-app/app/api/orders/create-quick/route.ts: mejorada resolución de `actor_label` por tipo de actor (empleado=username, owner=tenant.name/email, super_admin=email) y agregado `actor_type_label` en `form_data.audit`.
+- /workspaces/devcontainers/pedidos-app/components/orders/employee-orders-list.tsx: ahora muestra `Creada por` + badge de actor (`Empleado`/`Owner`/`Super Admin`) en la tarjeta.
+- /workspaces/devcontainers/pedidos-app/components/orders/orders-list.tsx: ahora muestra `Creada por` + badge de actor también en la vista principal de pedidos.
+- /workspaces/devcontainers/pedidos-app/components/orders/quick-order-dialog.tsx: se ajustará para permitir seleccionar y subir comprobante en flujo de orden rápida.
+- /workspaces/devcontainers/pedidos-app/app/api/orders/create-quick/route.ts: se ajustará para aceptar y guardar `paymentProofUrl` en `payment_proof_url`.
+- /workspaces/devcontainers/pedidos-app/components/orders/quick-order-dialog.tsx: habilitado `showPaymentProof` según formulario, captura de archivo, subida al bucket `payment-proofs` y envío de `paymentProofUrl` al crear orden rápida.
+- /workspaces/devcontainers/pedidos-app/app/api/orders/create-quick/route.ts: ahora acepta `paymentProofUrl` opcional y persiste en `orders.payment_proof_url`.
+- /workspaces/devcontainers/pedidos-app/app/(public)/track/[orderNumber]/page.tsx: se ajustará para resolver y mostrar domicilio/cliente desde estructura normalizada con fallbacks robustos.
+- /workspaces/devcontainers/pedidos-app/app/(public)/track/[orderNumber]/page.tsx: corregido con resolución normalizada de datos (`customer_data` -> `contact` -> raíz `form_data`) para dirección y demás campos de cliente editables.
+- /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: se ajustará en el buscador de productos para incluir la opción base además de variantes al expandir productos con variantes.
+- /workspaces/devcontainers/pedidos-app/components/orders/order-details-dialog.tsx: corregido; productos con variantes ahora muestran `Base` con precio y opción de agregar, además del listado de variantes.
+- /workspaces/devcontainers/pedidos-app/supabase/migrations/20260315193000_allow_base_product_with_active_variants.sql: se creará migración para permitir `variant_id = NULL` (producto base) aun cuando existan variantes activas.
+- /workspaces/devcontainers/pedidos-app/supabase/migrations/20260315193000_allow_base_product_with_active_variants.sql: creada; actualiza `apply_order_item_snapshot_and_price` para permitir producto base (`variant_id NULL`) incluso si hay variantes activas.
+- /workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/orders/page.tsx: simplificado para pasar `businessId`, formularios y permiso de edición al componente cliente (sin precargar listado estático).
 
 ## Decisiones tomadas
-- Reutilizar server actions en `app/actions/inventory-catalog.ts` para mantener permisos y revalidación centralizada.
-- Mantener recarga por `window.location.reload()` en éxito para no introducir estado local complejo en este paso.
-- En órdenes, implementar búsqueda server-side con `ilike` + `or(...)` sobre `order_number` y rutas JSON de `form_data` para no limitar el filtro a la página actual.
-- Reutilizar `ProductSelection` y `ContactInfoSection` para evitar duplicar UX y asegurar consistencia de captura de datos.
-- Mover la creación real al backend (`/api/orders/create-quick`) para mantener validaciones y cálculo de totales del lado servidor.
-- Mantener `ContactInfoSection` en modo `full` por defecto para no alterar el flujo público existente; usar `name-only` solo en orden rápida interna.
-- Evitar acoplar cliente y productos: API separada (`update-customer`) para guardar cliente sin recalcular items.
+- Implementar primero base de datos y RLS, antes de endpoints/UI, porque el plan lo exige explícitamente.
+- Centralizar la resolución de permisos en funciones SQL reutilizables para alinear middleware, APIs y Server Actions.
+- Usar función SQL `get_employee_permissions` como fuente de verdad y no cargar permisos completos en JWT, exactamente como define el plan.
+- Mantener patrón `cache()` de React para evitar múltiples roundtrips por request en verificación de permisos.
+- Implementar login de empleado desde API server-side para que la búsqueda por `slug + username` no dependa de permisos RLS del cliente.
+- Ejecutar mutaciones administrativas con `service_role` y validar permisos dinámicos previamente con sesión autenticada (`requirePermission`) para mantener control centralizado.
+- En Fase 1, el bypass explícito de `super_admin` y `owner` ocurrirá en `requirePermission` sin consultar tablas RBAC transaccionales.
+- En Fase 2, se evita modificar middleware global para reducir riesgo sobre flujo público; el enrutamiento de empleado se resolverá en layouts/pages dedicadas.
+- El dashboard operativo de empleado queda aislado en rutas `/employee/**` para no romper validaciones tenant de rutas `/dashboard/**` existentes.
+- El menú dinámico de empleado consulta `/api/auth/my-permissions` y las páginas por módulo revalidan permiso en servidor para evitar bypass por URL directa.
+- En Fase 3 se reutiliza el modelo RBAC implementado: roles disponibles se limitan a `business_id IS NULL` o `business_id = negocio actual`; los overrides se persisten en `business_employee_permissions` con modo otorgado/revocado/none.
+- En Fase 4 se reutilizarán exactamente las Server Actions de Fase 3 para cambios de estado, roles y overrides, apoyándose en el bypass de super admin de `requirePermission`.
+- En Fase 5 se prefirió implementar Server Actions en `(dashboard)` y no depender del set de APIs `/app/api/roles/*`, para mantener una única ruta de autorización backend consistente con `requirePermission`.
+- Para super admin se reutiliza exactamente `BusinessRolesManager` + Server Actions de tenant; el bypass de `super_admin` en `requirePermission` evita duplicar lógica o endpoints.
+- El bloqueo de eliminación de roles con asignaciones activas se resolvió en backend (Server Action) y se reforzó en UI para evitar intentos inválidos.
+- El aviso de impacto por edición se implementó en UI usando datos agregados server-side de asignaciones activas por rol.
+- Para mantener consistencia visual y funcional, la vista de pedidos de empleado usará el mismo esquema de tarjeta rica que la vista principal de órdenes, sin relajar permisos RBAC.
+- La búsqueda y paginación en pedidos de empleado se resolverán asíncronamente en cliente contra un endpoint server-side autenticado para evitar depender de RLS del cliente sobre `orders`.
 
 ## Pendientes bloqueantes
-- Ninguno de compilación; queda validación manual funcional en UI.
+- Ninguno.
 
 ## Tipos/interfaces clave
-- app/actions/inventory-catalog.ts: nuevos inputs `updateIngredient`, `deleteIngredient`, `updateConsumable`, `deleteConsumable`.
-- components/inventory/inventory-dashboard-client.tsx: nuevos estados de edición/borrado para ingredientes y consumibles.
-- components/inventory/inventory-dashboard-client.tsx: `EditNameDialogProps` y `DeleteConfirmDialogProps` para flujos de edición/eliminación.
-- components/inventory/inventory-dashboard-client.tsx: `EditNameDialogProps` ahora acepta `unitTypes`, `selectedUnitTypeId`, `onUnitTypeChange` para edición de unidad en ingredientes.
-- components/orders/orders-list.tsx: nuevo estado `searchTerm` y ref `searchTermRef` para aplicar búsqueda estable durante refresh/realtime.
-- app/api/orders/create-quick/route.ts: payload con `formId`, `businessId`, `selectedProducts` y `customerData`.
-- components/public-forms/ContactInfoSection.tsx: nuevo modo opcional para relajar validaciones y dejar solo `nombre` como requerido.
-- components/orders/quick-order-dialog.tsx: `QuickOrderDialogProps` y `FormValues` para coordinar steps y envío.
-- components/orders/order-details-dialog.tsx: `CustomerEditDraft` modela los mismos campos principales de `ContactInfoSection` para edición en admin.
-- app/api/orders/update-customer/route.ts: `CustomerDataPayload` admite actualización granular de datos de cliente.
+- SQL: `public.get_employee_permissions(user_id, business_id)` devuelve el catálogo efectivo (roles + overrides - revocados + owner bypass).
+- SQL: `public.has_permission(user_id, business_id, codename)` para verificación puntual en backend.
+- TS: `PermissionResult = { authorized: true } | { authorized: false; reason }` con razones exactas `no_session | not_employee | permission_denied`.
+- API: `EmployeeLoginPayload { slug, username, password }` para `/api/auth/employee-login`.
+- API: `CreateEmployeePayload`, `AssignBusinessPayload`, `CreateRolePayload`, `AssignRolePayload` para operaciones administrativas RBAC.
+- Continuar desde: `/workspaces/devcontainers/pedidos-app/app/api/permissions/route.ts` línea 1 y `/workspaces/devcontainers/pedidos-app/lib/rbac/require-permission.ts` línea 1 para extender integración a Server Actions existentes.
+- `ActorType` se ampliará a: `super_admin | owner | employee`.
+- Continuar desde: `/workspaces/devcontainers/pedidos-app/app/(employee)/employee/businesses/[businessId]/page.tsx` línea 1 para extender módulos operativos de empleado en Fase 3.
+- Continuar desde: `/workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/employees/page.tsx` línea 1 (archivo pendiente por crear) para iniciar Fase 3.
+- Continuar desde: `/workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/admin/tenants/page.tsx` línea 1 para integrar FASE 4 con pestañas de detalle y bloque de empleados por negocio.
+- Continuar desde: `/workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/businesses/[businessId]/roles/actions.ts` línea 1 para ampliar operaciones de roles en contexto super admin o agregar reglas adicionales de negocio.
+- Continuar desde: `/workspaces/devcontainers/pedidos-app/app/(dashboard)/dashboard/admin/tenants/[tenantId]/roles/page.tsx` línea 1 para ajustes de UX/filtros avanzados en la gestión de roles super admin.
+- Continuar desde: `/workspaces/devcontainers/pedidos-app/components/roles/business-roles-manager.tsx` línea 1 para ajustes visuales adicionales de la experiencia de gestión de roles.
