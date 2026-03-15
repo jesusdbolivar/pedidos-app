@@ -574,6 +574,7 @@ export function ProductSelectionCustom({
                     src={resolveProductImageUrl(previewProduct.image_urls[0])}
                     alt={previewProduct.name}
                     className="w-full h-full object-cover"
+                    fill
                     placeholder={<div className="w-full h-full bg-muted/30" />}
                   />
                 ) : (
@@ -901,16 +902,16 @@ function CardElementRenderer({
             <LazyImage
               src={resolveProductImageUrl(product.image_urls[0])}
               alt={product.name}
-              className="w-full h-full"
+              className="w-full h-full object-cover pointer-events-none"
               style={{
-                objectFit: 'cover',
                 borderRadius: `${element.borderRadius || 0}px`,
                 border: `${element.borderWidth || 0}px solid ${element.borderColor || 'transparent'}`,
               }}
+              fill
               placeholder={<div className="w-full h-full bg-muted/30" />}
             />
           ) : (
-            <div className="w-full h-full bg-muted/30 flex items-center justify-center" style={{ borderRadius: `${element.borderRadius || 0}px` }}>
+            <div className="w-full h-full bg-muted/30 flex items-center justify-center pointer-events-none" style={{ borderRadius: `${element.borderRadius || 0}px` }}>
               <Package className="h-8 w-8 text-muted-foreground" />
             </div>
           )}
@@ -921,9 +922,9 @@ function CardElementRenderer({
       return (
         <div style={{ ...baseStyle, backgroundColor: 'transparent', border: 'none' }}>
           {element.content ? (
-            <Image src={element.content} alt="" className="w-full h-full object-cover" style={{ borderRadius: `${element.borderRadius || 0}px`, border: `${element.borderWidth || 0}px solid ${element.borderColor || 'transparent'}` }} fill sizes="100%" />
+            <Image src={element.content} alt="" className="w-full h-full object-cover pointer-events-none" style={{ borderRadius: `${element.borderRadius || 0}px`, border: `${element.borderWidth || 0}px solid ${element.borderColor || 'transparent'}` }} fill sizes="100%" />
           ) : (
-            <div className="w-full h-full bg-muted/30 flex items-center justify-center" style={{ borderRadius: `${element.borderRadius || 0}px` }}>
+            <div className="w-full h-full bg-muted/30 flex items-center justify-center pointer-events-none" style={{ borderRadius: `${element.borderRadius || 0}px` }}>
               <Package className="h-6 w-6 text-muted-foreground" />
             </div>
           )}
