@@ -1,4 +1,4 @@
-# Deploy Guide - APP PEDIDOS - Pedidos App
+# Deploy Guide - Oasis - Pedidos App
 
 ## Pre-Deploy Checklist
 
