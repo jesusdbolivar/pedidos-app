@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { SupabaseClient, createClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
 
 interface NotificationData {
@@ -32,28 +32,46 @@ interface NotificationData {
   threshold?: number
 }
 
-// Crear cliente admin para leer configuraciones protegidas
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+let _supabaseAdmin: SupabaseClient | null = null
+let _webPushConfigured = false
 
-// Configurar VAPID si está disponible
-if (process.env.WEB_PUSH_VAPID_PUBLIC && process.env.WEB_PUSH_VAPID_PRIVATE) {
-  try {
-    webpush.setVapidDetails(
-      process.env.WEB_PUSH_VAPID_SUBJECT || 'mailto:admin@example.com',
-      process.env.WEB_PUSH_VAPID_PUBLIC,
-      process.env.WEB_PUSH_VAPID_PRIVATE
-    )
-  } catch (_e) {
-    console.error('Error configurando VAPID:', _e)
+function getSupabaseAdmin() {
+  if (_supabaseAdmin) return _supabaseAdmin
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error('Missing Supabase admin env vars: NEXT_PUBLIC_SUPABASE_URL and/or SUPABASE_SERVICE_ROLE_KEY')
+  }
+
+  _supabaseAdmin = createClient(supabaseUrl, serviceRoleKey)
+  return _supabaseAdmin
+}
+
+function ensureWebPushConfigured() {
+  if (_webPushConfigured) return
+
+  if (process.env.WEB_PUSH_VAPID_PUBLIC && process.env.WEB_PUSH_VAPID_PRIVATE) {
+    try {
+      webpush.setVapidDetails(
+        process.env.WEB_PUSH_VAPID_SUBJECT || 'mailto:admin@example.com',
+        process.env.WEB_PUSH_VAPID_PUBLIC,
+        process.env.WEB_PUSH_VAPID_PRIVATE
+      )
+      _webPushConfigured = true
+    } catch (_e) {
+      console.error('Error configurando VAPID:', _e)
+    }
   }
 }
 
 export async function sendWebPushNotification(data: NotificationData) {
   // Leer suscripciones para el business
   try {
+    const supabaseAdmin = getSupabaseAdmin()
+    ensureWebPushConfigured()
+
     // Obtener información del negocio (nombre y tenant_id)
     const { data: business } = await supabaseAdmin
       .from('businesses')
@@ -98,6 +116,8 @@ export async function sendWebPushNotification(data: NotificationData) {
 }
 
 export async function sendTelegramNotification(data: NotificationData) {
+  const supabaseAdmin = getSupabaseAdmin()
+
   // Obtener el tenant_id desde el business_id usando admin client
   const { data: business } = await supabaseAdmin
     .from('businesses')
@@ -258,6 +278,8 @@ ${productosDetalle}
 }
 
 export async function sendGoogleChatNotification(data: NotificationData) {
+  const supabaseAdmin = getSupabaseAdmin()
+
   // Obtener el tenant_id desde el business_id usando admin client
   const { data: business } = await supabaseAdmin
     .from('businesses')
@@ -435,6 +457,8 @@ ${productosHtml}<br>
 }
 
 export async function sendEmailNotification(data: NotificationData) {
+  const supabaseAdmin = getSupabaseAdmin()
+
   // Obtener el tenant_id desde el business_id
   const { data: business } = await supabaseAdmin
     .from('businesses')
@@ -491,6 +515,8 @@ export async function sendAllNotifications(data: NotificationData) {
 }
 
 async function getRemainingAndThreshold(tenantId: string) {
+  const supabaseAdmin = getSupabaseAdmin()
+
   // Obtener feature flags (incluyendo max_orders_per_month y additional_orders)
   const { data: flags } = await supabaseAdmin
     .from('feature_flags')
