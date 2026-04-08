@@ -194,7 +194,16 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
       return
     }
 
-    const { totalQuantity, subtotal, totalPrice } = calculateTotals()
+    const { totalQuantity, subtotal } = calculateTotals()
+
+    const selectedFulfillment =
+      data.customer_data.fulfillment_type ||
+      data.fulfillment_type ||
+      contactInfo?.fulfillment_type ||
+      (needsDelivery ? 'delivery' : 'takeaway')
+    const effectiveNeedsDelivery = selectedFulfillment === 'delivery'
+    const effectiveDeliveryCost = effectiveNeedsDelivery ? (deliveryCost || form.delivery_price || 0) : 0
+    const totalPrice = subtotal + effectiveDeliveryCost
 
     // Validar que haya al menos un producto
     if (totalQuantity === 0) {
@@ -357,7 +366,7 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
           id: orderId,
           form_template_id: form.id,
           order_type: form.type,
-          fulfillment_type: data.customer_data.fulfillment_type || data.fulfillment_type || contactInfo?.fulfillment_type || (needsDelivery ? 'delivery' : 'takeaway'),
+          fulfillment_type: selectedFulfillment,
           delivery_date: data.delivery_date,
           delivery_date_type: form.delivery_date_type,
           total_amount: totalPrice,
@@ -368,7 +377,7 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
             contact: contactInfo,
             costs: {
               subtotal,
-              delivery_cost: needsDelivery ? deliveryCost : 0,
+              delivery_cost: effectiveDeliveryCost,
               total: totalPrice,
             },
           },
