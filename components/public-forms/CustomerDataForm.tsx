@@ -11,7 +11,7 @@ import type { FormField } from '@/types/database'
 
 interface CustomerDataFormProps {
   fields: FormField[]
-  setValue: (name: any, value: any) => void
+  setValue: (name: any, value: any, options?: any) => void
   watch: (name: any) => any
   setPaymentProofFile: (file: File | null) => void
 }

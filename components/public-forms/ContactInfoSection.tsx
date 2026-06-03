@@ -50,7 +50,7 @@ interface ContactInfoSectionProps {
   showPaymentProof: boolean
   setPaymentProofFile: (file: File | null) => void
   register: any
-  setValue: (name: string, value: any) => void
+  setValue: (name: string, value: any, options?: any) => void
   watch?: (name: string) => any
   onDeliveryChange?: (needsDelivery: boolean, cost: number) => void
 }
