@@ -332,6 +332,7 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
             observaciones: data.observaciones,
             delivery_time_slot: data.delivery_time_slot,
             contact: contactInfo,
+            accepts_terms: data.accepts_terms,
             costs: {
               subtotal,
               delivery_cost: needsDelivery ? deliveryCost : 0,
@@ -631,6 +632,20 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
 
   const isFormBlocked = effectiveStatus !== 'open'
 
+  const onFormError = (errors: any) => {
+    if (errors.accepts_terms) {
+      toast.error(errors.accepts_terms.message as string)
+    } else {
+      // Mostrar cualquier otro error de validación genérico
+      const firstErrorKey = Object.keys(errors)[0]
+      if (firstErrorKey && errors[firstErrorKey]?.message) {
+        toast.error(errors[firstErrorKey].message as string)
+      } else {
+        toast.error('Por favor, revisa todos los campos obligatorios.')
+      }
+    }
+  }
+
   return (
     <>
       {/* Agregar padding bottom para evitar que el contenido quede detrás de la barra fija */}
@@ -664,7 +679,7 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={handleSubmit(onSubmit, onFormError)} className="space-y-6">
           {/* Paso 1: Selección de productos */}
           {currentStep === 'products' && (
             form.default_view_mode === 'custom' && form.custom_card_template ? (
@@ -705,7 +720,7 @@ export function PublicOrderForm({ form, fields, effectiveStatus = 'open', isAuto
                 initialData={contactInfo || undefined}
                 hasCustomFields={customFields.length > 0}
                 isSubmitting={isLoading}
-                onSubmitDirect={() => handleSubmit(onSubmit)()}
+                onSubmitDirect={() => handleSubmit(onSubmit, onFormError)()}
                 showPaymentProof={form.show_payment_proof}
                 setPaymentProofFile={setPaymentProofFile}
                 register={register}

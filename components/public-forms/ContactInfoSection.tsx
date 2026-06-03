@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import {
   Select,
@@ -899,6 +900,25 @@ export function ContactInfoSection({
             </div>
           )}
         </div>
+
+        {!hasCustomFields && (
+          <div className="border-t pt-4 mt-2">
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="terms" 
+                checked={watch ? watch('accepts_terms') === true : false} 
+                onCheckedChange={(checked) => {
+                  if (setValue) {
+                    setValue('accepts_terms', checked === true, { shouldValidate: true })
+                  }
+                }} 
+              />
+              <Label htmlFor="terms" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                Acepto la <a href="/politica-de-privacidad" target="_blank" className="text-primary hover:underline">Política de Tratamiento de Datos Personales</a>
+              </Label>
+            </div>
+          </div>
+        )}
 
         <div className="flex gap-3 pt-4">
           <Button

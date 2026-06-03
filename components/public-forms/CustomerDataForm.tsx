@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Checkbox } from '@/components/ui/checkbox'
 import type { FormField } from '@/types/database'
 
 interface CustomerDataFormProps {
@@ -146,6 +147,25 @@ export function CustomerDataForm({
           </CardContent>
         </Card>
       ))}
+
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex items-center space-x-2">
+            <Checkbox 
+              id="terms_customer" 
+              checked={watch ? watch('accepts_terms') === true : false} 
+              onCheckedChange={(checked) => {
+                if (setValue) {
+                  setValue('accepts_terms', checked === true, { shouldValidate: true })
+                }
+              }} 
+            />
+            <Label htmlFor="terms_customer" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+              Acepto la <a href="/politica-de-privacidad" target="_blank" className="text-primary hover:underline">Política de Tratamiento de Datos Personales</a>
+            </Label>
+          </div>
+        </CardContent>
+      </Card>
     </>
   )
 }
