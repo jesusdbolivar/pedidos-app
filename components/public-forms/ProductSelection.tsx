@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import type { Product } from '@/types/database'
-import { Package, Search, X, Plus, Minus, Maximize, Loader2, List, LayoutGrid } from 'lucide-react'
+import { Package, Search, X, Plus, Minus, Maximize, Minimize2, Loader2, List, LayoutGrid } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { useInfiniteProducts } from '@/hooks/useInfiniteProducts'
 import { Button } from '@/components/ui/button'
@@ -44,6 +44,7 @@ export function ProductSelection({
   const [initialLoading, setInitialLoading] = useState(true)
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false)
   const [showOnlyImage, setShowOnlyImage] = useState(false)
+  const [showImageAtOriginalRatio, setShowImageAtOriginalRatio] = useState(false)
 
   const [localResults, setLocalResults] = useState<Product[] | null>(null)
   const productsRef = useRef<Product[] | null>(null)
@@ -353,6 +354,7 @@ export function ProductSelection({
     if (!isPreviewOpen) {
       setIsDescriptionExpanded(false)
       setShowOnlyImage(false)
+      setShowImageAtOriginalRatio(false)
     }
   }, [isPreviewOpen])
 
@@ -740,19 +742,20 @@ export function ProductSelection({
           </div>
         )}
         <Dialog open={isPreviewOpen} onOpenChange={(open) => { setIsPreviewOpen(open); if (!open) setPreviewProduct(null) }}>
-          <DialogContent className="max-w-3xl p-0">
+          <DialogContent className="max-w-3xl overflow-visible p-0 [&>[data-slot=dialog-close]]:top-[-14px] [&>[data-slot=dialog-close]]:right-[-14px] [&>[data-slot=dialog-close]]:z-20 [&>[data-slot=dialog-close]]:flex [&>[data-slot=dialog-close]]:h-9 [&>[data-slot=dialog-close]]:w-9 [&>[data-slot=dialog-close]]:items-center [&>[data-slot=dialog-close]]:justify-center [&>[data-slot=dialog-close]]:rounded-full [&>[data-slot=dialog-close]]:border [&>[data-slot=dialog-close]]:border-white/30 [&>[data-slot=dialog-close]]:bg-black/80 [&>[data-slot=dialog-close]]:text-white [&>[data-slot=dialog-close]]:opacity-100 [&>[data-slot=dialog-close]]:shadow-lg [&>[data-slot=dialog-close]]:hover:bg-black">
             <div>
               <DialogHeader className="sr-only">
                 <DialogTitle>{previewProduct?.name}</DialogTitle>
                 <DialogDescription>{previewProduct?.description || ''}</DialogDescription>
               </DialogHeader>
 
-              <div className="relative w-full h-[70vh] md:h-[60vh] rounded-md overflow-hidden">
+              <div className="relative w-full h-[70vh] md:h-[60vh] rounded-md overflow-hidden bg-black">
                 {previewProduct?.image_urls?.[0] ? (
                   <LazyImage
                     src={resolveProductImageUrl(previewProduct.image_urls[0])}
                     alt={previewProduct.name}
-                    className="w-full h-full object-cover"
+                    className={`w-full h-full ${showImageAtOriginalRatio ? 'object-contain' : 'object-cover'}`}
+                    fill
                     placeholder={<div className="w-full h-full bg-muted/30" />}
                   />
                 ) : (
@@ -811,6 +814,19 @@ export function ProductSelection({
                       <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
                       <line x1="2" x2="22" y1="2" y2="22"/>
                     </svg>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowImageAtOriginalRatio((v) => !v)}
+                  className="absolute top-3 right-3 bg-black/50 hover:bg-black/70 rounded-full p-2 transition-colors"
+                  aria-label={showImageAtOriginalRatio ? 'Ocupar toda la pantalla' : 'Ver imagen completa'}
+                  title={showImageAtOriginalRatio ? 'Ocupar toda la pantalla' : 'Ver imagen completa'}
+                >
+                  {showImageAtOriginalRatio ? (
+                    <Minimize2 className="h-5 w-5 text-white" />
+                  ) : (
+                    <Maximize className="h-5 w-5 text-white" />
                   )}
                 </button>
               </div>
