@@ -1,0 +1,11 @@
+{
+  "name": "devcontainer-node",
+  "image": "node:24.14.1-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+  },
+  "runArgs": ["--network=host"],
+  "remoteUser": "node",
+  "updateRemoteUserUID": true,
+  "postCreateCommand": "npm install"  
+}
