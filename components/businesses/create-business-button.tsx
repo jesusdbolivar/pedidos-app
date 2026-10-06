@@ -404,7 +404,7 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
                             type="button"
                             variant="destructive"
                             size="icon"
-                            className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute top-1 right-1 h-6 w-6"
                             onClick={() => {
                               setImageUrl('')
                               setImageUrlPreview(null)
@@ -453,7 +453,7 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
                           type="button"
                           variant="destructive"
                           size="icon"
-                          className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-1 right-1 h-6 w-6"
                           onClick={() => {
                             setImageFile(null)
                             setImagePreview(null)
@@ -532,7 +532,7 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
                             type="button"
                             variant="destructive"
                             size="icon"
-                            className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute top-1 right-1 h-6 w-6"
                             onClick={() => {
                               setCoverUrl('')
                               setCoverUrlPreview(null)
@@ -581,7 +581,7 @@ export function CreateBusinessButton({ canCreate, currentCount, maxCount, maxBus
                           type="button"
                           variant="destructive"
                           size="icon"
-                          className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-1 right-1 h-6 w-6"
                           onClick={() => {
                             setCoverFile(null)
                             setCoverPreview(null)
